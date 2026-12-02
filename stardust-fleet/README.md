@@ -1,0 +1,38 @@
+# 별먼지 선단 (Stardust Fleet)
+
+방치형 도트 게임 (Godot 4 + GDScript, Steam 목표). 기획은 [docs/design.md](docs/design.md).
+
+## 폴더 구조
+
+| 경로 | 내용 |
+|---|---|
+| `docs/design.md` | 통합 설계서 |
+| `docs/CODING_RULES.md` | Claude Code·로컬 Llama 공통 코딩 규칙 |
+| `docs/MODULE_SPECS.md` | 모듈 명세 (공식·상수·데이터 규칙) |
+| `data/` | `crew.json`, `colony.json`, `mission.json` + `schema/` |
+| `scripts/core/` | 순수 로직 (BigNum, ColonyProduction, OfflineReward) |
+| `tests/` | 헤드리스 테스트 러너(`run_tests.gd`) + 테스트 |
+| `tools/` | `check.sh`(품질 게이트), `validate_data.py`, `check_forbidden.sh` |
+| `tasks/` | 로컬 Llama용 작업 카드·프롬프트 |
+
+## 사용법
+
+```bash
+pip install jsonschema                 # 데이터 검증용 (1회)
+export GODOT_BIN=/path/to/godot4       # 필요 시 tools/check.conf 에서도 설정 가능
+bash tools/check.sh                    # 금지 문법 → 데이터 검증 → Godot 테스트
+```
+
+Godot가 없으면 3단계(GDScript 테스트)는 건너뛰며, 이 경우 **GDScript 코드는 미검증** 상태다.
+
+## 역할 분담
+
+| 담당 | 작업 |
+|---|---|
+| Claude Code | 구조·명세·테스트·핵심 로직·스팀 연동·리뷰 |
+| 로컬 Llama | 데이터 대량 작성, 반복 UI, 단순 테스트 확장 (카드 단위) |
+
+## 확인 필요
+
+- `project.godot` 의 `config/features` 는 사용할 Godot 4.x 버전에 맞춰 수정
+- 모든 수치는 초기 안 (프로토타입에서 튜닝)

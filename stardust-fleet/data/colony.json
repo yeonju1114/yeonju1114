@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "colonies": [
+    { "id": "colony_rock_01", "planet_type": "rock", "main_resource": "scrap", "main_role": "mining", "base_per_sec": 1.0, "slots_by_level": [2, 3, 4, 5], "race_affinity": { "human": 1.0, "android": 1.1 } },
+    { "id": "colony_lava_01", "planet_type": "lava", "main_resource": "ore", "main_role": "mining", "base_per_sec": 4.0, "slots_by_level": [2, 3, 4, 5], "race_affinity": { "demon": 1.2, "android": 0.9 } }
+  ]
+}

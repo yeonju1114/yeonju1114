@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "crew": [
+    { "id": "crew_human_001", "name_key": "crew.human.001", "race": "human", "grade": 1, "role": "mining", "base_efficiency": 0.05, "traits": [], "portrait_parts": { "base": "human", "head": 0, "eye": 0, "deco": 0 } },
+    { "id": "crew_android_001", "name_key": "crew.android.001", "race": "android", "grade": 3, "role": "mining", "base_efficiency": 0.20, "traits": ["night_owl"], "portrait_parts": { "base": "android", "head": 2, "eye": 1, "deco": 0 } },
+    { "id": "crew_demon_001", "name_key": "crew.demon.001", "race": "demon", "grade": 2, "role": "combat", "base_efficiency": 0.10, "traits": ["hothead"], "portrait_parts": { "base": "demon", "head": 1, "eye": 2, "deco": 1 } },
+    { "id": "crew_xeno_001", "name_key": "crew.xeno.001", "race": "xeno", "grade": 2, "role": "explore", "base_efficiency": 0.10, "traits": ["collector"], "portrait_parts": { "base": "xeno", "head": 0, "eye": 3, "deco": 0 } },
+    { "id": "crew_cyborg_001", "name_key": "crew.cyborg.001", "race": "cyborg", "grade": 4, "role": "repair", "base_efficiency": 0.40, "traits": ["tinkerer", "frugal"], "portrait_parts": { "base": "cyborg", "head": 3, "eye": 0, "deco": 2 } },
+    { "id": "crew_ether_001", "name_key": "crew.ether.001", "race": "ether", "grade": 5, "role": "explore", "base_efficiency": 0.80, "traits": ["void_touched", "calm", "collector"], "portrait_parts": { "base": "ether", "head": 1, "eye": 1, "deco": 3 } }
+  ]
+}
