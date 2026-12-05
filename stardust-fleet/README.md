@@ -10,7 +10,7 @@
 | `docs/CODING_RULES.md` | Claude Code·로컬 Llama 공통 코딩 규칙 |
 | `docs/MODULE_SPECS.md` | 모듈 명세 (공식·상수·데이터 규칙) |
 | `data/` | `crew`, `ship_class`, `module`, `decoration`, `mission` JSON + `schema/` |
-| `scripts/core/` | 순수 로직 (BigNum, ModuleProduction(v1.1), OfflineReward) |
+| `scripts/core/` | 순수 로직 (BigNum, ModuleProduction(v1.1), Ambience, ShipLayout, OfflineReward) |
 | `tests/` | 헤드리스 테스트 러너(`run_tests.gd`) + 테스트 |
 | `tools/` | `check.sh`(품질 게이트), `validate_data.py`, `check_forbidden.sh` |
 | `tasks/` | 로컬 Llama용 작업 카드·프롬프트 |
@@ -45,4 +45,4 @@ Godot가 없으면 3단계(GDScript 테스트)는 건너뛰며, 이 경우 **GDS
 
 - `project.godot` 의 `config/features` 는 4.7 (Godot 4.7.2에서 검증). 다른 버전을 쓰면 맞춰 수정
 - 모든 수치는 초기 안 (프로토타입에서 튜닝)
-- 모듈 생산(`module_production.gd`)은 v1.1 공식. `style_bonus`·`ambience_bonus` 계산은 Ambience 구현 시 추가 (MODULE_SPECS §4)
+- 모듈 생산(`module_production.gd`)은 v1.1 공식. `style_bonus`·`ambience_bonus`는 `Ambience`가 계산해 전달 (MODULE_SPECS §4)

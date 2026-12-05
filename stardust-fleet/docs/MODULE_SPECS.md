@@ -9,7 +9,8 @@
 | BigNum | `scripts/core/bignum.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
 | ModuleProduction | `scripts/core/module_production.gd` | 구현됨 (**v1.1 공식**, Godot 4.7.2 테스트 통과) |
 | OfflineReward | `scripts/core/offline_reward.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
-| ShipLayout / Ambience | 미작성 | §3, §4 명세 확정 후 테스트 → 구현 |
+| Ambience | `scripts/core/ambience.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
+| ShipLayout | `scripts/core/ship_layout.gd` | 구현됨 (Godot 4.7.2 테스트 통과, 세이브 파일 입출력은 미구현) |
 
 ## 1. BigNum (`scripts/core/bignum.gd`)
 
@@ -55,20 +56,22 @@ per_sec    = base_per_sec × multiplier
 
 v1.0 → v1.1 변경 사항(적용 완료): `planet_affinity` 제거 → `style_bonus` 추가, `facility_multiplier` → 레벨 기반 계산, `ambience_bonus` 인자 추가, 클래스명 `ModuleProduction`으로 변경 (테스트도 함께 수정).
 
-## 3. 함선 배치 (ShipLayout, 미구현)
+## 3. 함선 배치 (ShipLayout)
 
 | 항목 | 규칙 |
 |---|---|
 | 격자 | 함급(`ship_class.json`)의 `grid_cols × grid_rows` 셀 |
 | 방 배치 | 방은 `size.w × size.h` 셀을 차지, 격자 밖·겹침 금지 |
 | 해금 | `module.unlock_chapter` ≤ 현재 챕터, 함급이 바뀌어도 기존 방 좌표 유지 (격자는 확장만 가능) |
-| 장식 | 방마다 `deco_spots`개의 지정 지점, 지점당 장식 1개, 같은 장식 중복 소유 허용 여부는 확인 필요 |
+| 장식 | 방마다 `deco_spots`개의 지정 지점, 지점당 장식 1개. 같은 `deco_id`를 여러 지점에 배치 가능 (소유 개수 확인은 인벤토리 담당, 미구현) |
 | 승무원 | 한 명은 한 방(또는 원정)에만 배치, 방의 현재 레벨 슬롯 수 초과 금지 |
-| 세이브 | 방 `(id, col, row, level)`, 장식 `(module_instance, spot_index, deco_id)`, 근무 `(crew_id, module_instance)` |
+| 방 철거 | 장식은 해제 후 목록으로 반환(인벤토리로 복귀), 근무 승무원도 해제 |
+| 세이브 | 방 `(id, col, row, level)`, 장식 `(module_instance, spot_index, deco_id)`, 근무 `(crew_id, module_instance)`. 원정 중인 승무원은 `module_instance = 0` |
+| 오류 코드 | `OK=0`, `ERR_OUT_OF_GRID`, `ERR_OVERLAP`, `ERR_LOCKED`, `ERR_SHRINK`, `ERR_BAD_SPOT`, `ERR_SPOT_TAKEN`, `ERR_SLOTS_FULL`, `ERR_CREW_BUSY`, `ERR_NO_MODULE` (`ShipLayout` 상수) |
 
-필요 테스트(먼저 작성): 격자 경계, 겹침 거부, 슬롯 초과 거부, 승무원 중복 배치 거부, 세이브/로드 왕복.
+테스트: `tests/test_ship_layout.gd` (격자 경계, 겹침, 해금, 격자 확장/축소, 장식 지점, 슬롯 초과, 승무원 배타 배치, 방 철거, JSON 세이브/로드 왕복). `to_dict`/`from_dict`까지만 구현, 세이브 파일(버전·체크섬·백업)은 다음 단계.
 
-## 4. 분위기·스타일 (Ambience, 미구현)
+## 4. 분위기·스타일 (Ambience)
 
 ### 4-1. 분위기
 
@@ -99,7 +102,8 @@ ambience_bonus = min(AMBIENCE_BONUS_CAP, ship_ambience × AMBIENCE_PER_POINT)
 style_bonus = min(0.15, 0.03 × (그 방 근무 승무원의 선호 스타일과 일치하는 장식 수))
 ```
 
-한 장식이 여러 승무원과 일치하면 승무원 수만큼 센다 (확인 필요: 과도하면 장식당 1회로 제한).
+한 장식은 그 방 근무 승무원 중 한 명이라도 선호하면 **1회만** 센다 (결정: 장식당 1회, design.md "장식 1개당 +3%"와 일치).
+외계 종족의 "스타일 선호 보너스↑"(design.md §5-2)는 공식 미정 — 확인 필요.
 
 ## 5. OfflineReward (`scripts/core/offline_reward.gd`)
 
@@ -131,8 +135,8 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 |---|---|---|
 | 1 | 로컬 Godot 실행 결과 반영 (기존 코드 수정) | Claude Code (완료) |
 | 2 | 모듈 생산 v1.1 개정 + 테스트 | Claude Code (완료) |
-| 3 | ShipLayout (격자·배치 규칙) + 테스트 | Claude Code |
-| 4 | Ambience (분위기·스타일) + 테스트 | Claude Code |
+| 3 | ShipLayout (격자·배치 규칙) + 테스트 | Claude Code (완료) |
+| 4 | Ambience (분위기·스타일) + 테스트 | Claude Code (완료) |
 | 5 | 세이브/로드 (배치 포함) | Claude Code |
 | 6 | 장식 데이터 20개 작성 (TASK-002) | **로컬 Llama** |
 | 7 | 악마형 승무원 10명 작성 (TASK-001) | **로컬 Llama** |
