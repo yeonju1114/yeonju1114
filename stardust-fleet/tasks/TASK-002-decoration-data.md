@@ -1,5 +1,9 @@
 # TASK-002 장식물 데이터 14개 추가 (로컬 Llama용)
 
+- Target: `data/decoration.json`
+- Array key: `decorations`
+- Schema: `data/schema/decoration.schema.json`
+- Check: `tasks/checks/TASK-002.py`
 - Goal: `data/decoration.json` 의 `decorations` 배열에 장식 14개 추가 (기존 6개 + 14 = 20개)
 - Reference: 기존 `deco_plant_01` 등 항목 형식. 새 id는 `deco_<category>_<번호 2자리>` 이며 기존 id와 중복 금지, `name_key`는 `deco.<category>.<번호>` 형식
 - Constraints:

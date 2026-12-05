@@ -12,8 +12,8 @@
 | `data/` | `crew`, `ship_class`, `module`, `decoration`, `mission` JSON + `schema/` |
 | `scripts/core/` | 순수 로직 (BigNum, ModuleProduction(v1.1), Ambience, ShipLayout, OfflineReward, SaveGame) |
 | `tests/` | 헤드리스 테스트 러너(`run_tests.gd`, 런타임 오류도 FAIL 처리) + 테스트 |
-| `tools/` | `check.sh`(품질 게이트), `validate_data.py`, `check_forbidden.sh` |
-| `tasks/` | 로컬 Llama용 작업 카드·프롬프트 |
+| `tools/` | `check.sh`(품질 게이트), `validate_data.py`, `check_forbidden.sh`, `run_local_task.py`(로컬 모델 자동 실행) |
+| `tasks/` | 로컬 Llama용 작업 카드·프롬프트, `checks/`(카드 조건 검사기) |
 
 ## 맥 최초 설정 (1회)
 
@@ -29,7 +29,7 @@ Homebrew가 필요하다. 설정 결과는 `tools/check.local.conf`(git 제외)�
 ```bash
 pip install jsonschema                 # 데이터 검증용 (1회)
 export GODOT_BIN=/path/to/godot4       # 필요 시 tools/check.conf 에서도 설정 가능
-bash tools/check.sh                    # 금지 문법 → 데이터 검증 → Godot 테스트
+bash tools/check.sh                    # 금지 문법 → 데이터 검증 → Godot 테스트 → 도구 테스트
 ```
 
 Godot가 없으면 3단계(GDScript 테스트)는 건너뛰며, 이 경우 **GDScript 코드는 미검증** 상태다.
@@ -40,6 +40,12 @@ Godot가 없으면 3단계(GDScript 테스트)는 건너뛰며, 이 경우 **GDS
 |---|---|
 | Claude Code | 구조·명세·테스트·핵심 로직·스팀 연동·리뷰 |
 | 로컬 Llama | 데이터 대량 작성, 반복 UI, 단순 테스트 확장 (카드 단위) |
+
+데이터 카드 자동 실행 (Ollama 필요, 기본 모델 `qwen3:14b`, 자세한 내용은 [tasks/PROMPT_TEMPLATE.md](tasks/PROMPT_TEMPLATE.md)):
+
+```bash
+.venv/bin/python tools/run_local_task.py tasks/TASK-001-demon-crew-data.md
+```
 
 ## 확인 필요
 

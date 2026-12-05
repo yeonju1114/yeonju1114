@@ -1,5 +1,9 @@
 # TASK-001 악마형 승무원 데이터 10명 추가 (로컬 Llama용)
 
+- Target: `data/crew.json`
+- Array key: `crew`
+- Schema: `data/schema/crew.schema.json`
+- Check: `tasks/checks/TASK-001.py`
 - Goal: `data/crew.json` 의 `crew` 배열에 race=demon 승무원 10명 추가
 - Reference: 기존 `crew_demon_001` 항목 형식. id는 `crew_demon_002` ~ `crew_demon_011`, name_key는 `crew.demon.002` ~ `crew.demon.011`
 - Constraints:
