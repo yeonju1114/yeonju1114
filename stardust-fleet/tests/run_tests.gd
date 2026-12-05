@@ -4,7 +4,20 @@
 extends SceneTree
 
 
+# Counts engine/script errors (Logger API, Godot 4.5+) so a test that aborts
+# on a runtime error is reported as FAIL instead of PASS.
+class ErrorCounter:
+	extends Logger
+	var count := 0
+
+	func _log_error(_function: String, _file: String, _line: int, _code: String, _rationale: String,
+			_editor_notify: bool, _error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
+		count += 1
+
+
 func _init() -> void:
+	var errors := ErrorCounter.new()
+	OS.add_logger(errors)
 	var passed := 0
 	var failed := 0
 	var dir := DirAccess.open("res://tests")
@@ -30,7 +43,10 @@ func _init() -> void:
 		methods.sort()
 		for name in methods:
 			var inst = script.new()
+			var errors_before := errors.count
 			inst.call(name)
+			if errors.count > errors_before:
+				inst.failures.append("runtime error(s) logged: %d (see SCRIPT ERROR above)" % (errors.count - errors_before))
 			if inst.failures.is_empty():
 				passed += 1
 				print("PASS  %s::%s" % [f, name])

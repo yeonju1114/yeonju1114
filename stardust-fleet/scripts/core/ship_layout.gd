@@ -170,6 +170,38 @@ func room_crew(instance_id: int) -> Array:
 	return result
 
 
+# Re-checks placement rules on loaded data (save corruption / migration bugs).
+# Unlock chapter is not re-checked: rooms built earlier stay valid.
+func validate() -> int:
+	var ids: Array = _modules.keys()
+	ids.sort()
+	var rects: Array[Rect2i] = []
+	for id in ids:
+		var m: Dictionary = _modules[id]
+		var size := _size(m["def"])
+		var rect := Rect2i(int(m["col"]), int(m["row"]), size.x, size.y)
+		if rect.position.x < 0 or rect.position.y < 0 or rect.end.x > cols or rect.end.y > rows:
+			return ERR_OUT_OF_GRID
+		for other in rects:
+			if rect.intersects(other):
+				return ERR_OVERLAP
+		rects.append(rect)
+		var spots: int = int(m["def"].get("deco_spots", 0))
+		for s in _decorations[id]:
+			if int(s) < 0 or int(s) >= spots:
+				return ERR_BAD_SPOT
+	for crew_id in _crew:
+		var inst: int = int(_crew[crew_id])
+		if inst != EXPEDITION and not _modules.has(inst):
+			return ERR_NO_MODULE
+	for id in ids:
+		var m: Dictionary = _modules[id]
+		var slots: int = ModuleProduction.slots_for_level(m["def"].get("slots_by_level", []), int(m["level"]))
+		if room_crew(id).size() > slots:
+			return ERR_SLOTS_FULL
+	return OK
+
+
 # Save tuples (MODULE_SPECS section 3). Crew on expedition are stored with instance 0.
 func to_dict() -> Dictionary:
 	var ids: Array = _modules.keys()

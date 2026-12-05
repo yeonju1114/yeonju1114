@@ -10,8 +10,8 @@
 | `docs/CODING_RULES.md` | Claude Code·로컬 Llama 공통 코딩 규칙 |
 | `docs/MODULE_SPECS.md` | 모듈 명세 (공식·상수·데이터 규칙) |
 | `data/` | `crew`, `ship_class`, `module`, `decoration`, `mission` JSON + `schema/` |
-| `scripts/core/` | 순수 로직 (BigNum, ModuleProduction(v1.1), Ambience, ShipLayout, OfflineReward) |
-| `tests/` | 헤드리스 테스트 러너(`run_tests.gd`) + 테스트 |
+| `scripts/core/` | 순수 로직 (BigNum, ModuleProduction(v1.1), Ambience, ShipLayout, OfflineReward, SaveGame) |
+| `tests/` | 헤드리스 테스트 러너(`run_tests.gd`, 런타임 오류도 FAIL 처리) + 테스트 |
 | `tools/` | `check.sh`(품질 게이트), `validate_data.py`, `check_forbidden.sh` |
 | `tasks/` | 로컬 Llama용 작업 카드·프롬프트 |
 

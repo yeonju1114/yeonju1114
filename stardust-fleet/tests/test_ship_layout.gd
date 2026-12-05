@@ -133,3 +133,41 @@ func test_load_unknown_module_returns_null() -> void:
 	var defs := _defs()
 	defs.erase("mod_a")
 	assert_true(ShipLayout.from_dict(layout.to_dict(), defs) == null)
+
+
+func _saved_layout() -> Dictionary:
+	var layout := _layout()
+	var a: int = layout.place_module(_defs()["mod_a"], 0, 0)["instance_id"]
+	layout.place_decoration(a, 1, "deco_lamp_01")
+	layout.assign_crew("crew_1", a)
+	return layout.to_dict()
+
+
+func test_validate_ok() -> void:
+	var loaded := ShipLayout.from_dict(_saved_layout(), _defs())
+	assert_eq(loaded.validate(), ShipLayout.OK)
+
+
+func test_validate_overlap_and_out_of_grid() -> void:
+	var d := _saved_layout()
+	d["modules"].append({"instance": 2, "id": "mod_b", "col": 1, "row": 0, "level": 1})
+	assert_eq(ShipLayout.from_dict(d, _defs()).validate(), ShipLayout.ERR_OVERLAP, "overlap")
+	d = _saved_layout()
+	d["modules"].append({"instance": 2, "id": "mod_b", "col": 4, "row": 0, "level": 1})
+	assert_eq(ShipLayout.from_dict(d, _defs()).validate(), ShipLayout.ERR_OUT_OF_GRID, "out of grid")
+
+
+func test_validate_slots_full() -> void:
+	var d := _saved_layout()
+	d["crew"].append({"crew_id": "crew_2", "instance": 1})
+	d["crew"].append({"crew_id": "crew_3", "instance": 1})
+	assert_eq(ShipLayout.from_dict(d, _defs()).validate(), ShipLayout.ERR_SLOTS_FULL)
+
+
+func test_validate_bad_spot_and_missing_module() -> void:
+	var d := _saved_layout()
+	d["decorations"].append({"instance": 1, "spot": 5, "deco_id": "deco_plant_01"})
+	assert_eq(ShipLayout.from_dict(d, _defs()).validate(), ShipLayout.ERR_BAD_SPOT, "bad spot")
+	d = _saved_layout()
+	d["crew"].append({"crew_id": "crew_9", "instance": 7})
+	assert_eq(ShipLayout.from_dict(d, _defs()).validate(), ShipLayout.ERR_NO_MODULE, "crew in missing module")

@@ -10,7 +10,8 @@
 | ModuleProduction | `scripts/core/module_production.gd` | 구현됨 (**v1.1 공식**, Godot 4.7.2 테스트 통과) |
 | OfflineReward | `scripts/core/offline_reward.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
 | Ambience | `scripts/core/ambience.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
-| ShipLayout | `scripts/core/ship_layout.gd` | 구현됨 (Godot 4.7.2 테스트 통과, 세이브 파일 입출력은 미구현) |
+| ShipLayout | `scripts/core/ship_layout.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
+| SaveGame | `scripts/core/save_game.gd` | 구현됨 (Godot 4.7.2 테스트 통과, 자동 저장 타이머는 미구현) |
 
 ## 1. BigNum (`scripts/core/bignum.gd`)
 
@@ -69,7 +70,7 @@ v1.0 → v1.1 변경 사항(적용 완료): `planet_affinity` 제거 → `style_
 | 세이브 | 방 `(id, col, row, level)`, 장식 `(module_instance, spot_index, deco_id)`, 근무 `(crew_id, module_instance)`. 원정 중인 승무원은 `module_instance = 0` |
 | 오류 코드 | `OK=0`, `ERR_OUT_OF_GRID`, `ERR_OVERLAP`, `ERR_LOCKED`, `ERR_SHRINK`, `ERR_BAD_SPOT`, `ERR_SPOT_TAKEN`, `ERR_SLOTS_FULL`, `ERR_CREW_BUSY`, `ERR_NO_MODULE` (`ShipLayout` 상수) |
 
-테스트: `tests/test_ship_layout.gd` (격자 경계, 겹침, 해금, 격자 확장/축소, 장식 지점, 슬롯 초과, 승무원 배타 배치, 방 철거, JSON 세이브/로드 왕복). `to_dict`/`from_dict`까지만 구현, 세이브 파일(버전·체크섬·백업)은 다음 단계.
+테스트: `tests/test_ship_layout.gd` (격자 경계, 겹침, 해금, 격자 확장/축소, 장식 지점, 슬롯 초과, 승무원 배타 배치, 방 철거, JSON 세이브/로드 왕복). `validate()`는 로드한 데이터의 격자 밖·겹침·장식 지점·슬롯 초과·없는 방 근무를 재검사 (해금 챕터는 재검사 안 함). `from_dict`는 없는 방에 붙은 장식은 버린다. 세이브 파일은 §5-1.
 
 ## 4. 분위기·스타일 (Ambience)
 
@@ -117,6 +118,20 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | MAX_OFFLINE_SEC | 28800 (8시간) |
 | OFFLINE_EFFICIENCY | 0.5 |
 
+### 5-1. 세이브 (`scripts/core/save_game.gd`)
+
+| 항목 | 규칙 |
+|---|---|
+| 파일 | `{format: "stardust_save", version, checksum, data_json}` — `checksum = sha256(data_json)` |
+| data (v1) | `{saved_unix, resources: {id: {m, e}}, layout: ShipLayout.to_dict()}` — 키 정렬 + 정밀도 유지로 직렬화 |
+| 체크섬 | 손상 감지용 (재계산 가능하므로 조작 방지 아님). `saved_unix`도 data 안에 있어 체크섬 대상 |
+| 검증 순서 | 파싱 → 형식 → 버전(1 ≤ v ≤ `CURRENT_VERSION`) → 체크섬 → 데이터 파싱 → 레이아웃(`from_dict` + `validate`) |
+| 저장 | `save.tmp` 작성 → `bak1→bak2`, `main→bak1` 회전 → `tmp→main`. rename 전 대상 파일 삭제 (OS별 덮어쓰기 차이 회피) |
+| 로드 | `load_game`: main → bak1 → bak2 순서로 첫 정상 파일 사용, `source` 반환. 전부 실패 시 첫 오류, 파일 없으면 `ERR_NOT_FOUND` |
+| 기본 경로 | `user://save/` (`save.json`, `save.bak1.json`, `save.bak2.json`) |
+| 오류 코드 | `OK=0`, `ERR_NOT_FOUND`, `ERR_PARSE`, `ERR_FORMAT`, `ERR_VERSION`, `ERR_CHECKSUM`, `ERR_INVALID_LAYOUT`, `ERR_WRITE` |
+| 미구현 | 30초 자동 저장(autoload), 승무원·인벤토리·미션 저장(시스템 생성 시 version 2), Steam Auto-Cloud |
+
 ## 6. 데이터 파일 (`data/`)
 
 | 파일 | 스키마 | 교차 검증 (`tools/validate_data.py`) |
@@ -137,7 +152,7 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | 2 | 모듈 생산 v1.1 개정 + 테스트 | Claude Code (완료) |
 | 3 | ShipLayout (격자·배치 규칙) + 테스트 | Claude Code (완료) |
 | 4 | Ambience (분위기·스타일) + 테스트 | Claude Code (완료) |
-| 5 | 세이브/로드 (배치 포함) | Claude Code |
+| 5 | 세이브/로드 (배치 포함) | Claude Code (완료) |
 | 6 | 장식 데이터 20개 작성 (TASK-002) | **로컬 Llama** |
 | 7 | 악마형 승무원 10명 작성 (TASK-001) | **로컬 Llama** |
 | 8 | 반복 UI 바인딩 | **로컬 Llama** |
