@@ -6,12 +6,10 @@
 
 | 모듈 | 파일 | 상태 |
 |---|---|---|
-| BigNum | `scripts/core/bignum.gd` | 구현됨 (Godot 실행 미검증) |
-| ColonyProduction | `scripts/core/colony_production.gd` | 구현됨 (**v1.0 공식**, 아래 §2의 v1.1 공식으로 개정 예정) |
-| OfflineReward | `scripts/core/offline_reward.gd` | 구현됨 (Godot 실행 미검증) |
+| BigNum | `scripts/core/bignum.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
+| ModuleProduction | `scripts/core/module_production.gd` | 구현됨 (**v1.1 공식**, Godot 4.7.2 테스트 통과) |
+| OfflineReward | `scripts/core/offline_reward.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
 | ShipLayout / Ambience | 미작성 | §3, §4 명세 확정 후 테스트 → 구현 |
-
-로컬 1차 결과(Godot 실행)를 받은 뒤 코드를 한꺼번에 v1.1 구조로 수정한다.
 
 ## 1. BigNum (`scripts/core/bignum.gd`)
 
@@ -24,15 +22,15 @@
 | 포맷 | 지수 6 미만: 정수 문자열, 이상: `"%.2fe%d"` (예: `1.50e9`) |
 | 제한 | 음수 비교는 미지원 (자원은 0 이상 가정) |
 
-## 2. 모듈(방) 생산 — 현 `ColonyProduction`
+## 2. 모듈(방) 생산 — `ModuleProduction`
 
-### 2-1. 현재 구현(v1.0)
+### 2-1. 이전 구현(v1.0, 폐기)
 
 ```
 multiplier = facility_multiplier × (1 + Σ crew_bonus) × planet_affinity × race_synergy
 ```
 
-### 2-2. 개정 목표(v1.1)
+### 2-2. 현재 구현(v1.1)
 
 ```
 multiplier = level_bonus
@@ -45,16 +43,17 @@ per_sec    = base_per_sec × multiplier
 
 | 항목 | 규칙 |
 |---|---|
-| level_bonus | `1 + 0.25 × (module_level − 1)` (기존 facility_multiplier 대체) |
+| 입력 | `module = {main_role, level, slots_by_level}` (module.json 필드 + 인스턴스 레벨), `crews`, `style_bonus`, `ambience_bonus` (둘 다 Ambience가 계산·상한 적용 후 전달, 기본 0) |
+| level_bonus | `1 + 0.25 × (module_level − 1)` (기존 facility_multiplier 대체, 레벨 1 미만은 1로 처리) |
 | crew_bonus | `GRADE_EFFICIENCY[grade] × role_factor × (1 + 0.02 × (level − 1))` |
 | 등급 효율 | 1:0.05 / 2:0.10 / 3:0.20 / 4:0.40 / 5:0.80 |
 | role_factor | 승무원 직무 == 방 main_role 이면 1.5, 아니면 0.5 |
-| 슬롯 | 앞에서부터 `slots`명만 계산 (초과분 무시) |
+| 슬롯 | `slots = slots_by_level[level − 1]` (표보다 높은 레벨은 마지막 값), 앞에서부터 `slots`명만 계산 (초과분 무시) |
 | style_bonus | §4-2 참고 (기존 planet_affinity 대체) |
 | race_synergy | 같은 종족 3명 이상이면 ×1.15, 아니면 ×1.0 |
 | ambience_bonus | §4-1 참고 (함선 전체 값, 모든 생산 방에 동일 적용) |
 
-개정 시 변경 사항: `planet_affinity` 제거 → `style_bonus` 추가, `facility_multiplier` → 레벨 기반 계산, `ambience_bonus` 인자 추가, 클래스명 `ModuleProduction`으로 변경 (테스트도 함께 수정).
+v1.0 → v1.1 변경 사항(적용 완료): `planet_affinity` 제거 → `style_bonus` 추가, `facility_multiplier` → 레벨 기반 계산, `ambience_bonus` 인자 추가, 클래스명 `ModuleProduction`으로 변경 (테스트도 함께 수정).
 
 ## 3. 함선 배치 (ShipLayout, 미구현)
 
@@ -130,8 +129,8 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 
 | 순서 | 모듈 | 담당 |
 |---|---|---|
-| 1 | 로컬 Godot 실행 결과 반영 (기존 코드 수정) | Claude Code |
-| 2 | 모듈 생산 v1.1 개정 + 테스트 | Claude Code |
+| 1 | 로컬 Godot 실행 결과 반영 (기존 코드 수정) | Claude Code (완료) |
+| 2 | 모듈 생산 v1.1 개정 + 테스트 | Claude Code (완료) |
 | 3 | ShipLayout (격자·배치 규칙) + 테스트 | Claude Code |
 | 4 | Ambience (분위기·스타일) + 테스트 | Claude Code |
 | 5 | 세이브/로드 (배치 포함) | Claude Code |
