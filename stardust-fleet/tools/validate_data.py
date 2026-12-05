@@ -11,7 +11,9 @@ from jsonschema import Draft202012Validator
 GRADE_EFFICIENCY = {1: 0.05, 2: 0.10, 3: 0.20, 4: 0.40, 5: 0.80}
 TARGETS = [
     ("crew.json", "crew.schema.json", "crew"),
-    ("colony.json", "colony.schema.json", "colonies"),
+    ("ship_class.json", "ship_class.schema.json", "ship_classes"),
+    ("module.json", "module.schema.json", "modules"),
+    ("decoration.json", "decoration.schema.json", "decorations"),
     ("mission.json", "mission.schema.json", "missions"),
 ]
 
@@ -61,6 +63,44 @@ def check_crew_rules(root: Path) -> list:
     return errors
 
 
+def check_ship_class_rules(root: Path) -> list:
+    errors = []
+    classes = load(root / "data" / "ship_class.json").get("ship_classes", [])
+    chapters = [c["chapter"] for c in classes]
+    if len(set(chapters)) != len(chapters):
+        errors.append("ship_class.json: duplicate chapter")
+    ordered = sorted(classes, key=lambda c: c["chapter"])
+    prev_area = 0
+    for c in ordered:
+        area = c["grid_cols"] * c["grid_rows"]
+        if area < prev_area:
+            errors.append(f"ship_class.json: {c['id']} grid area must not shrink as chapter increases")
+        prev_area = area
+    return errors
+
+
+def check_module_rules(root: Path) -> list:
+    errors = []
+    max_cells = {c["chapter"]: c["grid_cols"] * c["grid_rows"] for c in
+                 load(root / "data" / "ship_class.json").get("ship_classes", [])}
+    for m in load(root / "data" / "module.json").get("modules", []):
+        if m["category"] == "production":
+            if m["main_resource"] is None or m["main_role"] is None:
+                errors.append(f"module.json: {m['id']} production module needs main_resource and main_role")
+            if m["base_per_sec"] <= 0:
+                errors.append(f"module.json: {m['id']} production module needs base_per_sec > 0")
+            if min(m["slots_by_level"]) < 2:
+                errors.append(f"module.json: {m['id']} production module needs at least 2 crew slots")
+        else:
+            if m["main_resource"] is not None or m["base_per_sec"] != 0:
+                errors.append(f"module.json: {m['id']} non-production module must have no resource and base_per_sec 0")
+        area = m["size"]["w"] * m["size"]["h"]
+        first_chapter_cells = max_cells.get(m["unlock_chapter"])
+        if first_chapter_cells is not None and area > first_chapter_cells:
+            errors.append(f"module.json: {m['id']} does not fit the ship at unlock_chapter {m['unlock_chapter']}")
+    return errors
+
+
 def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     errors = []
@@ -68,6 +108,8 @@ def main() -> int:
         errors += check_schema(root, data_name, schema_name)
         errors += check_unique_ids(root, data_name, key)
     errors += check_crew_rules(root)
+    errors += check_ship_class_rules(root)
+    errors += check_module_rules(root)
     if errors:
         print("DATA CHECK FAILED")
         for e in errors:

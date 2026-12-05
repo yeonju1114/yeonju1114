@@ -1,6 +1,6 @@
 # 별먼지 선단 (Stardust Fleet)
 
-방치형 도트 게임 (Godot 4 + GDScript, Steam 목표). 기획은 [docs/design.md](docs/design.md).
+방치형 도트 게임 (Godot 4 + GDScript, Steam 목표). **모토: 내 함선을 도시처럼 꾸미고 키운다.** 기획은 [docs/design.md](docs/design.md) (v1.1).
 
 ## 폴더 구조
 
@@ -9,8 +9,8 @@
 | `docs/design.md` | 통합 설계서 |
 | `docs/CODING_RULES.md` | Claude Code·로컬 Llama 공통 코딩 규칙 |
 | `docs/MODULE_SPECS.md` | 모듈 명세 (공식·상수·데이터 규칙) |
-| `data/` | `crew.json`, `colony.json`, `mission.json` + `schema/` |
-| `scripts/core/` | 순수 로직 (BigNum, ColonyProduction, OfflineReward) |
+| `data/` | `crew`, `ship_class`, `module`, `decoration`, `mission` JSON + `schema/` |
+| `scripts/core/` | 순수 로직 (BigNum, ColonyProduction→모듈 생산으로 개정 예정, OfflineReward) |
 | `tests/` | 헤드리스 테스트 러너(`run_tests.gd`) + 테스트 |
 | `tools/` | `check.sh`(품질 게이트), `validate_data.py`, `check_forbidden.sh` |
 | `tasks/` | 로컬 Llama용 작업 카드·프롬프트 |
@@ -36,3 +36,4 @@ Godot가 없으면 3단계(GDScript 테스트)는 건너뛰며, 이 경우 **GDS
 
 - `project.godot` 의 `config/features` 는 사용할 Godot 4.x 버전에 맞춰 수정
 - 모든 수치는 초기 안 (프로토타입에서 튜닝)
+- 코드(`colony_production.gd`)는 v1.0 공식이며, 로컬 실행 결과를 받은 뒤 `docs/MODULE_SPECS.md` §2-2(v1.1)로 개정 예정

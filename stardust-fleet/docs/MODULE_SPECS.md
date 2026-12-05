@@ -1,6 +1,17 @@
 # 모듈 명세 (초기 안 — 수치는 프로토타입에서 튜닝)
 
-기준 설계서: [design.md](design.md). 모든 수치는 **확인 필요(초기 안)** 이다.
+기준 설계서: [design.md](design.md) v1.1 (함선 꾸미기). 모든 수치는 **확인 필요(초기 안)** 이다.
+
+## 구현 상태
+
+| 모듈 | 파일 | 상태 |
+|---|---|---|
+| BigNum | `scripts/core/bignum.gd` | 구현됨 (Godot 실행 미검증) |
+| ColonyProduction | `scripts/core/colony_production.gd` | 구현됨 (**v1.0 공식**, 아래 §2의 v1.1 공식으로 개정 예정) |
+| OfflineReward | `scripts/core/offline_reward.gd` | 구현됨 (Godot 실행 미검증) |
+| ShipLayout / Ambience | 미작성 | §3, §4 명세 확정 후 테스트 → 구현 |
+
+로컬 1차 결과(Godot 실행)를 받은 뒤 코드를 한꺼번에 v1.1 구조로 수정한다.
 
 ## 1. BigNum (`scripts/core/bignum.gd`)
 
@@ -13,27 +24,85 @@
 | 포맷 | 지수 6 미만: 정수 문자열, 이상: `"%.2fe%d"` (예: `1.50e9`) |
 | 제한 | 음수 비교는 미지원 (자원은 0 이상 가정) |
 
-## 2. ColonyProduction (`scripts/core/colony_production.gd`)
+## 2. 모듈(방) 생산 — 현 `ColonyProduction`
+
+### 2-1. 현재 구현(v1.0)
 
 ```
-multiplier = facility_multiplier
+multiplier = facility_multiplier × (1 + Σ crew_bonus) × planet_affinity × race_synergy
+```
+
+### 2-2. 개정 목표(v1.1)
+
+```
+multiplier = level_bonus
            × (1 + Σ crew_bonus)
-           × planet_affinity
+           × (1 + style_bonus)
            × race_synergy
+           × (1 + ambience_bonus)
 per_sec    = base_per_sec × multiplier
 ```
 
 | 항목 | 규칙 |
 |---|---|
+| level_bonus | `1 + 0.25 × (module_level − 1)` (기존 facility_multiplier 대체) |
 | crew_bonus | `GRADE_EFFICIENCY[grade] × role_factor × (1 + 0.02 × (level − 1))` |
 | 등급 효율 | 1:0.05 / 2:0.10 / 3:0.20 / 4:0.40 / 5:0.80 |
-| role_factor | 승무원 직무 == 식민지 main_role 이면 1.5, 아니면 0.5 |
+| role_factor | 승무원 직무 == 방 main_role 이면 1.5, 아니면 0.5 |
 | 슬롯 | 앞에서부터 `slots`명만 계산 (초과분 무시) |
-| planet_affinity | 배치된 승무원의 `race_affinity[race]`(없으면 1.0) 평균, 승무원 없으면 1.0 |
+| style_bonus | §4-2 참고 (기존 planet_affinity 대체) |
 | race_synergy | 같은 종족 3명 이상이면 ×1.15, 아니면 ×1.0 |
-| 입력 dict | colony: `main_role, slots, race_affinity, facility_multiplier` / crew: `grade, race, role, level` |
+| ambience_bonus | §4-1 참고 (함선 전체 값, 모든 생산 방에 동일 적용) |
 
-## 3. OfflineReward (`scripts/core/offline_reward.gd`)
+개정 시 변경 사항: `planet_affinity` 제거 → `style_bonus` 추가, `facility_multiplier` → 레벨 기반 계산, `ambience_bonus` 인자 추가, 클래스명 `ModuleProduction`으로 변경 (테스트도 함께 수정).
+
+## 3. 함선 배치 (ShipLayout, 미구현)
+
+| 항목 | 규칙 |
+|---|---|
+| 격자 | 함급(`ship_class.json`)의 `grid_cols × grid_rows` 셀 |
+| 방 배치 | 방은 `size.w × size.h` 셀을 차지, 격자 밖·겹침 금지 |
+| 해금 | `module.unlock_chapter` ≤ 현재 챕터, 함급이 바뀌어도 기존 방 좌표 유지 (격자는 확장만 가능) |
+| 장식 | 방마다 `deco_spots`개의 지정 지점, 지점당 장식 1개, 같은 장식 중복 소유 허용 여부는 확인 필요 |
+| 승무원 | 한 명은 한 방(또는 원정)에만 배치, 방의 현재 레벨 슬롯 수 초과 금지 |
+| 세이브 | 방 `(id, col, row, level)`, 장식 `(module_instance, spot_index, deco_id)`, 근무 `(crew_id, module_instance)` |
+
+필요 테스트(먼저 작성): 격자 경계, 겹침 거부, 슬롯 초과 거부, 승무원 중복 배치 거부, 세이브/로드 왕복.
+
+## 4. 분위기·스타일 (Ambience, 미구현)
+
+### 4-1. 분위기
+
+```
+room_ambience  = min(ROOM_CAP, ambience_base + Σ decoration.ambience_points)
+ship_ambience  = Σ room_ambience (함선 전체 방)
+ambience_bonus = min(AMBIENCE_BONUS_CAP, ship_ambience × AMBIENCE_PER_POINT)
+```
+
+| 상수(안) | 값 |
+|---|---|
+| ROOM_CAP | 20 |
+| AMBIENCE_PER_POINT | 0.005 |
+| AMBIENCE_BONUS_CAP | 0.5 (최대 +50%) |
+
+### 4-2. 스타일 선호
+
+| 종족 | 선호 스타일(안) |
+|---|---|
+| human | cozy |
+| android | tech |
+| demon | neon |
+| xeno | organic |
+| cyborg | ruin |
+| ether | void |
+
+```
+style_bonus = min(0.15, 0.03 × (그 방 근무 승무원의 선호 스타일과 일치하는 장식 수))
+```
+
+한 장식이 여러 승무원과 일치하면 승무원 수만큼 센다 (확인 필요: 과도하면 장식당 1회로 제한).
+
+## 5. OfflineReward (`scripts/core/offline_reward.gd`)
 
 ```
 secs   = clamp(now − saved, 0, MAX_OFFLINE_SEC)   # now <= saved 이면 0 (시계 역행 무시)
@@ -45,22 +114,27 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | MAX_OFFLINE_SEC | 28800 (8시간) |
 | OFFLINE_EFFICIENCY | 0.5 |
 
-## 4. 데이터 파일 (`data/`)
+## 6. 데이터 파일 (`data/`)
 
 | 파일 | 스키마 | 교차 검증 (`tools/validate_data.py`) |
 |---|---|---|
 | `crew.json` | `schema/crew.schema.json` | id 중복 금지, `base_efficiency`=등급 표 값, `portrait_parts.base`=race, 특성 수 ≤ 등급 슬롯, id의 종족 표기=race |
-| `colony.json` | `schema/colony.schema.json` | id 중복 금지 |
+| `ship_class.json` | `schema/ship_class.schema.json` | 챕터 중복 금지, 챕터가 오를수록 격자 면적 감소 금지 |
+| `module.json` | `schema/module.schema.json` | 생산 방은 자원·직무·기본 생산 필수, 슬롯 2 이상 / 비생산 방은 자원 없음·생산 0 / 해금 챕터 함선에 들어가는 크기 |
+| `decoration.json` | `schema/decoration.schema.json` | id 중복 금지 |
 | `mission.json` | `schema/mission.schema.json` | id 중복 금지 |
 
 등급별 특성 슬롯: 1등급 0, 2·3등급 1, 4등급 2, 5등급 3.
 
-## 5. 다음 구현 대상 (카드 후보)
+## 7. 다음 구현 대상 (카드 후보)
 
 | 순서 | 모듈 | 담당 |
 |---|---|---|
-| 1 | 세이브/로드 (JSON + 버전 + 체크섬) | Claude Code |
-| 2 | 미션 판정(a): 성공률·결과 확정 | Claude Code |
-| 3 | 소환(천장 포함) | Claude Code |
-| 4 | 승무원·미션 데이터 대량 작성 | **로컬 Llama** |
-| 5 | 반복 UI 바인딩 | **로컬 Llama** |
+| 1 | 로컬 Godot 실행 결과 반영 (기존 코드 수정) | Claude Code |
+| 2 | 모듈 생산 v1.1 개정 + 테스트 | Claude Code |
+| 3 | ShipLayout (격자·배치 규칙) + 테스트 | Claude Code |
+| 4 | Ambience (분위기·스타일) + 테스트 | Claude Code |
+| 5 | 세이브/로드 (배치 포함) | Claude Code |
+| 6 | 장식 데이터 20개 작성 (TASK-002) | **로컬 Llama** |
+| 7 | 악마형 승무원 10명 작성 (TASK-001) | **로컬 Llama** |
+| 8 | 반복 UI 바인딩 | **로컬 Llama** |

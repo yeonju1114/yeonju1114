@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "decorations": [
+    { "id": "deco_plant_01", "name_key": "deco.plant.01", "category": "plant", "style": "organic", "ambience_points": 2, "grade": 1, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_lamp_01", "name_key": "deco.lamp.01", "category": "light", "style": "neon", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_sofa_01", "name_key": "deco.sofa.01", "category": "furniture", "style": "cozy", "ambience_points": 3, "grade": 2, "size": { "w": 2, "h": 1 }, "source": "shop" },
+    { "id": "deco_poster_01", "name_key": "deco.poster.01", "category": "art", "style": "ruin", "ambience_points": 2, "grade": 1, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_hologram_01", "name_key": "deco.hologram.01", "category": "art", "style": "tech", "ambience_points": 6, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "mission" },
+    { "id": "deco_voidflower_01", "name_key": "deco.voidflower.01", "category": "plant", "style": "void", "ambience_points": 9, "grade": 5, "size": { "w": 1, "h": 1 }, "source": "story" }
+  ]
+}
