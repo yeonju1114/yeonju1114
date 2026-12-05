@@ -19,6 +19,10 @@ func _init() -> void:
 	files.sort()
 	for f in files:
 		var script: GDScript = load("res://tests/" + f)
+		if script == null or not script.can_instantiate():
+			failed += 1
+			print("FAIL  %s (script failed to load)" % f)
+			continue
 		var methods: Array[String] = []
 		for m in script.get_script_method_list():
 			if String(m["name"]).begins_with("test_"):
@@ -36,4 +40,8 @@ func _init() -> void:
 				for msg in inst.failures:
 					print("        " + msg)
 	print("RESULT passed=%d failed=%d" % [passed, failed])
+	if passed + failed == 0:
+		print("FAIL  no tests were run")
+		quit(1)
+		return
 	quit(1 if failed > 0 else 0)

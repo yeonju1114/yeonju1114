@@ -1,12 +1,12 @@
 ; Engine configuration file.
-; NEEDS CONFIRMATION: config/features minor version must match the installed Godot 4.x.
+; config/features matches Godot 4.7 (verified locally with 4.7.2).
 
 config_version=5
 
 [application]
 
 config/name="Stardust Fleet"
-config/features=PackedStringArray("4.3")
+config/features=PackedStringArray("4.7")
 
 [display]
 
