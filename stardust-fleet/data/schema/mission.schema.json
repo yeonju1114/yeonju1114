@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "mission.json",
+  "type": "object",
+  "required": ["version", "missions"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "missions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "type", "difficulty", "duration_sec", "use_battle_view", "rewards"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^mission_[a-z0-9_]+$" },
+          "type": { "enum": ["explore", "rescue", "defense", "escort", "ruins", "boss"] },
+          "difficulty": { "type": "number", "exclusiveMinimum": 0 },
+          "duration_sec": { "type": "integer", "minimum": 10 },
+          "use_battle_view": { "type": "boolean" },
+          "rewards": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "scrap": { "type": "number", "minimum": 0 },
+              "ore": { "type": "number", "minimum": 0 },
+              "fuel": { "type": "number", "minimum": 0 },
+              "core": { "type": "number", "minimum": 0 },
+              "dark_matter": { "type": "number", "minimum": 0 },
+              "route_coin": { "type": "integer", "minimum": 0 },
+              "signal_coin": { "type": "integer", "minimum": 0 },
+              "story_flag": { "type": "string", "pattern": "^[a-z0-9_]+$" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

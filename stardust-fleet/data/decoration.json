@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "decorations": [
+    { "id": "deco_plant_01", "name_key": "deco.plant.01", "category": "plant", "style": "organic", "ambience_points": 2, "grade": 1, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_lamp_01", "name_key": "deco.lamp.01", "category": "light", "style": "neon", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_sofa_01", "name_key": "deco.sofa.01", "category": "furniture", "style": "cozy", "ambience_points": 3, "grade": 2, "size": { "w": 2, "h": 1 }, "source": "shop" },
+    { "id": "deco_poster_01", "name_key": "deco.poster.01", "category": "art", "style": "ruin", "ambience_points": 2, "grade": 1, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_hologram_01", "name_key": "deco.hologram.01", "category": "art", "style": "tech", "ambience_points": 6, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "mission" },
+    { "id": "deco_voidflower_01", "name_key": "deco.voidflower.01", "category": "plant", "style": "void", "ambience_points": 9, "grade": 5, "size": { "w": 1, "h": 1 }, "source": "story" },
+    { "id": "deco_furniture_02", "name_key": "deco.furniture.02", "category": "furniture", "style": "ruin", "ambience_points": 2, "grade": 1, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_furniture_03", "name_key": "deco.furniture.03", "category": "furniture", "style": "neon", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_furniture_04", "name_key": "deco.furniture.04", "category": "furniture", "style": "cozy", "ambience_points": 4, "grade": 2, "size": { "w": 2, "h": 1 }, "source": "shop" },
+    { "id": "deco_plant_02", "name_key": "deco.plant.02", "category": "plant", "style": "neon", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_plant_03", "name_key": "deco.plant.03", "category": "plant", "style": "cozy", "ambience_points": 4, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_light_02", "name_key": "deco.light.02", "category": "light", "style": "ruin", "ambience_points": 2, "grade": 1, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_light_03", "name_key": "deco.light.03", "category": "light", "style": "cozy", "ambience_points": 4, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_art_02", "name_key": "deco.art.02", "category": "art", "style": "neon", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_art_03", "name_key": "deco.art.03", "category": "art", "style": "tech", "ambience_points": 6, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_banner_01", "name_key": "deco.banner.01", "category": "banner", "style": "ruin", "ambience_points": 2, "grade": 1, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_banner_02", "name_key": "deco.banner.02", "category": "banner", "style": "void", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_banner_03", "name_key": "deco.banner.03", "category": "banner", "style": "cozy", "ambience_points": 4, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_banner_04", "name_key": "deco.banner.04", "category": "banner", "style": "tech", "ambience_points": 5, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "shop" },
+    { "id": "deco_banner_05", "name_key": "deco.banner.05", "category": "banner", "style": "organic", "ambience_points": 6, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "shop" }
+  ]
+}

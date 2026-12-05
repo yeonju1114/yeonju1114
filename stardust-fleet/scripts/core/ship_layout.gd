@@ -1,0 +1,241 @@
+# Role: Ship grid layout state: room placement, decoration spots, crew assignment (docs/MODULE_SPECS.md section 3)
+# Usage: var layout := ShipLayout.new(cols, rows, chapter); layout.place_module(def, col, row)
+# Author: YeonJu / Version : 1.0
+class_name ShipLayout
+extends RefCounted
+
+# Stateful container (exception to the static-calculation rule). Module defs are
+# module.json entries passed in by the caller; this class never reads files.
+
+const OK := 0
+const ERR_OUT_OF_GRID := 1
+const ERR_OVERLAP := 2
+const ERR_LOCKED := 3
+const ERR_SHRINK := 4
+const ERR_BAD_SPOT := 5
+const ERR_SPOT_TAKEN := 6
+const ERR_SLOTS_FULL := 7
+const ERR_CREW_BUSY := 8
+const ERR_NO_MODULE := 9
+
+const EXPEDITION := 0  # crew location for expedition (instance ids start at 1)
+
+var cols: int
+var rows: int
+var chapter: int
+var _next_id: int = 1
+var _modules := {}       # instance_id -> {id, col, row, level, def}
+var _decorations := {}   # instance_id -> {spot_index: deco_id}
+var _crew := {}          # crew_id -> instance_id or EXPEDITION (insertion order = slot order)
+
+
+func _init(grid_cols: int, grid_rows: int, current_chapter: int) -> void:
+	cols = grid_cols
+	rows = grid_rows
+	chapter = current_chapter
+
+
+static func _size(def: Dictionary) -> Vector2i:
+	var s: Dictionary = def.get("size", {})
+	return Vector2i(int(s.get("w", 1)), int(s.get("h", 1)))
+
+
+func can_place(def: Dictionary, col: int, row: int) -> int:
+	if int(def.get("unlock_chapter", 1)) > chapter:
+		return ERR_LOCKED
+	var size := _size(def)
+	if col < 0 or row < 0 or col + size.x > cols or row + size.y > rows:
+		return ERR_OUT_OF_GRID
+	var rect := Rect2i(col, row, size.x, size.y)
+	for m in _modules.values():
+		var other := Rect2i(int(m["col"]), int(m["row"]), _size(m["def"]).x, _size(m["def"]).y)
+		if rect.intersects(other):
+			return ERR_OVERLAP
+	return OK
+
+
+# Returns {error, instance_id}; instance_id is 0 on error.
+func place_module(def: Dictionary, col: int, row: int) -> Dictionary:
+	var err := can_place(def, col, row)
+	if err != OK:
+		return {"error": err, "instance_id": 0}
+	var id := _next_id
+	_next_id += 1
+	_insert_module(id, def, col, row, 1)
+	return {"error": OK, "instance_id": id}
+
+
+func _insert_module(id: int, def: Dictionary, col: int, row: int, level: int) -> void:
+	_modules[id] = {"id": str(def.get("id", "")), "col": col, "row": row, "level": level, "def": def}
+	_decorations[id] = {}
+
+
+# Frees the room's decorations (returned for the inventory) and its crew.
+func remove_module(instance_id: int) -> Dictionary:
+	if not _modules.has(instance_id):
+		return {"error": ERR_NO_MODULE, "freed_decorations": []}
+	var freed: Array = room_decorations(instance_id)
+	for crew_id in room_crew(instance_id):
+		_crew.erase(crew_id)
+	_modules.erase(instance_id)
+	_decorations.erase(instance_id)
+	return {"error": OK, "freed_decorations": freed}
+
+
+func get_module(instance_id: int) -> Dictionary:
+	return _modules.get(instance_id, {})
+
+
+func set_module_level(instance_id: int, level: int) -> int:
+	if not _modules.has(instance_id):
+		return ERR_NO_MODULE
+	_modules[instance_id]["level"] = maxi(level, 1)
+	return OK
+
+
+# Grid can only grow; existing room coordinates are kept.
+func resize_grid(new_cols: int, new_rows: int, new_chapter: int) -> int:
+	if new_cols < cols or new_rows < rows:
+		return ERR_SHRINK
+	cols = new_cols
+	rows = new_rows
+	chapter = new_chapter
+	return OK
+
+
+# The same deco_id may sit in several spots; ownership is checked by the inventory.
+func place_decoration(instance_id: int, spot_index: int, deco_id: String) -> int:
+	if not _modules.has(instance_id):
+		return ERR_NO_MODULE
+	var spots: int = int(_modules[instance_id]["def"].get("deco_spots", 0))
+	if spot_index < 0 or spot_index >= spots:
+		return ERR_BAD_SPOT
+	if _decorations[instance_id].has(spot_index):
+		return ERR_SPOT_TAKEN
+	_decorations[instance_id][spot_index] = deco_id
+	return OK
+
+
+# Returns the removed deco_id, or "" if the spot was empty.
+func remove_decoration(instance_id: int, spot_index: int) -> String:
+	if not _decorations.has(instance_id) or not _decorations[instance_id].has(spot_index):
+		return ""
+	var deco_id: String = _decorations[instance_id][spot_index]
+	_decorations[instance_id].erase(spot_index)
+	return deco_id
+
+
+# Deco ids ordered by spot index.
+func room_decorations(instance_id: int) -> Array:
+	var result: Array = []
+	if not _decorations.has(instance_id):
+		return result
+	var keys: Array = _decorations[instance_id].keys()
+	keys.sort()
+	for k in keys:
+		result.append(_decorations[instance_id][k])
+	return result
+
+
+func assign_crew(crew_id: String, instance_id: int) -> int:
+	if not _modules.has(instance_id):
+		return ERR_NO_MODULE
+	if _crew.has(crew_id):
+		return ERR_CREW_BUSY
+	var m: Dictionary = _modules[instance_id]
+	var slots: int = ModuleProduction.slots_for_level(m["def"].get("slots_by_level", []), int(m["level"]))
+	if room_crew(instance_id).size() >= slots:
+		return ERR_SLOTS_FULL
+	_crew[crew_id] = instance_id
+	return OK
+
+
+func assign_expedition(crew_id: String) -> int:
+	if _crew.has(crew_id):
+		return ERR_CREW_BUSY
+	_crew[crew_id] = EXPEDITION
+	return OK
+
+
+func unassign_crew(crew_id: String) -> void:
+	_crew.erase(crew_id)
+
+
+# Crew ids in assignment order (production counts the first `slots`).
+func room_crew(instance_id: int) -> Array:
+	var result: Array = []
+	for crew_id in _crew:
+		if int(_crew[crew_id]) == instance_id:
+			result.append(crew_id)
+	return result
+
+
+# Re-checks placement rules on loaded data (save corruption / migration bugs).
+# Unlock chapter is not re-checked: rooms built earlier stay valid.
+func validate() -> int:
+	var ids: Array = _modules.keys()
+	ids.sort()
+	var rects: Array[Rect2i] = []
+	for id in ids:
+		var m: Dictionary = _modules[id]
+		var size := _size(m["def"])
+		var rect := Rect2i(int(m["col"]), int(m["row"]), size.x, size.y)
+		if rect.position.x < 0 or rect.position.y < 0 or rect.end.x > cols or rect.end.y > rows:
+			return ERR_OUT_OF_GRID
+		for other in rects:
+			if rect.intersects(other):
+				return ERR_OVERLAP
+		rects.append(rect)
+		var spots: int = int(m["def"].get("deco_spots", 0))
+		for s in _decorations[id]:
+			if int(s) < 0 or int(s) >= spots:
+				return ERR_BAD_SPOT
+	for crew_id in _crew:
+		var inst: int = int(_crew[crew_id])
+		if inst != EXPEDITION and not _modules.has(inst):
+			return ERR_NO_MODULE
+	for id in ids:
+		var m: Dictionary = _modules[id]
+		var slots: int = ModuleProduction.slots_for_level(m["def"].get("slots_by_level", []), int(m["level"]))
+		if room_crew(id).size() > slots:
+			return ERR_SLOTS_FULL
+	return OK
+
+
+# Save tuples (MODULE_SPECS section 3). Crew on expedition are stored with instance 0.
+func to_dict() -> Dictionary:
+	var ids: Array = _modules.keys()
+	ids.sort()
+	var modules: Array = []
+	var decorations: Array = []
+	for id in ids:
+		var m: Dictionary = _modules[id]
+		modules.append({"instance": id, "id": m["id"], "col": m["col"], "row": m["row"], "level": m["level"]})
+		var spots: Array = _decorations[id].keys()
+		spots.sort()
+		for s in spots:
+			decorations.append({"instance": id, "spot": s, "deco_id": _decorations[id][s]})
+	var crew: Array = []
+	for crew_id in _crew:
+		crew.append({"crew_id": crew_id, "instance": _crew[crew_id]})
+	return {"cols": cols, "rows": rows, "chapter": chapter, "next_id": _next_id,
+		"modules": modules, "decorations": decorations, "crew": crew}
+
+
+# defs: module id -> module.json entry. Returns null if a saved module id is unknown.
+# Numbers are converted with int() because JSON parsing yields floats.
+static func from_dict(d: Dictionary, defs: Dictionary) -> ShipLayout:
+	var layout := ShipLayout.new(int(d.get("cols", 0)), int(d.get("rows", 0)), int(d.get("chapter", 1)))
+	layout._next_id = int(d.get("next_id", 1))
+	for m in d.get("modules", []):
+		var module_id: String = str(m.get("id", ""))
+		if not defs.has(module_id):
+			return null
+		layout._insert_module(int(m["instance"]), defs[module_id], int(m["col"]), int(m["row"]), int(m["level"]))
+	for e in d.get("decorations", []):
+		var inst: int = int(e["instance"])
+		if layout._decorations.has(inst):
+			layout._decorations[inst][int(e["spot"])] = str(e["deco_id"])
+	for c in d.get("crew", []):
+		layout._crew[str(c["crew_id"])] = int(c["instance"])
+	return layout

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "modules": [
+    { "id": "module_scrap_yard", "name_key": "module.scrap_yard", "category": "production", "main_resource": "scrap", "main_role": "mining", "size": { "w": 2, "h": 1 }, "base_per_sec": 1.0, "slots_by_level": [2, 3, 4, 5], "deco_spots": 2, "ambience_base": 0, "unlock_chapter": 1, "build_cost": { "scrap": 20 } },
+    { "id": "module_mining_bay", "name_key": "module.mining_bay", "category": "production", "main_resource": "ore", "main_role": "mining", "size": { "w": 2, "h": 1 }, "base_per_sec": 2.0, "slots_by_level": [2, 3, 4, 5], "deco_spots": 2, "ambience_base": 0, "unlock_chapter": 1, "build_cost": { "scrap": 50 } },
+    { "id": "module_refinery", "name_key": "module.refinery", "category": "production", "main_resource": "fuel", "main_role": "refining", "size": { "w": 2, "h": 1 }, "base_per_sec": 1.5, "slots_by_level": [2, 3, 4, 5], "deco_spots": 2, "ambience_base": 0, "unlock_chapter": 2, "build_cost": { "scrap": 200, "ore": 100 } },
+    { "id": "module_trade_hub", "name_key": "module.trade_hub", "category": "production", "main_resource": "route_coin", "main_role": "trade", "size": { "w": 2, "h": 2 }, "base_per_sec": 0.05, "slots_by_level": [2, 3, 4, 5], "deco_spots": 3, "ambience_base": 2, "unlock_chapter": 2, "build_cost": { "scrap": 300, "ore": 150 } },
+    { "id": "module_crew_quarters", "name_key": "module.crew_quarters", "category": "living", "main_resource": null, "main_role": null, "size": { "w": 1, "h": 1 }, "base_per_sec": 0, "slots_by_level": [0], "deco_spots": 3, "ambience_base": 4, "unlock_chapter": 1, "build_cost": { "scrap": 40 } },
+    { "id": "module_garden", "name_key": "module.garden", "category": "living", "main_resource": null, "main_role": null, "size": { "w": 2, "h": 2 }, "base_per_sec": 0, "slots_by_level": [0], "deco_spots": 5, "ambience_base": 8, "unlock_chapter": 4, "build_cost": { "scrap": 800, "ore": 400, "fuel": 100 } }
+  ]
+}
