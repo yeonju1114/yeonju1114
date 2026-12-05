@@ -1,0 +1,7 @@
+# Godot
+.godot/
+*.translation
+
+# Local tooling
+.venv/
+tools/check.local.conf

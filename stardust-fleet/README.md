@@ -15,6 +15,15 @@
 | `tools/` | `check.sh`(품질 게이트), `validate_data.py`, `check_forbidden.sh` |
 | `tasks/` | 로컬 Llama용 작업 카드·프롬프트 |
 
+## 맥 최초 설정 (1회)
+
+```bash
+bash tools/setup_mac.sh            # 계획만 출력 (dryrun)
+bash tools/setup_mac.sh --apply    # Godot(cask)·venv·jsonschema 설치 후 check.sh 실행
+```
+
+Homebrew가 필요하다. 설정 결과는 `tools/check.local.conf`(git 제외)에 저장된다.
+
 ## 사용법
 
 ```bash
