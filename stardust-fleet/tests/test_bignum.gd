@@ -58,3 +58,12 @@ func test_compare() -> void:
 func test_format() -> void:
 	assert_eq(BigNum.from_float(1234.0).format(), "1234")
 	assert_eq(BigNum.from_parts(1.5, 9).format(), "1.50e9")
+
+
+func test_sub() -> void:
+	assert_near(BigNum.from_float(1500.0).sub(BigNum.from_float(500.0)).to_float(), 1000.0, 0.0001, "1500-500")
+	assert_true(BigNum.from_float(5.0).sub(BigNum.from_float(7.0)).is_zero(), "negative clamps to 0")
+	assert_true(BigNum.from_float(5.0).sub(BigNum.from_float(5.0)).is_zero(), "equal -> 0")
+	var big := BigNum.from_parts(1.5, 30)
+	assert_eq(big.sub(BigNum.from_float(1.0)).compare(big), 0, "huge minus tiny")
+	assert_near(BigNum.from_float(3.0).sub(BigNum.from_float(0.0)).to_float(), 3.0, 0.0001, "minus zero")

@@ -171,3 +171,13 @@ func test_validate_bad_spot_and_missing_module() -> void:
 	d = _saved_layout()
 	d["crew"].append({"crew_id": "crew_9", "instance": 7})
 	assert_eq(ShipLayout.from_dict(d, _defs()).validate(), ShipLayout.ERR_NO_MODULE, "crew in missing module")
+
+
+func test_instance_ids_sorted() -> void:
+	var layout := ShipLayout.new(4, 2, 1)
+	var def := {"id": "m", "size": {"w": 1, "h": 1}, "unlock_chapter": 1}
+	var a: int = layout.place_module(def, 0, 0)["instance_id"]
+	var b: int = layout.place_module(def, 1, 0)["instance_id"]
+	var c: int = layout.place_module(def, 2, 0)["instance_id"]
+	layout.remove_module(b)
+	assert_eq(layout.instance_ids(), [a, c])

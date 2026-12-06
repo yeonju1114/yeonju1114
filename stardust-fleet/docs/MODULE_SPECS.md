@@ -11,7 +11,9 @@
 | OfflineReward | `scripts/core/offline_reward.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
 | Ambience | `scripts/core/ambience.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
 | ShipLayout | `scripts/core/ship_layout.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
-| SaveGame | `scripts/core/save_game.gd` | 구현됨 (Godot 4.7.2 테스트 통과, 자동 저장 타이머는 미구현) |
+| SaveGame | `scripts/core/save_game.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
+| GameState | `scripts/core/game_state.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
+| Game (autoload) | `scripts/game/game.gd` | 구현됨 (시작·저장 로직 테스트 통과, 헤드리스 실행 확인. 실제 플레이 중 30초 자동 저장·종료 시 저장은 미검증) |
 
 ## 1. BigNum (`scripts/core/bignum.gd`)
 
@@ -19,7 +21,7 @@
 |---|---|
 | 표현 | `value = mantissa × 10^exponent`, 정규화: `1 ≤ |mantissa| < 10` (0은 mantissa=0, exponent=0) |
 | 생성 | `from_float(v)`, `from_parts(m, e)` |
-| 연산 | `add`, `mul`, `mul_float`, `compare`(-1/0/1), `gte`, `to_float`, `copy` |
+| 연산 | `add`, `sub`(결과가 음수면 0), `mul`, `mul_float`, `compare`(-1/0/1), `gte`, `to_float`, `copy` |
 | 덧셈 컷오프 | 지수 차이가 15 초과면 큰 쪽을 그대로 반환 |
 | 포맷 | 지수 6 미만: 정수 문자열, 이상: `"%.2fe%d"` (예: `1.50e9`) |
 | 제한 | 음수 비교는 미지원 (자원은 0 이상 가정) |
@@ -130,7 +132,8 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | 로드 | `load_game`: main → bak1 → bak2 순서로 첫 정상 파일 사용, `source` 반환. 전부 실패 시 첫 오류, 파일 없으면 `ERR_NOT_FOUND` |
 | 기본 경로 | `user://save/` (`save.json`, `save.bak1.json`, `save.bak2.json`) |
 | 오류 코드 | `OK=0`, `ERR_NOT_FOUND`, `ERR_PARSE`, `ERR_FORMAT`, `ERR_VERSION`, `ERR_CHECKSUM`, `ERR_INVALID_LAYOUT`, `ERR_WRITE` |
-| 미구현 | 30초 자동 저장(autoload), 승무원·인벤토리·미션 저장(시스템 생성 시 version 2), Steam Auto-Cloud |
+| 자동 저장 | `Game` autoload가 30초마다·창 닫을 때 저장 (§8) |
+| 미구현 | 승무원·인벤토리·미션 저장(시스템 생성 시 version 2), Steam Auto-Cloud |
 
 ## 6. 데이터 파일 (`data/`)
 
@@ -155,4 +158,30 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | 5 | 세이브/로드 (배치 포함) | Claude Code (완료) |
 | 6 | 장식 데이터 20개 작성 (TASK-002) | **로컬 Llama** |
 | 7 | 악마형 승무원 10명 작성 (TASK-001) | **로컬 Llama** |
-| 8 | 반복 UI 바인딩 | **로컬 Llama** |
+| 8 | GameState + 틱 루프 + 자동 저장 (§8) | Claude Code (완료) |
+| 9 | 메인 화면 (격자·자원 표시·건설/레벨업) | Claude Code |
+| 10 | 반복 UI 바인딩 (메인 화면 이후) | **로컬 Llama** |
+
+## 8. 게임 상태 (`GameState`, `Game` autoload)
+
+| 항목 | 규칙 |
+|---|---|
+| 상태 | 자원 `{id: BigNum}` + `ShipLayout` + 데이터 정의(방·승무원·장식). 파일은 읽지 않음 (호출 측이 전달) |
+| `per_sec()` | 생산 방(`category = production`)마다 §2-2 공식. `style_bonus`는 그 방 근무 승무원 종족과 장식 스타일로, `ambience_bonus`는 함선 전체 방의 분위기로 계산 (§4). 같은 자원은 합산. 없는 승무원·장식 id는 무시, 승무원 레벨은 아직 저장하지 않아 1 |
+| `tick(dt)` | `자원 += per_sec × dt` |
+| 건설 | `build_module(id, col, row)`: 배치 오류(ShipLayout 코드)를 먼저 확인하고 비용은 받지 않음 → `build_cost` 부족 시 `ERR_COST` → 차감 후 배치 |
+| 레벨업 | 비용 = `build_cost × 1.10^현재 레벨` (**확인 필요**: 설계서 범위 1.07~1.15). 레벨 상한 없음 (슬롯은 표의 마지막 값) |
+| 오프라인 | `apply_offline(saved, now)`: 자원별 `OfflineReward.calc` 적용 |
+| 새 게임 | 1챕터 함급(`class_scavenger` 4×2) 빈 격자, 고철 50 (**확인 필요**) |
+| 세이브 | `to_save()` / `from_save()` → `SaveGame` 형식 그대로 (version 1) |
+| 오류 코드 | `OK=0`, `ERR_COST=100` (배치 관련은 ShipLayout 코드 사용) |
+
+`Game` autoload (`scripts/game/game.gd`):
+
+| 항목 | 규칙 |
+|---|---|
+| 시작 | `data/*.json` 읽기 → `SaveGame.load_game` → 성공하면 오프라인 보상 적용, 파일이 없으면 새 게임 |
+| 세이브 손상 | 파일은 있지만 모두 읽지 못하면 새 게임으로 시작하고 **저장을 끔** (백업 회전으로 기존 파일이 지워지는 것을 막음). `load_error`에 오류 코드, `_ready`에서 오류 로그 |
+| 루프 | `_process` → `advance(delta, now)`: `tick` + 30초마다 저장. 창 닫기 요청 시 저장 |
+
+테스트: `tests/test_game_state.gd`, `tests/test_game.gd` (시작·오프라인·자동 저장 타이머·손상 세이브, 프레임 없이 실행).

@@ -68,6 +68,18 @@ func add(other: BigNum) -> BigNum:
 	return BigNum.from_parts(mantissa * pow(10.0, float(diff)) + other.mantissa, other.exponent)
 
 
+# Clamps at 0 (resources are never negative). Differences beyond ADD_CUTOFF_DIGITS keep self.
+func sub(other: BigNum) -> BigNum:
+	if other.is_zero():
+		return copy()
+	if compare(other) <= 0:
+		return BigNum.from_float(0.0)
+	var diff: int = exponent - other.exponent
+	if diff > ADD_CUTOFF_DIGITS:
+		return copy()
+	return BigNum.from_parts(mantissa - other.mantissa * pow(10.0, float(-diff)), exponent)
+
+
 func mul(other: BigNum) -> BigNum:
 	return BigNum.from_parts(mantissa * other.mantissa, exponent + other.exponent)
 

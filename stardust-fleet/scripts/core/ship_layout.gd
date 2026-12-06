@@ -86,6 +86,12 @@ func get_module(instance_id: int) -> Dictionary:
 	return _modules.get(instance_id, {})
 
 
+# Placed module instance ids, ascending.
+func instance_ids() -> Array:
+	var ids: Array = _modules.keys()
+	ids.sort()
+	return ids
+
 func set_module_level(instance_id: int, level: int) -> int:
 	if not _modules.has(instance_id):
 		return ERR_NO_MODULE
