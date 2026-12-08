@@ -206,13 +206,97 @@
     return { name: '夏祭りオンライン', sub: 'Natsu Matsuri Online', style: '마츠리 · 와후', bpm: 126, bars: 32, ev: b.ev, gain: 1, mix: { sub: 0.6, odaiko: 0.8, drone: 0.8 } };
   }
 
-  var BUILD = [track1, track2, track3, track4, track5];
+
+  /* ---------- TRACK 6: epic rock-orchestra theme ---------- */
+  function track6() {
+    var b = new Builder(0), bar, i, k, si, sec, bi;
+    var Am = { r: 45, v: [57, 60, 64], g: 45 }, F = { r: 41, v: [53, 57, 60], g: 41 }, C = { r: 48, v: [60, 64, 67], g: 48 }, G = { r: 43, v: [59, 62, 67], g: 43 };
+    var Dm = { r: 38, v: [62, 65, 69], g: 50 }, Em = { r: 40, v: [64, 67, 71], g: 40 }, E = { r: 40, v: [64, 68, 71], g: 40 };
+    var S = {
+      intro: [Am, F, C, G, Am, F, C, G], verse: [Am, F, C, G, Am, F, Dm, E], pre: [Dm, F, G, G],
+      cho: [F, G, Em, Am, Dm, G, C, E], brk: [Am, F, Dm, E], outro: [Am, F, G, Am]
+    };
+    var ORDER = ['intro', 'verse', 'pre', 'cho', 'verse', 'pre', 'cho', 'brk', 'cho', 'outro'];
+    var MV = 'E5:2 D5:1 C5:1 C5:1.5 A4:0.5 C5:2 E5:2 G5:1 E5:1 D5:3 B4:1 E5:2 D5:1 C5:1 A4:1 C5:1 F5:2 F5:1.5 E5:0.5 D5:2 B4:1 G#4:1 E5:2';
+    var MP = 'A4:1 D5:1 F5:2 A5:1 G5:1 F5:1 C5:1 B5:1.5 A5:0.5 G5:2 D5:0.5 G5:0.5 B5:1 D6:2';
+    var MC = 'C6:2 A5:1 C6:1 B5:1.5 A5:0.5 G5:2 G5:1 B5:1 E6:2 D6:1.5 C6:0.5 A5:2 A5:1 D6:1 F6:2 E6:1.5 D6:0.5 B5:2 C6:1 E6:1 G6:2 G#5:1.5 B5:0.5 E6:2';
+    var MK = 'A4:1 C5:1 E5:2 F5:2 C5:2 D5:2 F5:2 B4:2 G#4:1 E4:1';
+    var startBar = 0, ch, pi = 0, finalCho = 0, cnt = {};
+    for (si = 0; ORDER.length > si; si++) {
+      sec = ORDER[si]; var chs = S[sec], n = chs.length, isFinal = false;
+      if (sec === 'cho') { cnt.cho = (cnt.cho || 0) + 1; if (cnt.cho === 3) { isFinal = true; } }
+      for (bi = 0; n > bi; bi++) {
+        bar = startBar + bi; ch = chs[bi];
+        var last = (bi === n - 1);
+        // piano
+        if (sec === 'intro' || sec === 'outro') {
+          var pat = [0, 1, 2, 1, 0, 1, 2, 1];
+          for (i = 0; 8 > i; i++) { b.add(bar * 4 + i * 0.5, 'piano', ch.v[pat[i]] + (i % 4 === 0 ? 0 : 0), 0.7, i === 0 ? 0.7 : 0.5); }
+          b.add(bar * 4, 'piano', ch.r + 12, 3.8, 0.45);
+          b.add(bar * 4, 'cello', ch.r, 4, 0.6);
+          if (sec === 'outro') { if (bi === 3) { for (k = 0; 3 > k; k++) { b.add(bar * 4, 'piano', ch.v[k], 6, 0.6); } } }
+        }
+        if (sec === 'verse') {
+          steps(b, bar, [0, 6, 10], 'piano', 0, 0.9, 0.4);
+          for (k = 0; 3 > k; k++) { b.add(bar * 4, 'piano', ch.v[k], 2.2, 0.4); }
+          b.add(bar * 4, 'piano', ch.r + 12, 3.8, 0.35);
+        }
+        if (sec === 'pre') { for (i = 0; 8 > i; i++) { b.add(bar * 4 + i * 0.5, 'piano', ch.v[i % 3] + 12, 0.45, i % 2 === 0 ? 0.5 : 0.35); } }
+        if (sec === 'cho') { for (i = 0; 8 > i; i++) { b.add(bar * 4 + i * 0.5, 'piano', ch.v[i % 3] + 12, 0.45, 0.26); } }
+        if (sec === 'brk') { for (k = 0; 3 > k; k++) { b.add(bar * 4, 'piano', ch.v[k] - 12, 4, 0.5); } }
+        // strings
+        if (sec === 'intro') { if (bi >= 4) { for (k = 0; 3 > k; k++) { b.add(bar * 4, 'strings', ch.v[k], 4, 0.3 + 0.03 * (bi - 4)); } } }
+        if (sec === 'verse') { for (k = 0; 3 > k; k++) { b.add(bar * 4, 'strings', ch.v[k] - 12, 4, 0.22); } }
+        if (sec === 'pre') { for (k = 0; 3 > k; k++) { b.add(bar * 4, 'strings', ch.v[k], 4, 0.3 + 0.07 * bi); } }
+        if (sec === 'cho') { for (k = 0; 3 > k; k++) { b.add(bar * 4, 'strings', ch.v[k], 4, 0.34); } b.add(bar * 4, 'strings', ch.v[2] + 12, 4, 0.22); }
+        if (sec === 'brk') { for (k = 0; 3 > k; k++) { b.add(bar * 4, 'strings', ch.v[k], 4, 0.25 + 0.06 * bi); } }
+        if (sec === 'outro') { for (k = 0; 3 > k; k++) { b.add(bar * 4, 'strings', ch.v[k] - 12, 4, 0.3); } }
+        // bass
+        if (sec === 'verse') { for (i = 0; 8 > i; i++) { b.add(bar * 4 + i * 0.5, 'rbass', ch.r, 0.4, i % 2 === 0 ? 0.75 : 0.55); } }
+        if (sec === 'pre') { b.add(bar * 4, 'rbass', ch.r, 3.8, 0.8); }
+        if (sec === 'cho') { var bp = [0, 0, 12, 0, 0, 12, 0, 7]; for (i = 0; 8 > i; i++) { b.add(bar * 4 + i * 0.5, 'rbass', ch.r + bp[i], 0.4, i % 2 === 0 ? 0.9 : 0.65); } }
+        // drums
+        if (sec === 'verse') { steps(b, bar, [0, 10], 'kick', 0, 0.2, 0.7); steps(b, bar, [4, 12], 'snare', 0, 0.2, 0.55); steps(b, bar, [0, 2, 4, 6, 8, 10, 12, 14], 'hat', 0, 0.1, [0.4, 0.25]); }
+        if (sec === 'pre') {
+          steps(b, bar, [0, 8], 'kick', 0, 0.2, 0.8);
+          if (2 > bi) { steps(b, bar, [0, 2, 4, 6, 8, 10, 12, 14], 'snare', 0, 0.12, 0.3 + 0.12 * bi); }
+          else { steps(b, bar, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], 'snare', 0, 0.08, 0.4 + 0.12 * (bi - 2)); }
+        }
+        if (sec === 'cho') {
+          steps(b, bar, [0, 6, 8, 10], 'kick', 0, 0.2, 1); steps(b, bar, [4, 12], 'snare', 0, 0.2, 0.95);
+          steps(b, bar, [0, 2, 4, 6, 8, 10, 12, 14], 'ohat', 0, 0.15, [0.35, 0.22]);
+          if (bi === 0) { b.add(bar * 4, 'crash', 0, 1.5, 0.6); }
+          if (last) { steps(b, bar, [8, 10, 12, 13, 14, 15], 'tom', 0, 0.2, 0.8); b.add(bar * 4 + 2, 'tom', 55, 0.4, 0.8); }
+        }
+        if (sec === 'brk') { steps(b, bar, [0], 'kick', 0, 0.2, 0.6); steps(b, bar, [8], 'snare', 0, 0.2, 0.6); if (bi === 3) { steps(b, bar, [8, 10, 12, 13, 14, 15], 'snare', 0, 0.1, [0.5, 0.55, 0.6, 0.7, 0.85, 1]); } }
+        if (sec === 'intro') { if (bi === 7) { steps(b, bar, [8, 9, 10, 11, 12, 13, 14, 15], 'timp', 0, 0.2, [0.4, 0.45, 0.5, 0.55, 0.65, 0.75, 0.85, 1]); } if (bi === 3) { steps(b, bar, [0], 'timp', 0, 0.3, 0.6); } }
+        if (sec === 'outro') { if (bi === 3) { steps(b, bar, [0], 'timp', 0, 0.5, 0.8); } }
+        // guitar + horn + choir (chorus)
+        if (sec === 'cho') {
+          var gn = [ch.g, ch.g + 7, ch.g + 12];
+          for (k = 0; 3 > k; k++) { b.add(bar * 4, 'dguitar', gn[k], 1.45, 0.62); b.add(bar * 4 + 1.5, 'dguitar', gn[k], 0.4, 0.5); b.add(bar * 4 + 2, 'dguitar', gn[k], 1.9, 0.6); }
+          if (bi % 4 === 0) { for (k = 0; 3 > k; k++) { b.add(bar * 4, 'horn', ch.v[k] + 12, 3.8, 0.34); } }
+          if (isFinal) { for (k = 0; 3 > k; k++) { b.add(bar * 4, 'choir', ch.v[k] + 12, 4, 0.34); } }
+        }
+      }
+      // melodies
+      if (sec === 'verse') { mel(b, startBar, MV, 'violin', 0, 0.8); }
+      if (sec === 'pre') { mel(b, startBar, MP, 'violin', 0, 0.85); }
+      if (sec === 'cho') { mel(b, startBar, MC, 'violin', 0, 0.95); mel(b, startBar, MC, 'horn', -12, 0.3, 0.9); if (isFinal) { mel(b, startBar, MC, 'violin', 12, 0.4, 0.9); } }
+      if (sec === 'brk') { mel(b, startBar, MK, 'piano', 0, 0.8); }
+      startBar += n;
+    }
+    return { name: '灰の誓い', sub: 'Ashen Oath', style: '오케스트라 록 · 테마곡', bpm: 110, bars: 64, ev: b.ev, gain: 1, mix: {}, loops: 1 };
+  }
+
+  var BUILD = [track1, track2, track3, track4, track5, track6];
   var INFO = [
     { name: '秋葉原ナイトドライブ', sub: 'Akihabara Night Drive', style: '시티팝' },
     { name: 'さくらピクセル', sub: 'Sakura Pixel', style: '칩튠' },
     { name: '月見ローファイ', sub: 'Tsukimi Lo-fi', style: '로파이 · 고토' },
     { name: '電波ロケット', sub: 'Denpa Rocket', style: '전파송 · 애니송' },
-    { name: '夏祭りオンライン', sub: 'Natsu Matsuri Online', style: '마츠리 · 와후' }
+    { name: '夏祭りオンライン', sub: 'Natsu Matsuri Online', style: '마츠리 · 와후' },
+    { name: '灰の誓い', sub: 'Ashen Oath', style: '오케스트라 록 · 테마곡' }
   ];
 
   /* ---------- synthesis ---------- */
@@ -220,8 +304,10 @@
     ckick: 0.8, csnare: 0.45, chat: 0.16, cbass: 0.5, arp: 0.14, pulse: 0.2, pulse2: 0.14,
     sub: 0.55, koto: 0.45, lkick: 0.8, lsnare: 0.4, lhat: 0.22, fue: 0.4, crackle: 0.5,
     dkick: 0.9, tbass: 0.4, pluck2: 0.2, slead: 0.22, crash: 0.3,
-    odaiko: 1, shime: 0.4, ka: 0.4, kane: 0.2, shami: 0.5, drone: 0.2 };
-  var REVD = { ep: 0.25, pad: 0.35, brass: 0.12, lead: 0.2, snare: 0.15, koto: 0.45, fue: 0.5, lsnare: 0.3, slead: 0.2, pluck2: 0.15, shami: 0.2, odaiko: 0.2, kane: 0.3, clap: 0.2, crash: 0.3, pulse: 0.05 };
+    odaiko: 1, shime: 0.4, ka: 0.4, kane: 0.2, shami: 0.5, drone: 0.2,
+    piano: 0.4, strings: 0.3, violin: 0.34, cello: 0.35, dguitar: 0.3, horn: 0.24, choir: 0.24, timp: 0.7, tom: 0.6, rbass: 0.5 };
+  var REVD = { ep: 0.25, pad: 0.35, brass: 0.12, lead: 0.2, snare: 0.15, koto: 0.45, fue: 0.5, lsnare: 0.3, slead: 0.2, pluck2: 0.15, shami: 0.2, odaiko: 0.2, kane: 0.3, clap: 0.2, crash: 0.3, pulse: 0.05,
+    piano: 0.3, strings: 0.4, violin: 0.3, cello: 0.2, dguitar: 0.1, horn: 0.3, choir: 0.5, timp: 0.35, tom: 0.2 };
   var DUCKED = { pad: 1, tbass: 1, pluck2: 1 };
 
   function adsr(p, t, dur, a, d, s, r, pk) {
@@ -425,6 +511,74 @@
     g.connect(dst);
   };
 
+
+  // orchestral / rock voices
+  V.piano = function (c, dst, t, d, m, v) {
+    var f = mtof(m), g = c.createGain(), lp = c.createBiquadFilter(), end, hv = [1, 0.42, 0.2], i;
+    end = adsr(g.gain, t, d + 0.5, 0.003, 1.5, 0.18, 0.5, v * 0.5);
+    for (i = 0; 3 > i; i++) { var pg = c.createGain(); pg.gain.value = hv[i]; osc(c, 'sine', f * (i + 1) * (1 + 0.0004 * i * i), t, end, pg); pg.connect(g); }
+    lp.type = 'lowpass'; lp.frequency.value = 5200; g.connect(lp); lp.connect(dst);
+  };
+  V.strings = function (c, dst, t, d, m, v) {
+    var f = mtof(m), g = c.createGain(), lp = c.createBiquadFilter(), end, dets = [-10, 0, 10], i;
+    lp.type = 'lowpass'; lp.frequency.value = 2600;
+    end = adsr(g.gain, t, d, 0.3, 0.3, 0.85, 0.6, v * 0.25);
+    for (i = 0; 3 > i; i++) { osc(c, 'sawtooth', f, t, end, lp, dets[i]); }
+    lp.connect(g); g.connect(dst);
+  };
+  V.violin = function (c, dst, t, d, m, v) {
+    var f = mtof(m), g = c.createGain(), lp = c.createBiquadFilter(), end, lfo = c.createOscillator(), lg = c.createGain();
+    lp.type = 'lowpass'; lp.frequency.value = 4600; lp.Q.value = 0.7;
+    end = adsr(g.gain, t, d, 0.06, 0.12, 0.85, 0.16, v * 0.3);
+    var o1 = osc(c, 'sawtooth', f, t, end, lp, -4), o2 = osc(c, 'sawtooth', f, t, end, lp, 5);
+    o1.detune.setValueAtTime(-45, t); o1.detune.linearRampToValueAtTime(-4, t + 0.07); o2.detune.setValueAtTime(-36, t); o2.detune.linearRampToValueAtTime(5, t + 0.07);
+    lfo.frequency.value = 5.6; lg.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, t + 0.15); lg.gain.linearRampToValueAtTime(f * 0.009, t + 0.4);
+    lfo.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency); lfo.start(t); lfo.stop(end + 0.05);
+    lp.connect(g); g.connect(dst);
+  };
+  V.cello = function (c, dst, t, d, m, v) {
+    var f = mtof(m), g = c.createGain(), lp = c.createBiquadFilter(), end; lp.type = 'lowpass'; lp.frequency.value = 800;
+    end = adsr(g.gain, t, d, 0.12, 0.2, 0.9, 0.3, v * 0.3);
+    osc(c, 'sawtooth', f, t, end, lp, -5); osc(c, 'sawtooth', f, t, end, lp, 5); lp.connect(g); g.connect(dst);
+  };
+  V.horn = function (c, dst, t, d, m, v) {
+    var f = mtof(m), g = c.createGain(), lp = c.createBiquadFilter(), end; lp.type = 'lowpass'; lp.frequency.value = 1500;
+    end = adsr(g.gain, t, d, 0.1, 0.2, 0.8, 0.3, v * 0.3);
+    osc(c, 'sawtooth', f, t, end, lp, -6); osc(c, 'sawtooth', f, t, end, lp, 6); lp.connect(g); g.connect(dst);
+  };
+  V.dguitar = function (c, dst, t, d, m, v) {
+    var f = mtof(m), g = c.createGain(), ws = c.createWaveShaper(), pre = c.createGain(), lp = c.createBiquadFilter(), hp = c.createBiquadFilter(), end, n = 512, cur = new Float32Array(n), i, x;
+    for (i = 0; n > i; i++) { x = (i / (n - 1)) * 2 - 1; cur[i] = ((1 + 35) * x) / (1 + 35 * Math.abs(x)); }
+    ws.curve = cur; pre.gain.value = 0.6; lp.type = 'lowpass'; lp.frequency.value = 3200; hp.type = 'highpass'; hp.frequency.value = 80;
+    end = adsr(g.gain, t, d, 0.004, 0.15, 0.7, 0.08, v * 0.3);
+    osc(c, 'sawtooth', f, t, end, pre, -5); osc(c, 'sawtooth', f, t, end, pre, 6);
+    pre.connect(ws); ws.connect(hp); hp.connect(lp); lp.connect(g); g.connect(dst);
+  };
+  V.choir = function (c, dst, t, d, m, v) {
+    var f = mtof(m), g = c.createGain(), mix = c.createGain(), src = c.createGain(), end, fm = [[800, 3], [1150, 1.8]], i;
+    end = adsr(g.gain, t, d, 0.5, 0.3, 0.85, 0.8, v * 0.3);
+    osc(c, 'sawtooth', f, t, end, src, -8); osc(c, 'sawtooth', f, t, end, src, 8);
+    for (i = 0; 2 > i; i++) { var bp = c.createBiquadFilter(), bg = c.createGain(); bp.type = 'bandpass'; bp.frequency.value = fm[i][0]; bp.Q.value = 5; bg.gain.value = fm[i][1]; src.connect(bp); bp.connect(bg); bg.connect(mix); }
+    mix.connect(g); g.connect(dst);
+  };
+  V.timp = function (c, dst, t, d, m, v) {
+    var o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(88, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.2);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.0); o.connect(g); g.connect(dst); o.start(t); o.stop(t + 1.05);
+    var n = c.createGain(), lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 700;
+    n.gain.setValueAtTime(v * 0.4, t); n.gain.exponentialRampToValueAtTime(0.001, t + 0.07); noiseSrc(c, t, 0.09, lp); lp.connect(n); n.connect(dst);
+  };
+  V.tom = function (c, dst, t, d, m, v) {
+    var f = m > 0 ? mtof(m) : 120, o = c.createOscillator(), g = c.createGain(); o.type = 'sine';
+    o.frequency.setValueAtTime(f * 1.4, t); o.frequency.exponentialRampToValueAtTime(f * 0.7, t + 0.12);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.35); o.connect(g); g.connect(dst); o.start(t); o.stop(t + 0.4);
+  };
+  V.rbass = function (c, dst, t, d, m, v) {
+    var f = mtof(m), g = c.createGain(), lp = c.createBiquadFilter(), end; lp.type = 'lowpass'; lp.frequency.setValueAtTime(1600, t); lp.frequency.exponentialRampToValueAtTime(600, t + 0.12);
+    end = adsr(g.gain, t, d, 0.004, 0.08, 0.7, 0.05, v * 0.6);
+    osc(c, 'sawtooth', f, t, end, lp); osc(c, 'sine', f, t, end, g); lp.connect(g); g.connect(dst);
+  };
+
   /* ---------- graph ---------- */
   function setupGraph(c, T, vol) {
     var nb = c.createBuffer(1, Math.floor(c.sampleRate * 2), c.sampleRate), nd = nb.getChannelData(0), i;
@@ -475,7 +629,7 @@
       if (when > now + 0.45) { break; }
       if (when > now - 0.1) { playEv(c, Player.G, T, e, when, T.spb); }
       Player.idx++;
-      if (Player.idx >= T.ev.length) { Player.idx = 0; Player.loop++; if (Player.loop >= Player.loops) { if (Player.auto) { Player.next(); return; } } }
+      if (Player.idx >= T.ev.length) { Player.idx = 0; Player.loop++; if (Player.loop >= (T.loops || Player.loops)) { if (Player.auto) { Player.next(); return; } } }
     }
   }
   Player.play = function (i) {
@@ -514,6 +668,6 @@
     for (k = 0; T.ev.length > k; k++) { e = T.ev[k]; var when = 0.05 + e.t * T.spb; if (seconds > when) { playEv(c, G, T, e, when, T.spb); } }
     return c.startRendering().then(function (buf) { return { buf: buf, T: T }; });
   };
-  Player.gains = [0.32, 0.55, 0.4, 0.4, 0.4];
+  Player.gains = [0.32, 0.55, 0.4, 0.4, 0.4, 0.32];
   root.BGM = Player;
 })(window);
