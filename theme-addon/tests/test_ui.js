@@ -1,0 +1,34 @@
+const {chromium}=require('playwright');
+const out='/home/user/theme-work/test';
+(async()=>{const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
+const ctxo=await b.newContext({viewport:{width:1440,height:900},permissions:['clipboard-read','clipboard-write']});
+const p=await ctxo.newPage();const errs=[];p.on('pageerror',e=>{if(!/_WidgetManager/.test(e.message))errs.push(e.message)});
+await p.route('**/*',r=>{const u=r.request().url();if(u.startsWith('file:'))r.continue();else r.abort();});
+// ---------- BGM bar on home ----------
+await p.goto('file:///home/user/theme-work/test/home_p.html');await p.waitForTimeout(800);
+console.log('bar exists:',await p.$$eval('.top-in .bgm',e=>e.length),'| name:',await p.textContent('.bgm-name'),'| vol default:',await p.$eval('.bgm [data-a=vol]',e=>e.value));
+console.log('header height:',await p.$eval('.top',e=>Math.round(e.getBoundingClientRect().height)),'(was 56+border)');
+await p.screenshot({path:out+'/p_home.png',clip:{x:0,y:0,width:1440,height:80}});
+await p.click('.bgm-play');await p.waitForTimeout(3000);
+console.log('after PLAY:',await p.evaluate(()=>({state:BGFM.ctx&&BGFM.ctx.state,cur:BGFM.cur,playing:BGFM.playing,cls:document.getElementById('bgm').className})));
+const gv=await p.evaluate(()=>BGFM.G.master.gain.value);console.log('master gain (should be ~0.2 =-14dB):',gv.toFixed(3));
+const lv=await p.evaluate(()=>{const a=new Uint8Array(64);BGFM.levels(a);return Array.from(a).reduce((x,y)=>x+y,0)});console.log('analyser level sum',lv);
+await p.click('.bgm-t');await p.waitForTimeout(300);
+await p.screenshot({path:out+'/p_panel.png',clip:{x:0,y:0,width:1440,height:620}});
+console.log('panel open:',await p.$eval('.bgm-panel',e=>!e.hidden),'items',await p.$$eval('.bgm-list button',e=>e.length));
+await p.click('.bgm-list li:nth-child(8) button');await p.waitForTimeout(2200);
+console.log('track8:',await p.evaluate(()=>[BGFM.cur,BGFM.ctx.state]),await p.textContent('.bgm-name'));
+await p.fill('.bgm-panel [data-a=vol]','20');await p.dispatchEvent('.bgm-panel [data-a=vol]','input');await p.waitForTimeout(400);
+console.log('vol 20 -> gain',(await p.evaluate(()=>BGFM.G.master.gain.value)).toFixed(3),'(expect 0.8*0.04=0.032)','stored',await p.evaluate(()=>localStorage.getItem('bgfm.v1')));
+await p.keyboard.press('Escape');
+await p.click('.bgm-play');await p.waitForTimeout(300);
+console.log('paused:',await p.evaluate(()=>[BGFM.ctx.state,JSON.parse(localStorage.getItem('bgfm.v1')).on]));
+// ---------- resume on next page: simulate saved state then load another page, first click starts ----------
+await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('bgfm.v1'));s.on=true;s.i=2;s.pos=0.3;localStorage.setItem('bgfm.v1',JSON.stringify(s));});
+const p2=await ctxo.newPage();await p2.route('**/*',r=>{const u=r.request().url();if(u.startsWith('file:'))r.continue();else r.abort();});
+await p2.goto('file:///home/user/theme-work/test/tools_p.html');await p2.waitForTimeout(900);
+console.log('new page: ctx state',await p2.evaluate(()=>BGFM.ctx&&BGFM.ctx.state),'| label:',await p2.textContent('.bgm-name'),'| track',await p2.evaluate(()=>BGFM.cur));
+await p2.mouse.click(700,500);await p2.waitForTimeout(1200);
+console.log('after first click: state',await p2.evaluate(()=>BGFM.ctx.state),'| label',await p2.textContent('.bgm-name'));
+console.log('errors',errs);
+await b.close()})();

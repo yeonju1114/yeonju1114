@@ -1,0 +1,10 @@
+const {chromium}=require('playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+__dirname+'/patcher.html');
+await p.setInputFiles('#f',__dirname+'/test_in.xml');
+await p.waitForSelector('#msg a');
+const [d]=await Promise.all([p.waitForEvent('download'),p.click('#msg a')]);
+await d.saveAs('/tmp/dl.xml');
+const same=fs.readFileSync('/tmp/dl.xml','utf8')===fs.readFileSync(__dirname+'/test_out.xml','utf8');
+console.log('msg',await p.textContent('#msg'),'| identical to node output:',same,'| errors',errs);
+await b.close();})();
