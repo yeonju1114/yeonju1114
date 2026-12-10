@@ -23,3 +23,7 @@
 ## 검증 (오프라인 Chromium, 라이브 페이지 스냅샷에 적용)
 - UI 테스트 통과, 툴 테스트 28/28 통과, 패처 XML 정합성·JS 구문·재적용 거부 확인
 - **미검증**: 실제 청취 품질, 실제 Blogger 업로드, 모바일 실기기, 저사양 CPU(6번 곡이 가장 무거움)
+
+## 적용 이력
+- 2026-12-10: 기준 `binary-garden-backup-2026-12-06-v5.xml`(녹색 팔레트 `--amber:#7ddc9f`, sha256 `becda0f1…c569`)에 적용 → `…-v5-addon.xml` (219,270 → 297,208자). 삽입 2곳만 제거하면 원본과 바이트 단위로 동일함을 확인. 같은 폴더의 `binary-garden-backup-2026-12-06.xml` / `theme-*.xml` 은 구 주황 팔레트(`#f5a524`)라 기준에서 제외.
+- 검증: XML well-formed, 삽입 `<script>` `node --check`, `tests/test_ui.js`·`test_tools.js`(28/28)·`test_arm.js` 모두 통과 (라이브 스냅샷 기준).
