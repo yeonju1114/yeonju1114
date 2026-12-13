@@ -42,7 +42,7 @@
 
   function addCopyAll(p) {
     var h = null; $$('.tbx-sh', p).forEach(function (x) { if (x.textContent.replace(/\s+/g, '') === '결과') { h = x; } });
-    if (!h) { return; }
+    if (!h) { var first = $('.tbx-out', p); if (!first || $('.tbx-acts', p)) { return; } h = mk('div', 'tbx-acts'); first.parentNode.insertBefore(h, first); }
     var b = mk('button', 'tbx-mini'); b.type = 'button'; b.textContent = '결과 전체 복사'; h.className += ' has-act'; h.appendChild(b);
     b.addEventListener('click', function () {
       var lines = [];
