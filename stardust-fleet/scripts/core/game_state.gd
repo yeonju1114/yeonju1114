@@ -61,14 +61,7 @@ func get_amount(resource_id: String) -> BigNum:
 # Unknown crew or decoration ids are skipped.
 func per_sec() -> Dictionary:
 	var ids := layout.instance_ids()
-	var room_values: Array = []
-	for id in ids:
-		var def: Dictionary = layout.get_module(id)["def"]
-		var points: Array = []
-		for deco in _room_decos(id):
-			points.append(float(deco.get("ambience_points", 0)))
-		room_values.append(Ambience.room_ambience(float(def.get("ambience_base", 0)), points))
-	var ambience := Ambience.ambience_bonus(Ambience.ship_ambience(room_values))
+	var ambience := ambience_bonus()
 	var rates := {}
 	for id in ids:
 		var m: Dictionary = layout.get_module(id)
@@ -89,6 +82,18 @@ func per_sec() -> Dictionary:
 		var res_id: String = str(def["main_resource"])
 		rates[res_id] = rate if not rates.has(res_id) else rates[res_id].add(rate)
 	return rates
+
+
+# Ship-wide ambience bonus (section 4-1) from every room and its decorations.
+func ambience_bonus() -> float:
+	var room_values: Array = []
+	for id in layout.instance_ids():
+		var def: Dictionary = layout.get_module(id)["def"]
+		var points: Array = []
+		for deco in _room_decos(id):
+			points.append(float(deco.get("ambience_points", 0)))
+		room_values.append(Ambience.room_ambience(float(def.get("ambience_base", 0)), points))
+	return Ambience.ambience_bonus(Ambience.ship_ambience(room_values))
 
 
 func tick(dt: float) -> void:

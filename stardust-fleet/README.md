@@ -10,8 +10,9 @@
 | `docs/CODING_RULES.md` | Claude Code·로컬 Llama 공통 코딩 규칙 |
 | `docs/MODULE_SPECS.md` | 모듈 명세 (공식·상수·데이터 규칙) |
 | `data/` | `crew`, `ship_class`, `module`, `decoration`, `mission` JSON + `schema/` |
-| `scripts/core/` | 순수 로직 (BigNum, ModuleProduction(v1.1), Ambience, ShipLayout, OfflineReward, SaveGame, GameState) |
+| `scripts/core/` | 순수 로직 (BigNum, ModuleProduction(v1.1), Ambience, ShipLayout, OfflineReward, SaveGame, GameState, MainScreenModel) |
 | `scripts/game/` | `game.gd` autoload `Game` (데이터·세이브 로드, 틱 루프, 30초 자동 저장) |
+| `scripts/ui/`, `scenes/` | 메인 화면 프로토타입 (`main.tscn`: 자원 바·함선 격자·건설/레벨업 패널, MODULE_SPECS §9) |
 | `tests/` | 헤드리스 테스트 러너(`run_tests.gd`, 런타임 오류도 FAIL 처리) + 테스트 |
 | `tools/` | `check.sh`(품질 게이트), `validate_data.py`, `check_forbidden.sh`, `run_local_task.py`(로컬 모델 자동 실행) |
 | `tasks/` | 로컬 Llama용 작업 카드·프롬프트, `checks/`(카드 조건 검사기) |
@@ -54,4 +55,4 @@ Godot가 없으면 3단계(GDScript 테스트)는 건너뛰며, 이 경우 **GDS
 - 모든 수치는 초기 안 (프로토타입에서 튜닝)
 - 모듈 생산(`module_production.gd`)은 v1.1 공식. `style_bonus`·`ambience_bonus`는 `Ambience`가 계산해 전달 (MODULE_SPECS §4)
 - 레벨업 비용 증가율 1.10, 새 게임 시작 고철 50은 초기 안 (MODULE_SPECS §8)
-- 메인 화면(main scene)은 아직 없음. 실행 시 `Game` autoload만 동작
+- 메인 화면은 프로토타입: 방은 색 사각형(임시), 글자는 번역 키(`res.scrap`, `ui.build` 등)가 그대로 보임. 번역 파일 형식·한글 도트 폰트는 미정 (MODULE_SPECS §9)

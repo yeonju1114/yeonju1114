@@ -167,3 +167,12 @@ func test_save_roundtrip() -> void:
 	var loaded := GameState.from_save(r["state"], _module_defs(), _crew_defs(), _deco_defs())
 	assert_near(_amount(loaded, "scrap"), _amount(g, "scrap"), 0.0001, "scrap")
 	assert_near(loaded.per_sec()["scrap"].to_float(), g.per_sec()["scrap"].to_float(), 0.0001, "rate")
+
+
+func test_ambience_bonus_matches_rooms() -> void:
+	var g := _rich_game()
+	assert_near(g.ambience_bonus(), 0.0, 0.000001, "empty")
+	var id: int = g.build_module("living", 0, 0)["instance_id"]
+	assert_near(g.ambience_bonus(), 0.02, 0.000001, "ambience_base 4 * 0.005")
+	g.layout.place_decoration(id, 0, "deco_cozy")
+	assert_near(g.ambience_bonus(), 0.035, 0.000001, "(4 + 3) * 0.005")

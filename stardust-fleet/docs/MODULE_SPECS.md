@@ -14,6 +14,8 @@
 | SaveGame | `scripts/core/save_game.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
 | GameState | `scripts/core/game_state.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
 | Game (autoload) | `scripts/game/game.gd` | 구현됨 (시작·저장 로직 테스트 통과, 헤드리스 실행 확인. 실제 플레이 중 30초 자동 저장·종료 시 저장은 미검증) |
+| MainScreenModel | `scripts/core/main_screen_model.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
+| 메인 화면 | `scenes/main.tscn`, `scripts/ui/main_screen.gd` | 구현됨 (주입 상태로 흐름 테스트 통과, 헤드리스 실행 확인. 실제 화면 클릭·글자 표시는 미검증) |
 
 ## 1. BigNum (`scripts/core/bignum.gd`)
 
@@ -159,7 +161,7 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | 6 | 장식 데이터 20개 작성 (TASK-002) | **로컬 Llama** |
 | 7 | 악마형 승무원 10명 작성 (TASK-001) | **로컬 Llama** |
 | 8 | GameState + 틱 루프 + 자동 저장 (§8) | Claude Code (완료) |
-| 9 | 메인 화면 (격자·자원 표시·건설/레벨업) | Claude Code |
+| 9 | 메인 화면 (격자·자원 표시·건설/레벨업, §9) | Claude Code (완료) |
 | 10 | 반복 UI 바인딩 (메인 화면 이후) | **로컬 Llama** |
 
 ## 8. 게임 상태 (`GameState`, `Game` autoload)
@@ -185,3 +187,23 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | 루프 | `_process` → `advance(delta, now)`: `tick` + 30초마다 저장. 창 닫기 요청 시 저장 |
 
 테스트: `tests/test_game_state.gd`, `tests/test_game.gd` (시작·오프라인·자동 저장 타이머·손상 세이브, 프레임 없이 실행).
+
+## 9. 메인 화면 (프로토타입, 카드 9)
+
+범위: 카드 9의 **격자 표시·자원 표시·건설·레벨업**만. 승무원 배치·꾸미기 모드·원정·소환 탭은 이후 카드.
+
+| 항목 | 규칙 |
+|---|---|
+| 구성 | `scenes/main.tscn` (`run/main_scene`) + `scripts/ui/main_screen.gd`. 화면 계산은 `scripts/core/main_screen_model.gd`(`MainScreenModel`, static, 테스트 대상)에 두고 UI는 표시·입력만 |
+| 배치 (480×270) | 위: 자원 바 + 분위기 / 왼쪽: 함선 격자 / 오른쪽: 선택 패널 / 아래: 상태 메시지 (design.md §9-1 축약) |
+| 자원 바 | `MainScreenModel.resource_rows(state)`: 보유량 > 0 이거나 초당 생산 > 0 인 자원 + 고철은 항상. 순서는 `RESOURCE_ORDER`(scrap, ore, fuel) 후 나머지 id 사전순. 표시 `보유량 (+초당/s)`, 수치는 `BigNum.format()` |
+| 분위기 | `GameState.ambience_bonus()` (§4-1, per_sec과 같은 값)를 정수 %로 표시 |
+| 격자 | `rooms(state)`: 방마다 `{instance_id, module_id, name_key, col, row, w, h, level}` (instance_id 순). 빈 셀은 버튼, `cell_owner(state, col, row)`로 클릭한 셀의 방을 찾음 (없으면 0) |
+| 빈 셀 선택 | `build_options(state, col, row)`: 모든 방 정의를 `(unlock_chapter, id)` 순으로, 오류 코드는 배치 오류(ShipLayout) → 비용 부족(`GameState.ERR_COST`) → `OK` 순. 오류가 있으면 버튼 비활성 |
+| 방 선택 | `room_panel(state, instance_id)`: `{module_id, name_key, level, slots, level_up_cost, error}`. `slots`는 현재 레벨의 근무 슬롯 수(표의 마지막 값 유지), `error`는 `OK` 또는 `ERR_COST` |
+| 상태 메시지 | 건설·레벨업 결과 코드를 `error_key(code)`로 텍스트 키(`ui.err.*`)로 바꿔 표시 |
+| 텍스트 | 화면 문구는 모두 키(`ui.*`, `res.*`, `module.*`)를 `tr()`로 표시. 번역 파일이 없으면 키가 그대로 보임 (**확인 필요**: 번역 파일 형식, 한글 도트 폰트 — design.md §10·§15) |
+| 그림 | 에셋 전 단계라 방은 카테고리 색 사각형(생산/거주) + 이름·레벨 글자 (**임시**) |
+| 갱신 | 0.25초마다 자원 바·패널 갱신. 게임 진행(틱·저장)은 `Game` autoload 담당 그대로 |
+
+테스트: `tests/test_main_screen_model.gd` (자원 행 순서·표시 조건, 격자 방·셀 소유, 건설 목록 오류 우선순위, 방 패널 비용·슬롯, 오류 키), `tests/test_game_state.gd` (`ambience_bonus`), `tests/test_main_screen.gd` (씬 스크립트에 상태를 주입해 셀 선택 → 건설 → 레벨업 흐름, 화면 없이 실행).
