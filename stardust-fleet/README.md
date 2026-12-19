@@ -14,6 +14,8 @@
 | `scripts/core/` | 순수 로직 (BigNum, ModuleProduction(v1.1), Ambience, ShipLayout, OfflineReward, SaveGame, GameState, MainScreenModel) |
 | `scripts/game/` | `game.gd` autoload `Game` (데이터·세이브 로드, 틱 루프, 30초 자동 저장) |
 | `scripts/ui/`, `scenes/` | 메인 화면 프로토타입 (`main.tscn`: 자원 바·함선 격자·건설/레벨업 패널, MODULE_SPECS §9) |
+| `assets/fonts/` | 갈무리 Galmuri9·Galmuri11 (SIL OFL 1.1, `OFL.txt` 동봉) |
+| `locale/strings.csv` | 화면 문구 번역 (`keys,ko,en`, 기본 로캘 ko) |
 | `tests/` | 헤드리스 테스트 러너(`run_tests.gd`, 런타임 오류도 FAIL 처리) + 테스트 |
 | `tools/` | `check.sh`(품질 게이트), `validate_data.py`, `check_forbidden.sh`, `run_local_task.py`(로컬 모델 자동 실행) |
 | `tasks/` | 로컬 Llama용 작업 카드·프롬프트, `checks/`(카드 조건 검사기) |
@@ -56,4 +58,5 @@ Godot가 없으면 3단계(GDScript 테스트)는 건너뛰며, 이 경우 **GDS
 - 모든 수치는 초기 안 (프로토타입에서 튜닝)
 - 모듈 생산(`module_production.gd`)은 v1.1 공식. `style_bonus`·`ambience_bonus`는 `Ambience`가 계산해 전달 (MODULE_SPECS §4)
 - 레벨업 비용 증가율 1.10, 새 게임 시작 고철 50은 초기 안 (MODULE_SPECS §8)
-- 메인 화면은 프로토타입: 방은 색 사각형(임시), 글자는 번역 키(`res.scrap`, `ui.build` 등)가 그대로 보임. 번역 파일 형식·한글 도트 폰트는 미정 (MODULE_SPECS §9)
+- 메인 화면은 프로토타입: 방은 규격대로 색 블록(임시, 스프라이트 교체 예정). 승무원·장식 탭과 하단 메뉴는 틀만 있음 (art_design.md §2-2)
+- 승무원·장식·함급 이름 번역은 아직 없음 (`validate_data.py`가 NOTE로 개수 표시)

@@ -6,6 +6,7 @@ extends Node
 const AUTOSAVE_SEC := 30.0
 const DATA_DIR := "res://data/"
 const START_CHAPTER := 1
+const DEFAULT_LOCALE := "ko"  # locale/strings.csv; a language setting comes later
 
 var state: GameState
 var load_source := ""  # "main" / "bak1" / "bak2" from SaveGame, or "new"
@@ -16,6 +17,7 @@ var _since_save := 0.0
 
 
 func _ready() -> void:
+	TranslationServer.set_locale(DEFAULT_LOCALE)
 	start(SaveGame.DEFAULT_DIR, int(Time.get_unix_time_from_system()))
 	if load_error != SaveGame.OK:
 		push_error("Save files could not be loaded (error %d); autosave disabled." % load_error)
