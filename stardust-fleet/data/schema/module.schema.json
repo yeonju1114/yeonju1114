@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "module.json",
+  "type": "object",
+  "required": ["version", "modules"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "modules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name_key", "category", "main_resource", "main_role", "size", "base_per_sec", "slots_by_level", "deco_spots", "ambience_base", "unlock_chapter", "build_cost"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^module_[a-z_]+$" },
+          "name_key": { "type": "string", "pattern": "^module\\.[a-z_]+$" },
+          "category": { "enum": ["production", "living", "support", "command"] },
+          "main_resource": { "enum": ["scrap", "ore", "fuel", "core", "dark_matter", "route_coin", null] },
+          "main_role": { "enum": ["mining", "refining", "trade", "combat", "explore", "repair", null] },
+          "size": {
+            "type": "object",
+            "required": ["w", "h"],
+            "additionalProperties": false,
+            "properties": {
+              "w": { "type": "integer", "minimum": 1, "maximum": 3 },
+              "h": { "type": "integer", "minimum": 1, "maximum": 2 }
+            }
+          },
+          "base_per_sec": { "type": "number", "minimum": 0 },
+          "slots_by_level": { "type": "array", "minItems": 1, "items": { "type": "integer", "minimum": 0, "maximum": 5 } },
+          "deco_spots": { "type": "integer", "minimum": 1, "maximum": 6 },
+          "ambience_base": { "type": "number", "minimum": 0 },
+          "unlock_chapter": { "type": "integer", "minimum": 1, "maximum": 6 },
+          "build_cost": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "scrap": { "type": "number", "minimum": 0 },
+              "ore": { "type": "number", "minimum": 0 },
+              "fuel": { "type": "number", "minimum": 0 },
+              "core": { "type": "number", "minimum": 0 },
+              "dark_matter": { "type": "number", "minimum": 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

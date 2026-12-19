@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "missions": [
+    { "id": "mission_ch1_salvage", "type": "explore", "difficulty": 10, "duration_sec": 60, "use_battle_view": false, "rewards": { "scrap": 200, "route_coin": 2 } },
+    { "id": "mission_ch2_boss", "type": "boss", "difficulty": 120, "duration_sec": 180, "use_battle_view": true, "rewards": { "ore": 1000, "signal_coin": 5, "story_flag": "ch2_clear" } }
+  ]
+}

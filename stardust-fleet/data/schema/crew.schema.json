@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "crew.json",
+  "type": "object",
+  "required": ["version", "crew"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "crew": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name_key", "race", "grade", "role", "base_efficiency", "traits", "portrait_parts"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^crew_[a-z]+_[0-9]{3}$" },
+          "name_key": { "type": "string", "pattern": "^crew\\.[a-z]+\\.[0-9]{3}$" },
+          "race": { "enum": ["human", "android", "demon", "xeno", "cyborg", "ether"] },
+          "grade": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "role": { "enum": ["mining", "refining", "trade", "combat", "explore", "repair"] },
+          "base_efficiency": { "type": "number", "minimum": 0, "maximum": 1 },
+          "traits": { "type": "array", "items": { "type": "string", "pattern": "^[a-z_]+$" }, "maxItems": 3 },
+          "portrait_parts": {
+            "type": "object",
+            "required": ["base", "head", "eye", "deco"],
+            "additionalProperties": false,
+            "properties": {
+              "base": { "enum": ["human", "android", "demon", "xeno", "cyborg", "ether"] },
+              "head": { "type": "integer", "minimum": 0 },
+              "eye": { "type": "integer", "minimum": 0 },
+              "deco": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    }
+  }
+}

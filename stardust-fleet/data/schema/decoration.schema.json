@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "decoration.json",
+  "type": "object",
+  "required": ["version", "decorations"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "decorations": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name_key", "category", "style", "ambience_points", "grade", "size", "source"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^deco_[a-z]+_[0-9]{2}$" },
+          "name_key": { "type": "string", "pattern": "^deco\\.[a-z]+\\.[0-9]{2}$" },
+          "category": { "enum": ["furniture", "plant", "light", "art", "banner"] },
+          "style": { "enum": ["ruin", "neon", "cozy", "tech", "organic", "void"] },
+          "ambience_points": { "type": "integer", "minimum": 1, "maximum": 10 },
+          "grade": { "type": "integer", "minimum": 1, "maximum": 5 },
+          "size": {
+            "type": "object",
+            "required": ["w", "h"],
+            "additionalProperties": false,
+            "properties": {
+              "w": { "type": "integer", "minimum": 1, "maximum": 2 },
+              "h": { "type": "integer", "minimum": 1, "maximum": 2 }
+            }
+          },
+          "source": { "enum": ["shop", "mission", "summon", "story"] }
+        }
+      }
+    }
+  }
+}

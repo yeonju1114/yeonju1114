@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ship_class.json",
+  "type": "object",
+  "required": ["version", "ship_classes"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "ship_classes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name_key", "chapter", "grid_cols", "grid_rows", "palette_set"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^class_[a-z]+$" },
+          "name_key": { "type": "string", "pattern": "^class\\.[a-z]+$" },
+          "chapter": { "type": "integer", "minimum": 1, "maximum": 6 },
+          "grid_cols": { "type": "integer", "minimum": 2, "maximum": 12 },
+          "grid_rows": { "type": "integer", "minimum": 1, "maximum": 6 },
+          "palette_set": { "enum": ["warm_ruin", "transition", "neon"] }
+        }
+      }
+    }
+  }
+}
