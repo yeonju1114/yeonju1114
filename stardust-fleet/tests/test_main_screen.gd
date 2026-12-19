@@ -20,6 +20,8 @@ func _module_defs() -> Dictionary:
 func _screen() -> Control:
 	var g := GameState.new_game(_module_defs(), {}, {}, {"id": "c", "chapter": 1, "grid_cols": 4, "grid_rows": 2})
 	var s: Control = MainScreenScript.new()
+	s.state = g  # set before entering the tree so _ready does not look for the Game autoload
+	(Engine.get_main_loop() as SceneTree).root.add_child(s)  # theme and fonts resolve only inside the tree
 	s.bind(g)
 	return s
 
@@ -97,4 +99,44 @@ func test_refresh_after_tick_updates_resources() -> void:
 	s.state.tick(10.0)
 	s.refresh()
 	assert_true(not s.get_resource_text().contains("30 (+"), "amount changed: " + s.get_resource_text())
+	s.free()
+
+
+func test_layout_regions_and_fixed_cell() -> void:
+	var s := _screen()
+	assert_eq(s.CELL, 32, "cell 32")
+	assert_eq(s.grid_origin(), Vector2(88, 95), "4x2 grid centered in ship view (0,16,304,222)")
+	var b: Button = s.get_cell_buttons()[0]
+	assert_eq(b.size, Vector2(32, 32), "empty cell size")
+	s.select_cell(0, 0)
+	s.build("prod")
+	var room: Button = s.get_room_buttons()[0]
+	assert_eq(room.size, Vector2(64, 32), "2x1 room tile")
+	assert_eq(room.text, "", "no text on tile")
+	assert_true(room.tooltip_text.contains("Lv1"), "name and level in tooltip: " + room.tooltip_text)
+	s.free()
+
+
+func test_tabs_and_bottom_frame() -> void:
+	var s := _screen()
+	var tabs: Array = s.get_tab_buttons()
+	assert_eq(tabs.size(), 3, "three tabs")
+	assert_true(not tabs[0].disabled, "room tab active")
+	assert_true(tabs[1].disabled and tabs[2].disabled, "deco and crew tabs are frames only")
+	var menu: Array = s.get_menu_buttons()
+	assert_eq(menu.size(), 5, "five bottom menu buttons")
+	for m in menu:
+		assert_true(m.disabled, "menu frame only")
+		assert_true(m.position.y + m.size.y <= 270, "menu button inside the screen: " + str(m.size))
+	s.select_cell(0, 0)
+	s.build("prod")
+	assert_eq(s.get_status_rect(), Rect2(0, 238, 304, 16), "status in dialogue strip")
+	s.free()
+
+
+func test_galmuri_theme_font() -> void:
+	var s := _screen()
+	assert_true(s.theme.default_font != null and s.theme.default_font.resource_path.ends_with("Galmuri9.ttf"),
+		"Galmuri9 default font")
+	assert_eq(s.theme.default_font_size, 10, "10px body")
 	s.free()

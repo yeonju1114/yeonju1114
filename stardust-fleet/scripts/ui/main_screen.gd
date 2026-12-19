@@ -4,33 +4,36 @@
 extends Control
 
 # Display and input only. Numbers and rules come from MainScreenModel / GameState.
-# Text is shown through tr() keys; placeholder colored rooms until pixel assets exist.
+# Layout follows docs/art_design.md section 2-2; rooms are placeholder color blocks until sprites exist.
 
 const REFRESH_SEC := 0.25
 const VIEW_W := 480
 const VIEW_H := 270
-const MARGIN := 4
-const TOP_H := 14
-const STATUS_H := 14
-const PANEL_W := 168
-const MAX_CELL := 48
-const FONT_SIZE := 8
-const CATEGORY_COLORS := {
-	"production": Color(0.24, 0.42, 0.66),
-	"living": Color(0.32, 0.56, 0.34),
-}
-const OTHER_COLOR := Color(0.45, 0.45, 0.5)
-const EMPTY_COLOR := Color(0.1, 0.1, 0.14)
-const SELECT_COLOR := Color(0.95, 0.8, 0.3)
+const CELL := 32
+const TOP_BAR := Rect2(0, 0, 480, 16)
+const SHIP_VIEW := Rect2(0, 16, 304, 222)
+const SIDE_PANEL := Rect2(304, 16, 176, 222)
+const DIALOGUE := Rect2(0, 238, 304, 16)
+const BOTTOM_MENU := Rect2(0, 254, 480, 16)
+const FONT_BODY := "res://assets/fonts/Galmuri9.ttf"
+const FONT_TITLE := "res://assets/fonts/Galmuri11.ttf"
+const FONT_BODY_SIZE := 10
+const FONT_TITLE_SIZE := 12
+const TAB_KEYS := ["ui.tab.room", "ui.tab.deco", "ui.tab.crew"]
+const MENU_KEYS := ["ui.menu.expedition", "ui.menu.summon", "ui.menu.exterior", "ui.menu.story", "ui.menu.warp"]
+const CATEGORY_COLOR := {"production": Palette.ACC_PROD, "living": Palette.ACC_LIVE}
+const OTHER_CATEGORY_COLOR := Palette.ACC_CMD
 
 var state: GameState
 var selected_cell := Vector2i(-1, -1)
 var selected_instance := 0
 var status_key := ""
 
+var _pal: Array = Palette.colors(Palette.DEFAULT_SET)
 var _since_refresh := 0.0
 var _resource_label: Label
 var _ambience_label: Label
+var _hull: Panel
 var _grid: Control
 var _panel_title: Label
 var _panel_info: Label
@@ -39,10 +42,13 @@ var _status_label: Label
 var _cell_buttons: Array = []
 var _room_buttons: Array = []
 var _build_buttons: Array = []
+var _tab_buttons: Array = []
+var _menu_buttons: Array = []
 var _level_up_button: Button
 
 
 func _ready() -> void:
+	get_window().min_size = Vector2i(VIEW_W, VIEW_H)  # integer scaling clips windows smaller than the base size
 	if state != null:
 		return
 	var game := get_node_or_null("/root/Game")
@@ -61,6 +67,7 @@ func _process(delta: float) -> void:
 		refresh()
 
 
+# Call while this node is inside the scene tree (theme fonts size the 16px strips).
 func bind(p_state: GameState) -> void:
 	state = p_state
 	if _grid == null:
@@ -136,6 +143,25 @@ func get_level_up_button() -> Button:
 	return _level_up_button
 
 
+func get_tab_buttons() -> Array:
+	return _tab_buttons
+
+
+func get_menu_buttons() -> Array:
+	return _menu_buttons
+
+
+func get_status_rect() -> Rect2:
+	return Rect2(_status_label.position, _status_label.size)
+
+
+# Top-left of the ship grid, centered in SHIP_VIEW (whole pixels).
+func grid_origin() -> Vector2:
+	var w := state.layout.cols * CELL
+	var h := state.layout.rows * CELL
+	return SHIP_VIEW.position + Vector2(int(SHIP_VIEW.size.x - w) / 2, int(SHIP_VIEW.size.y - h) / 2)
+
+
 func _set_status(code: int) -> int:
 	status_key = MainScreenModel.error_key(code)
 	_status_label.text = tr(status_key)
@@ -143,31 +169,45 @@ func _set_status(code: int) -> int:
 
 
 func _build_ui() -> void:
-	var t := Theme.new()
-	t.default_font_size = FONT_SIZE
-	theme = t
+	theme = _make_theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.04, 0.04, 0.07)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	_resource_label = _label(Vector2(MARGIN, 2), Vector2(VIEW_W - PANEL_W - MARGIN * 2, TOP_H))
-	_ambience_label = _label(Vector2(VIEW_W - PANEL_W, 2), Vector2(PANEL_W - MARGIN, TOP_H))
+	_rect(Rect2(0, 0, VIEW_W, VIEW_H), _pal[Palette.VOID])
+	_rect(TOP_BAR, _pal[Palette.BG_DEEP])
+	_resource_label = _label(Rect2(4, 0, 360, 16))
+	_ambience_label = _label(Rect2(368, 0, 108, 16))
+	_ambience_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ambience_label.add_theme_color_override("font_color", _pal[Palette.GLOW])
+	_hull = Panel.new()
+	_hull.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hull.add_theme_stylebox_override("panel", _box(Palette.HULL_MID, Palette.OUTLINE))
+	add_child(_hull)
 	_grid = Control.new()
-	_grid.position = Vector2(MARGIN, TOP_H + MARGIN)
-	_grid.size = Vector2(VIEW_W - PANEL_W - MARGIN * 3, VIEW_H - TOP_H - STATUS_H - MARGIN * 3)
 	add_child(_grid)
 	var panel := PanelContainer.new()
-	panel.position = Vector2(VIEW_W - PANEL_W, TOP_H + MARGIN)
-	panel.size = Vector2(PANEL_W - MARGIN, _grid.size.y)
+	panel.position = SIDE_PANEL.position
+	panel.size = SIDE_PANEL.size
+	panel.add_theme_stylebox_override("panel", _box(Palette.BG_MID, Palette.OUTLINE, 4))
 	add_child(panel)
 	var box := VBoxContainer.new()
 	panel.add_child(box)
+	var tabs := HBoxContainer.new()
+	box.add_child(tabs)
+	for i in TAB_KEYS.size():
+		var tb := Button.new()
+		tb.text = tr(TAB_KEYS[i])
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.disabled = i != 0  # deco and crew tabs are frames until their cards
+		if i == 0:
+			tb.add_theme_stylebox_override("normal", _box(Palette.HULL_MID, Palette.SELECT, 2))
+		tabs.add_child(tb)
+		_tab_buttons.append(tb)
 	_panel_title = Label.new()
+	_panel_title.add_theme_font_override("font", _font(FONT_TITLE))
+	_panel_title.add_theme_font_size_override("font_size", FONT_TITLE_SIZE)
 	box.add_child(_panel_title)
 	_panel_info = Label.new()
 	_panel_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_panel_info.add_theme_color_override("font_color", _pal[Palette.TEXT_DIM])
 	box.add_child(_panel_info)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
@@ -176,23 +216,65 @@ func _build_ui() -> void:
 	_panel_list = VBoxContainer.new()
 	_panel_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(_panel_list)
-	_status_label = _label(Vector2(MARGIN, VIEW_H - STATUS_H - 2), Vector2(VIEW_W - MARGIN * 2, STATUS_H))
+	_rect(DIALOGUE, _pal[Palette.BG_DEEP])
+	_status_label = _label(DIALOGUE)
+	_rect(BOTTOM_MENU, _pal[Palette.BG_MID])
+	for i in MENU_KEYS.size():
+		var mb := Button.new()
+		mb.disabled = true  # bottom menu is a frame until its cards
+		add_child(mb)
+		mb.notification(NOTIFICATION_THEME_CHANGED)  # use the 10px theme font before text and size
+		mb.text = tr(MENU_KEYS[i])
+		mb.position = Vector2(4 + i * 95, BOTTOM_MENU.position.y + 1)
+		mb.size = Vector2(92, 14)
+		_menu_buttons.append(mb)
 	_rebuild_panel()
 
 
-func _label(pos: Vector2, size_px: Vector2) -> Label:
+func _make_theme() -> Theme:
+	var t := Theme.new()
+	t.default_font = _font(FONT_BODY)
+	t.default_font_size = FONT_BODY_SIZE
+	t.set_color("font_color", "Label", _pal[Palette.TEXT])
+	t.set_constant("line_spacing", "Label", 0)  # keep one line within a 16px strip
+	t.set_stylebox("normal", "Label", StyleBoxEmpty.new())
+	for state_name in ["normal", "hover", "pressed", "focus"]:
+		t.set_stylebox(state_name, "Button", _button_box(Palette.HULL_MID))
+	t.set_stylebox("disabled", "Button", _button_box(Palette.HULL_DARK))
+	t.set_color("font_color", "Button", _pal[Palette.TEXT])
+	t.set_color("font_hover_color", "Button", _pal[Palette.SELECT])
+	t.set_color("font_disabled_color", "Button", _pal[Palette.TEXT_DIM])
+	return t
+
+
+# Pixel font without smoothing (shared FontFile resource).
+func _font(path: String) -> FontFile:
+	var f: FontFile = load(path)
+	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	f.hinting = TextServer.HINTING_NONE
+	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	return f
+
+
+func _rect(r: Rect2, color: Color) -> ColorRect:
+	var c := ColorRect.new()
+	c.position = r.position
+	c.size = r.size
+	c.color = color
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(c)
+	return c
+
+
+func _label(r: Rect2) -> Label:
 	var l := Label.new()
-	l.position = pos
-	l.size = size_px
 	l.clip_text = true
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	add_child(l)
+	l.notification(NOTIFICATION_THEME_CHANGED)  # theme cache updates a frame later; refresh now so the 16px size holds
+	l.position = r.position
+	l.size = r.size
 	return l
-
-
-func _cell_size() -> int:
-	var w := int(_grid.size.x) / maxi(1, state.layout.cols)
-	var h := int(_grid.size.y) / maxi(1, state.layout.rows)
-	return mini(MAX_CELL, mini(w, h))
 
 
 func _rebuild_grid() -> void:
@@ -201,37 +283,70 @@ func _rebuild_grid() -> void:
 		c.free()
 	_cell_buttons.clear()
 	_room_buttons.clear()
-	var cell := _cell_size()
+	var origin := grid_origin()
+	_grid.position = origin
+	var w := state.layout.cols * CELL
+	var h := state.layout.rows * CELL
+	_hull.position = origin - Vector2(14, 8)
+	_hull.size = Vector2(w + 28, h + 16)
 	for row in state.layout.rows:
 		for col in state.layout.cols:
 			if MainScreenModel.cell_owner(state, col, row) != 0:
 				continue
 			var b := Button.new()
-			b.position = Vector2(col * cell, row * cell)
-			b.size = Vector2(cell - 1, cell - 1)
-			b.add_theme_stylebox_override("normal", _box(EMPTY_COLOR, selected_cell == Vector2i(col, row)))
+			b.position = Vector2(col * CELL, row * CELL)
+			b.size = Vector2(CELL, CELL)
+			var border := Palette.SELECT if selected_cell == Vector2i(col, row) else Palette.BG_MID
+			for s in ["normal", "hover", "pressed", "focus"]:
+				b.add_theme_stylebox_override(s, _box(Palette.BG_DEEP, border))
 			b.pressed.connect(select_cell.bind(col, row))
 			_grid.add_child(b)
 			_cell_buttons.append(b)
 	for r in MainScreenModel.rooms(state):
-		var b := Button.new()
-		b.position = Vector2(r["col"] * cell, r["row"] * cell)
-		b.size = Vector2(r["w"] * cell - 1, r["h"] * cell - 1)
-		b.clip_text = true
-		b.text = "%s\nLv%d" % [tr(r["name_key"]), r["level"]]
-		var category: String = str(state.module_defs.get(r["module_id"], {}).get("category", ""))
-		b.add_theme_stylebox_override("normal",
-			_box(CATEGORY_COLORS.get(category, OTHER_COLOR), selected_instance == r["instance_id"]))
-		b.pressed.connect(select_cell.bind(r["col"], r["row"]))
-		_grid.add_child(b)
-		_room_buttons.append(b)
+		_grid.add_child(_room_tile(r))
 
 
-func _box(color: Color, selected: bool) -> StyleBoxFlat:
+# Room tile per art_design.md 2-3: body, 1px outline, 3px ceiling band in category color, 4px floor.
+func _room_tile(r: Dictionary) -> Button:
+	var b := Button.new()
+	b.position = Vector2(r["col"] * CELL, r["row"] * CELL)
+	b.size = Vector2(r["w"] * CELL, r["h"] * CELL)
+	b.tooltip_text = "%s Lv%d" % [tr(r["name_key"]), r["level"]]
+	var border := Palette.SELECT if selected_instance == r["instance_id"] else Palette.OUTLINE
+	for s in ["normal", "hover", "pressed", "focus"]:
+		b.add_theme_stylebox_override(s, _box(Palette.HULL_DARK, border))
+	var category: String = str(state.module_defs.get(r["module_id"], {}).get("category", ""))
+	var band := ColorRect.new()
+	band.position = Vector2(1, 1)
+	band.size = Vector2(b.size.x - 2, 3)
+	band.color = _pal[CATEGORY_COLOR.get(category, OTHER_CATEGORY_COLOR)]
+	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(band)
+	var floor_rect := ColorRect.new()
+	floor_rect.position = Vector2(1, b.size.y - 5)
+	floor_rect.size = Vector2(b.size.x - 2, 4)
+	floor_rect.color = _pal[Palette.HULL_MID]
+	floor_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(floor_rect)
+	b.pressed.connect(select_cell.bind(r["col"], r["row"]))
+	_room_buttons.append(b)
+	return b
+
+
+# 1px vertical padding keeps a 10px-font button within 14px.
+func _button_box(bg_index: int) -> StyleBoxFlat:
+	var s := _box(bg_index, Palette.OUTLINE, 3)
+	s.content_margin_top = 1
+	s.content_margin_bottom = 1
+	return s
+
+
+func _box(bg_index: int, border_index: int, margin: int = 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
-	s.bg_color = color
+	s.bg_color = _pal[bg_index]
 	s.set_border_width_all(1)
-	s.border_color = SELECT_COLOR if selected else color.lightened(0.25)
+	s.border_color = _pal[border_index]
+	s.set_content_margin_all(margin)
 	return s
 
 

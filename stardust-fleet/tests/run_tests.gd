@@ -15,7 +15,8 @@ class ErrorCounter:
 		count += 1
 
 
-func _init() -> void:
+# _initialize runs after the main loop is set, so tests can add nodes to root.
+func _initialize() -> void:
 	var errors := ErrorCounter.new()
 	OS.add_logger(errors)
 	var passed := 0

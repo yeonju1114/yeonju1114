@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-# Role: Validate data/*.json against schemas plus cross-field rules
+# Role: Validate data/*.json against schemas plus cross-field rules, and locale/strings.csv keys
 # Usage: python3 tools/validate_data.py [project_root]   (requires: pip install jsonschema)
 # Author: YeonJu / Version : 1.0
+import csv
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -101,6 +103,56 @@ def check_module_rules(root: Path) -> list:
     return errors
 
 
+LOCALE_FILE = Path("locale") / "strings.csv"
+LOCALE_COLUMNS = ["keys", "ko", "en"]
+UI_KEY_PATTERN = re.compile(r'"(ui\.[a-z_.]+)"')
+OPTIONAL_KEY_DATA = [("crew.json", "crew"), ("decoration.json", "decorations"), ("ship_class.json", "ship_classes")]
+
+
+def check_locale(root: Path) -> tuple:
+    """Returns (errors, notes). Required: module name_keys, room resources, ui.* strings used in scripts."""
+    path = root / LOCALE_FILE
+    if not path.exists():
+        return [f"{LOCALE_FILE}: missing"], []
+    raw = path.read_bytes()
+    if raw.startswith(b"\xef\xbb\xbf"):
+        return [f"{LOCALE_FILE}: must be UTF-8 without BOM"], []
+    rows = list(csv.reader(raw.decode("utf-8").splitlines()))
+    errors = []
+    header = rows[0] if rows else []
+    if header[:3] != LOCALE_COLUMNS:
+        return [f"{LOCALE_FILE}: header must start with {','.join(LOCALE_COLUMNS)}"], []
+    ko_col = header.index("ko")
+    strings = {}
+    for line_no, row in enumerate(rows[1:], start=2):
+        if not row or not row[0]:
+            continue
+        if row[0] in strings:
+            errors.append(f"{LOCALE_FILE}:{line_no}: duplicate key {row[0]}")
+        ko = row[ko_col] if len(row) > ko_col else ""
+        if not ko.strip():
+            errors.append(f"{LOCALE_FILE}:{line_no}: empty ko for {row[0]}")
+        strings[row[0]] = ko
+    required = set()
+    for m in load(root / "data" / "module.json").get("modules", []):
+        required.add(m["name_key"])
+        if m.get("main_resource"):
+            required.add("res." + m["main_resource"])
+        for res_id in m.get("build_cost", {}):
+            required.add("res." + res_id)
+    for script in (root / "scripts").rglob("*.gd"):
+        required.update(UI_KEY_PATTERN.findall(script.read_text(encoding="utf-8")))
+    for key in sorted(required - set(strings)):
+        errors.append(f"{LOCALE_FILE}: missing key {key}")
+    missing_optional = 0
+    for data_name, key in OPTIONAL_KEY_DATA:
+        for item in load(root / "data" / data_name).get(key, []):
+            if item.get("name_key") and item["name_key"] not in strings:
+                missing_optional += 1
+    notes = [f"{missing_optional} crew/decoration/ship class name_keys not translated yet"] if missing_optional else []
+    return errors, notes
+
+
 def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     errors = []
@@ -110,6 +162,10 @@ def main() -> int:
     errors += check_crew_rules(root)
     errors += check_ship_class_rules(root)
     errors += check_module_rules(root)
+    locale_errors, notes = check_locale(root)
+    errors += locale_errors
+    for n in notes:
+        print("NOTE: " + n)
     if errors:
         print("DATA CHECK FAILED")
         for e in errors:
