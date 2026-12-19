@@ -7,6 +7,7 @@
 | 경로 | 내용 |
 |---|---|
 | `docs/design.md` | 통합 설계서 |
+| `docs/art_design.md` | 디자인 설계도 v0.1 초안 (화면 배치·팔레트·스프라이트 규격·폰트·번역, 목업은 `docs/art/`) |
 | `docs/CODING_RULES.md` | Claude Code·로컬 Llama 공통 코딩 규칙 |
 | `docs/MODULE_SPECS.md` | 모듈 명세 (공식·상수·데이터 규칙) |
 | `data/` | `crew`, `ship_class`, `module`, `decoration`, `mission` JSON + `schema/` |
