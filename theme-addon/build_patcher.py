@@ -8,7 +8,7 @@ html='''<!DOCTYPE html><html lang="ko"><meta charset="utf-8"><title>Binary Garde
 <style>body{font:15px/1.6 sans-serif;max-width:640px;margin:40px auto;padding:0 16px;background:#0c1512;color:#d8efe0}
 #drop{border:2px dashed #7ddc9f;border-radius:8px;padding:40px;text-align:center;cursor:pointer}a,button{color:#7ddc9f}#msg{margin-top:16px;white-space:pre-wrap}</style>
 <h1>Binary Garden 애드온 패처</h1>
-<p>Blogger 에서 받은 <b>현재 테마 백업 XML</b>을 아래에 놓으면 BGM 바 + 툴 개선이 추가된 XML 을 내려받습니다. 파일은 브라우저 밖으로 나가지 않습니다.</p>
+<p>Blogger 에서 받은 <b>현재 테마 백업 XML</b>을 아래에 놓으면 애드온 v5.1(BGM·검색·툴박스 개선)이 추가된 XML 을 내려받습니다. 파일은 브라우저 밖으로 나가지 않습니다.</p>
 <label id="drop"><input id="f" type="file" accept=".xml" hidden>XML 파일을 끌어다 놓거나 클릭</label><div id="msg"></div>
 <script>
 '''+core+'''

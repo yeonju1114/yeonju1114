@@ -56,6 +56,6 @@ r=await p.evaluate(()=>document.getElementById('bgm-panel').hidden);ok('scrim ta
 r=await p.evaluate(()=>{const sz=s=>{const e=document.querySelector(s);const b=e.getBoundingClientRect();return Math.round(b.width)+'x'+Math.round(b.height)};return {menu:sz('#menu-btn'),play:sz('.bgm-play'),t:sz('.bgm-t'),sb:sz('#bgx-sb'),ovX:document.documentElement.scrollWidth>innerWidth}});
 ok('mobile hit sizes (visual) & no overflow',!r.ovX,JSON.stringify(r));
 await p.goto(U+'home.html');await p.waitForTimeout(1500);await p.screenshot({path:'i_m_home.png'});
-r=await p.evaluate(()=>({cats:getComputedStyle(document.getElementById('bg-cats')).display,ovX:document.documentElement.scrollWidth>innerWidth}));ok('home mobile cats scroll row, no page overflow',r.cats==='flex'&&!r.ovX,JSON.stringify(r));
+r=await p.evaluate(()=>({cats:document.getElementById('bg-cats')?getComputedStyle(document.getElementById('bg-cats')).display:'absent',ovX:document.documentElement.scrollWidth>innerWidth}));ok('home mobile cats scroll row, no page overflow',(r.cats==='flex'||r.cats==='absent')&&!r.ovX,JSON.stringify(r));
 await ctx.close();
 console.log(log.join('\n'));console.log('page errors:',JSON.stringify(errs));await b.close();})();

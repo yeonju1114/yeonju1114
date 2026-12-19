@@ -2,7 +2,7 @@
 
 검토일 2026-12-13 / 대상 https://garden114.blogspot.com (home, post 2종, search, tools, game, about)
 방법: Playwright(Chromium) 데스크톱 1440×900 · 모바일 390×844 실측 + 스크린샷, Web Interface Guidelines · UI/UX Pro Max 기준 대조.
-상태: **P1·P2 구현 완료(애드온 v5.0, 테스트 통과), 라이브 미적용 / P3·P4 미구현**
+상태: **P1·P2 라이브 적용(v5.0) / 툴박스 추가 개선 v5.1 구현·테스트 완료, 업로드 대기 / P4 미구현**
 
 ## 1. 현황 검토 (실측 근거)
 

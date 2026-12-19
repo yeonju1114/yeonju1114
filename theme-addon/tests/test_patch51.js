@@ -1,0 +1,13 @@
+const fs=require('fs');const {applyAddon}=require('./patch_core.js');
+const base=fs.readFileSync('t_base.xml','utf8');
+const css=fs.readFileSync('addon_css.txt','utf8'),js=fs.readFileSync('addon_script.txt','utf8');
+const R='/home/user/yeonju1114/theme-addon/';
+const css50=fs.readFileSync(R+'addon.css.txt','utf8'),js50=fs.readFileSync(R+'addon.script.html','utf8');
+const cnt=(s,k)=>s.split(k).length-1;
+const ins=(o,c,j)=>{const sk=']]></b:skin>';const i=o.indexOf('var BLOG_CONFIG'),s=o.lastIndexOf('<script',i);o=o.slice(0,s)+j.trim()+'\n'+o.slice(s);return o.replace(sk,()=>c.trim()+'\n'+sk)};
+const A=applyAddon(base,css,js);console.log('A clean->v5.1',A.ok,A.upgraded);fs.writeFileSync('t_A51.xml',A.xml);
+const L=ins(base,css50,js50);console.log('live-like v5.0 markers',cnt(L,'addon v5.0'));
+const B=applyAddon(L,css,js);console.log('B v5.0->v5.1',B.ok,B.upgraded,B.msg||'');
+console.log('A==B',A.xml===B.xml,'| v5.0 left',cnt(B.xml,'addon v5.0'),'| v5.1 markers',cnt(B.xml,'addon v5.1'));
+const re=applyAddon(B.xml,css,js);console.log('rerun rejected',!re.ok,re.msg);
+console.log('bad anchor',applyAddon('<x/>',css,js).msg);

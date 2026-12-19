@@ -40,8 +40,8 @@ await open('cron');await chip('cron','평일 09:00');ok('cron weekday 09:00',/09
 await open('cert');await chip('cert','날짜 예시');ok('cert date example -> days shown',/days/.test(await T('cert-days')),await T('cert-days'));
 // cmd (theme already has one task dropdown)
 await open('cmd');
-const nopt=await p.$$eval('#tb-cmd-t option',o=>o.length);ok('cmd single task select present',nopt>=3,nopt);
-ok('cmd copy-all button',(await p.$$('#tool-cmd .tbx-acts .tbx-mini')).length===1);
+const nopt=await p.$$eval('#tb-cmd-pick option',o=>o.length);ok('cmd single task select present',nopt>=3,nopt);
+ok('cmd copy-all button',(await p.$$eval('#tool-cmd .tbx-mini',b=>b.map(x=>x.textContent))).includes('결과 전체 복사'),await p.$$eval('#tool-cmd .tbx-mini',b=>b.map(x=>x.textContent)));
 // original features still work
 await open('epoch');await p.click('#tb-epoch-now');await p.waitForTimeout(150);ok('epoch now button still works',/^\d{4}-/.test(await T('epoch-kst')),await T('epoch-kst'));
 await open('encode');ok('encode still works',(await T('enc-o')).length>5,await T('enc-o'));

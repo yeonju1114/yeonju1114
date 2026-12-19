@@ -1,5 +1,5 @@
 
-/* ==== [addon] Binary Garden addon v5.0: BGM icon+popover, search overlay, compact hero, a11y ==== */
+/* ==== [addon] Binary Garden addon v5.1: BGM icon+popover, search overlay, compact hero, a11y, toolbox find/recent/share ==== */
 /* --- BGM: icon pill in the header, details in a popover --- */
 .bgm { position: relative; display: flex; align-items: center; gap: 4px; margin-left: 16px; flex-shrink: 0; font-family: var(--ui, var(--mono)); font-size: 12.5px; color: var(--sub); }
 .bgm button, .bgm-panel button { font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
@@ -114,7 +114,7 @@ kbd, .sug-h, .tree-h, .side h3, .stat span, .upd li em, .colhead, .code-head, .c
 .tbx-chip:hover, .tbx-chip:focus-visible, .tbx-mini:hover, .tbx-mini:focus-visible { color: var(--amber); border-color: var(--amber); outline: none; }
 .tbx-acts { display: flex; justify-content: flex-end; margin: 0 0 6px; }
 .tbx-sh.has-act { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.tbx-sh .tbx-mini { min-height: 28px; font-size: 11.5px; letter-spacing: 0; }
+.tbx-sh .tbx-mini { min-height: 28px; font-size: 12px; letter-spacing: 0; }
 .tbx-tools { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tbx-msg { font-size: 12px; color: var(--amber); }
 .tbx-adv { grid-column: 1 / -1; border: 1px dashed var(--line2); border-radius: 4px; padding: 0 12px; }
@@ -122,3 +122,16 @@ kbd, .sug-h, .tree-h, .side h3, .stat span, .upd li em, .colhead, .code-head, .c
 .tbx-adv-in { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; padding-bottom: 12px; }
 .tbx-adv .tbx-f { grid-column: auto; }
 @media (max-width: 900px) { .tbx-adv-in { grid-template-columns: 1fr; } .tbx-chips { margin-top: -4px; } }
+/* v5.1 toolbox: find box, recent tools, share link */
+.tbx-find { list-style: none; margin: 0 0 8px; padding: 0 0 8px; border-bottom: 1px solid rgba(255,255,255,.08); }
+#tbx-q { width: 100%; box-sizing: border-box; height: 40px; padding: 0 12px; font: inherit; font-size: 14px; color: inherit; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.18); border-radius: 8px; }
+#tbx-q:focus-visible, .tbx-rec a:focus-visible, .tbx-link:focus-visible { outline: 2px solid #f5b942; outline-offset: 2px; }
+.tbx-none { margin: 8px 2px 0; font-size: 13px; opacity: .8; }
+.tbx-rec { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
+.tbx-rec[hidden], .tbx-none[hidden] { display: none; }
+.tbx-rec span { font-size: 12px; opacity: .7; margin-right: 2px; }
+.tbx-rec a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 10px; font: 12px/1 ui-monospace, Menlo, Consolas, monospace; color: inherit; text-decoration: none; border: 1px solid rgba(255,255,255,.2); border-radius: 999px; }
+.tbx-rec a:hover { border-color: #f5b942; color: #f5b942; }
+.tbx-btns { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.tbx-hide { display: none !important; }
+@media (max-width: 900px) { #tbx-q { height: 44px; font-size: 16px; } .tbx-rec a { min-height: 36px; } }
