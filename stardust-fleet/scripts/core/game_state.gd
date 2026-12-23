@@ -16,6 +16,9 @@ const START_RESOURCES := {"scrap": 50.0}
 
 var resources := {}  # resource id -> BigNum
 var layout: ShipLayout
+var crew_roster := CrewRoster.new()  # owned crew, level and exp (save version 2)
+var inventory := Inventory.new()     # owned decorations and currencies (save version 2)
+var missions := MissionLog.new()     # expedition progress (save version 2)
 var module_defs: Dictionary
 var crew_defs: Dictionary
 var deco_defs: Dictionary
@@ -29,6 +32,8 @@ func _init(p_layout: ShipLayout, p_module_defs: Dictionary, p_crew_defs: Diction
 
 
 # Empty grid of the given ship class (ship_class.json entry) with START_RESOURCES.
+# NEEDS CONFIRMATION: starting crew and decorations (design.md chapter 1 unlocks crew
+# placement, the first decoration and normal summons); a new game owns none yet.
 static func new_game(p_module_defs: Dictionary, p_crew_defs: Dictionary, p_deco_defs: Dictionary,
 		ship_class: Dictionary) -> GameState:
 	var grid := ShipLayout.new(int(ship_class.get("grid_cols", 0)), int(ship_class.get("grid_rows", 0)),
@@ -39,10 +44,15 @@ static func new_game(p_module_defs: Dictionary, p_crew_defs: Dictionary, p_deco_
 	return g
 
 
-# state: SaveGame.decode(...)["state"] = {resources, layout, saved_unix}
+# state: SaveGame.decode(...)["state"] = {resources, layout, crew_roster, inventory, missions, saved_unix}.
+# A state without roster / inventory / missions is completed like version 1 data (SaveGame.complete_state).
 static func from_save(state: Dictionary, p_module_defs: Dictionary, p_crew_defs: Dictionary,
 		p_deco_defs: Dictionary) -> GameState:
-	var g := GameState.new(state["layout"], p_module_defs, p_crew_defs, p_deco_defs)
+	var s := SaveGame.complete_state(state)
+	var g := GameState.new(s["layout"], p_module_defs, p_crew_defs, p_deco_defs)
+	g.crew_roster = s["crew_roster"]
+	g.inventory = s["inventory"]
+	g.missions = s["missions"]
 	var res: Dictionary = state.get("resources", {})
 	for id in res:
 		g.resources[str(id)] = res[id]
@@ -50,7 +60,8 @@ static func from_save(state: Dictionary, p_module_defs: Dictionary, p_crew_defs:
 
 
 func to_save() -> Dictionary:
-	return {"resources": resources, "layout": layout}
+	return {"resources": resources, "layout": layout, "crew_roster": crew_roster, "inventory": inventory,
+		"missions": missions}
 
 
 func get_amount(resource_id: String) -> BigNum:
@@ -166,14 +177,14 @@ func _spend(cost: Dictionary) -> void:
 		resources[id] = get_amount(id).sub(cost[id])
 
 
-# Crew dicts for ModuleProduction in assignment order; crew level is not stored yet (always 1).
+# Crew dicts for ModuleProduction in assignment order; level comes from the roster (1 if not owned).
 func _room_crews(instance_id: int) -> Array:
 	var result: Array = []
 	for crew_id in layout.room_crew(instance_id):
 		if crew_defs.has(crew_id):
 			var c: Dictionary = crew_defs[crew_id]
 			result.append({"grade": int(c.get("grade", 1)), "race": str(c.get("race", "")),
-				"role": str(c.get("role", "")), "level": 1})
+				"role": str(c.get("role", "")), "level": crew_roster.level(crew_id)})
 	return result
 
 

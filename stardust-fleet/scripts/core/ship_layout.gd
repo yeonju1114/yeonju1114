@@ -167,6 +167,16 @@ func unassign_crew(crew_id: String) -> void:
 	_crew.erase(crew_id)
 
 
+# crew_id -> instance_id (EXPEDITION = 0) for every placed crew, in assignment order.
+func assigned_crew() -> Dictionary:
+	return _crew.duplicate()
+
+
+# instance_id, EXPEDITION, or -1 if the crew is not placed.
+func crew_location(crew_id: String) -> int:
+	return int(_crew.get(crew_id, -1))
+
+
 # Crew ids in assignment order (production counts the first `slots`).
 func room_crew(instance_id: int) -> Array:
 	var result: Array = []
