@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["ship", "build", "room", "deco", "crew", "mission", "summon", "shop", "battle"]
+var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "mission", "summon", "shop", "battle"]
 var _wait := 1.5
 var _count := 0
 
@@ -49,7 +49,9 @@ func _show(screen: Node, step: String) -> void:
 			screen.close_page()
 			screen.clear_selection()
 		"build":
-			screen.select_cell(screen.state.layout.cols - 1, screen.state.layout.rows - 1)
+			screen.select_cell(3, 1)
+		"hull":
+			screen.select_cell(5, 0)
 		"room", "deco", "crew":
 			if first_room != 0:
 				var m: Dictionary = screen.state.layout.get_module(first_room)
@@ -69,15 +71,24 @@ func _show(screen: Node, step: String) -> void:
 # Plays a few early moves on the (throwaway) shot save.
 func _setup_demo(screen: Node) -> void:
 	var g: GameState = screen.state
-	g.resources["scrap"] = BigNum.from_float(400.0)
+	g.resources["scrap"] = BigNum.from_float(900.0)
+	g.resources["ore"] = BigNum.from_float(200.0)
 	g.build_module("module_scrap_yard", 0, 0)
 	g.build_module("module_crew_quarters", 2, 0)
+	g.build_hull(4, 1)
+	g.build_hull(4, 0)
+	g.build_module("module_mining_bay", 0, 1)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	g.summon(Summon.NORMAL, rng)
 	g.summon(Summon.NORMAL, rng)
 	var yard: int = g.layout.instance_ids()[0]
 	g.assign_crew("crew_human_001", yard)
+	var ids := g.crew_roster.ids()
+	for k in range(1, ids.size()):
+		g.assign_crew(ids[k], g.layout.instance_ids()[2] if k == 1 else yard)
+	g.level_up(yard)
+	g.level_up(yard)
 	g.place_decoration(g.layout.instance_ids()[1], 0, "deco_plant_01")
 	g.buy_decoration("deco_lamp_01")
 	g.place_decoration(yard, 0, "deco_lamp_01")

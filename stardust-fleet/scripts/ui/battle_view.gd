@@ -10,8 +10,9 @@ signal finished
 
 const DURATION := 4.0
 const HIT_EVERY := 0.35
-const VIEW_W := 960  # art_design.md 5-2 base
-const VIEW_H := 540
+const VIEW_W := 1280  # art_design.md 6-2 base
+const VIEW_H := 720
+const OFS := Vector2(160, 90)  # 960x540 stage centered in the 1280x720 view
 # End HP ratios per outcome: [ally, enemy]
 const END_HP := {"great": [0.8, 0.0], "success": [0.4, 0.0], "fail": [0.0, 0.45]}
 
@@ -58,7 +59,7 @@ func _build(title: String, state: GameState, crew: Array) -> void:
 		r.walk = false
 		r.facing = 1
 		r.art_scale = 1.8
-		r.position = Vector2(120 + (i % 2) * 110, 100 + (i / 2) * 140)
+		r.position = OFS + Vector2(120 + (i % 2) * 110, 100 + (i / 2) * 140)
 		add_child(r)
 		var n := UiKit.label(_ally_names[i])
 		n.add_theme_color_override("font_color", UiKit.grade_color(int(cd.get("grade", 1))))
@@ -66,16 +67,16 @@ func _build(title: String, state: GameState, crew: Array) -> void:
 		add_child(n)
 	var enemy := ColorRect.new()
 	enemy.color = UiKit.c(Palette.WARN).darkened(0.3)
-	enemy.position = Vector2(680, 112)
+	enemy.position = OFS + Vector2(680, 112)
 	enemy.size = Vector2(120, 120)
 	add_child(enemy)
 	var en := UiKit.label(tr("ui.enemy"), Palette.WARN)
-	en.position = Vector2(692, 236)
+	en.position = OFS + Vector2(692, 236)
 	add_child(en)
-	_ally_bar = _bar(Vector2(80, 400), UiKit.c(Palette.OK))
-	_enemy_bar = _bar(Vector2(600, 400), UiKit.c(Palette.WARN))
+	_ally_bar = _bar(OFS + Vector2(80, 400), UiKit.c(Palette.OK))
+	_enemy_bar = _bar(OFS + Vector2(600, 400), UiKit.c(Palette.WARN))
 	_log = UiKit.label("")
-	_log.position = Vector2(80, 424)
+	_log.position = OFS + Vector2(80, 424)
 	_log.size = Vector2(800, 56)
 	_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_log)

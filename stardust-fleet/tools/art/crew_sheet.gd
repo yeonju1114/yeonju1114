@@ -4,7 +4,7 @@
 extends SceneTree
 
 const CanvasScript := preload("res://tools/art/crew_sheet_canvas.gd")
-const SHEETS := ["races", "grades", "variants"]
+const SHEETS := ["races", "grades", "variants", "ship"]
 
 
 func _initialize() -> void:

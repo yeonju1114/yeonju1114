@@ -84,6 +84,7 @@ func start(save_dir: String, now_unix: int) -> void:
 func _attach_defs() -> void:
 	state.mission_defs = load_defs("mission.json", "missions")
 	state.ship_classes = load_defs("ship_class.json", "ship_classes").values()
+	state.fit_frame()
 
 
 func advance(delta: float, now_unix: int) -> void:

@@ -26,3 +26,17 @@ func test_hint_order() -> void:
 	assert_eq(HintModel.hint_key(g, 0), "hint.boss", "boss next")
 	g.inventory.add_currency("route_coin", 10)
 	assert_eq(HintModel.hint_key(g, 0), "hint.summon", "can summon")
+
+
+func test_hint_build_hull_when_hull_is_full() -> void:
+	var defs := {"prod": {"id": "prod", "category": "production", "main_resource": "scrap", "main_role": "mining",
+		"size": {"w": 1, "h": 1}, "base_per_sec": 1.0, "slots_by_level": [2], "deco_spots": 1,
+		"ambience_base": 0, "unlock_chapter": 1, "build_cost": {"scrap": 1}}}
+	var ship := {"chapter": 1, "grid_cols": 3, "grid_rows": 1, "hull_cost": {"scrap": 40}, "start_hull": {"cols": 1, "rows": 1}}
+	var g := GameState.new_game(defs, {}, {}, ship)
+	g.ship_classes = [ship]
+	g.build_module("prod", 0, 0)
+	g.resources["scrap"] = BigNum.from_float(100.0)
+	assert_eq(HintModel.hint_key(g, 0), "hint.build_hull", "hull full, frame buildable, affordable")
+	g.resources["scrap"] = BigNum.from_float(10.0)
+	assert_true(HintModel.hint_key(g, 0) != "hint.build_hull", "not affordable -> other hint")

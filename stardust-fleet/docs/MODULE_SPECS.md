@@ -23,6 +23,9 @@
 | MissionRules | `scripts/core/mission_rules.gd` | 구현됨 (§12, 베타 기본값) |
 | BattleView | `scripts/ui/battle_view.gd` | 구현됨 (판정 결과를 보여 주는 연출만, 건너뛰기·배속) |
 | HintModel | `scripts/core/hint_model.gd` | 구현됨 (모치 안내 문구 키 선택) |
+| ShipLayout 선체 | `scripts/core/ship_layout.gd` | 구현됨 (**v2.1**: 선체 칸 `set_hull_rect`·`can_build_hull`·`build_hull`, 방은 선체 위만(`ERR_NO_HULL`), 저장 `hull`. 테스트 통과) |
+| GameState 건축 | `scripts/core/game_state.gd` | 구현됨 (`hull_cost`·`build_hull`·`fit_frame`, design.md §3-5) |
+| ShipArt / ShipView / RoomView | `scripts/ui/ship_art.gd`, `ship_view.gd`, `room_view.gd` | 구현됨 (art_design.md §6-3. 그리기는 화면·시안으로 눈 확인) |
 | CrewArt / CrewSprite | `scripts/ui/crew_art.gd`, `scripts/ui/crew_sprite.gd` | 구현됨 (**아트 방향 v2.0 시안**: 6종족 캐릭터 그리기·초상화·방 안 걷기, art_design.md §5. 그리기는 시안 이미지로 눈 확인, 데이터·걷기는 테스트) |
 
 1차 베타 범위·기본값·실행 방법은 [BETA.md](BETA.md).
@@ -211,11 +214,11 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | 항목 | 규칙 |
 |---|---|
 | 구성 | `scenes/main.tscn` (`run/main_scene`) + `scripts/ui/main_screen.gd`. 화면 계산은 `scripts/core/main_screen_model.gd`(`MainScreenModel`, static, 테스트 대상)에 두고 UI는 표시·입력만 |
-| 배치 (960×540, art_design.md §5-2) | [art_design.md](art_design.md) §2-2 구역의 2배: 자원 바 `(0,0,960,32)` / 함선 뷰 `(0,32,608,444)` / 선택 패널 `(608,32,352,444)` + 탭 3개(방·장식·승무원, 베타에서 모두 동작) / 대사 줄 `(0,476,608,32)` = 상태 메시지 / 코인 줄 `(608,476,352,32)` / 하단 메뉴 `(0,508,960,32)` 버튼 5개: 원정 지도·소환은 페이지 `(0,32,960,444)`를 열고 외관·스토리·워프는 틀만. 장식 상점 페이지는 장식 탭에서 연다 |
+| 배치 (1280×720, art_design.md §6-2) | 자원 바 `(0,0,1280,32)` / 함선 뷰 `(0,32,928,624)` / 선택 패널 `(928,32,352,624)` + 탭 3개(방·장식·승무원, 베타에서 모두 동작) / 대사 줄 `(0,656,928,32)` = 상태 메시지 / 코인 줄 `(928,656,352,32)` / 하단 메뉴 `(0,688,1280,32)` 버튼 5개: 원정 지도·소환은 페이지 `(0,32,1280,624)`를 열고 외관·스토리·워프는 틀만. 장식 상점 페이지는 장식 탭에서 연다 |
 | 방 타일 표시 (베타) | 바닥 위에 근무 승무원 3×6(종족 색), 장식 지점 x = `(i+1) × 방 너비 / (지점 수+1)`에 장식 4×4(스타일 색), 빈 지점은 2×2 점 (art_design.md §2-4 임시 표현) |
-| 격자 | 셀 **64×64 고정**, 함선 뷰 가운데 정렬. 방 타일 = 바탕(인덱스 3) + 외곽선 2px(6, 선택 시 15) + 천장 띠 6px(카테고리 색 9/10/11) + 바닥 8px(4). 방 이름·레벨은 타일에 쓰지 않고 툴팁·선택 패널에 표시. 근무 승무원은 바닥 위에 `CrewSprite` 캐릭터로 서서 좌우로 걷는다(보이기만, art_design.md §5-3) |
+| 격자 | 셀 **64×64 고정**, `grid_zoom()`(1.0~1.5)배로 확대해 함선 뷰 가운데 정렬. 배경·선체·빈 골조는 `ShipView`, 방 내부·장식은 `RoomView`가 그리고(`ShipArt`, art_design.md §6-3), 칸·방 버튼은 투명(선택 시 테두리 15, 올리면 밝게). 근무 승무원은 바닥 위에 `CrewSprite` 캐릭터로 서서 좌우로 걷는다. 빈 골조 칸을 누르면 패널에 **선체 증축** 버튼(meta `hull_build`, 비용 = 현재 함급 `hull_cost`) |
 | 색 | `scripts/ui/palette.gd`(`Palette`)의 16색 세트 (art_design.md §2-5). 지금은 `warm_ruin` 고정, 챕터별 스왑은 셰이더 카드에서 |
-| 화면 기준 | `stretch/mode = canvas_items`, `aspect = keep`, 최소 창 크기 480×270 (`_ready`에서 설정) |
+| 화면 기준 | 1280×720, `stretch/mode = canvas_items`, `aspect = keep`, 최소 창 크기 640×360 (`_ready`에서 설정), F11 전체 화면 |
 | 자원 바 | `MainScreenModel.resource_rows(state)`: 보유량 > 0 이거나 초당 생산 > 0 인 자원 + 고철은 항상. 순서는 `RESOURCE_ORDER`(scrap, ore, fuel) 후 나머지 id 사전순. 표시 `보유량 (+초당/s)`, 수치는 `BigNum.format()` |
 | 분위기 | `GameState.ambience_bonus()` (§4-1, per_sec과 같은 값)를 정수 %로 표시 |
 | 격자 | `rooms(state)`: 방마다 `{instance_id, module_id, name_key, col, row, w, h, level}` (instance_id 순). 빈 셀은 버튼, `cell_owner(state, col, row)`로 클릭한 셀의 방을 찾음 (없으면 0) |

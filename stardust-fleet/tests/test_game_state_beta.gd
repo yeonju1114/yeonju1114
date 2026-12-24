@@ -298,3 +298,47 @@ func test_save_roundtrip_keeps_progress() -> void:
 	var loaded := GameState.from_save(r["state"], _module_defs(), _crew_defs(), _deco_defs())
 	assert_eq(int(loaded.progress["summon_since_hero"]), 3, "pity")
 	assert_eq(int(loaded.progress["next_mission_unix"]), 4321, "next mission")
+
+
+# ---------------------------------------------------------------- hull building (design.md 3-5)
+
+func _framed_game() -> GameState:
+	var ship := {"id": "c1", "chapter": 1, "grid_cols": 6, "grid_rows": 3, "hull_cost": {"scrap": 40},
+		"start_hull": {"cols": 4, "rows": 2}}
+	var g := GameState.new_game(_module_defs(), _crew_defs(), _deco_defs(), ship)
+	g.ship_classes = [ship, {"id": "c2", "chapter": 2, "grid_cols": 8, "grid_rows": 3, "hull_cost": {"scrap": 200, "ore": 80}}]
+	return g
+
+
+func test_new_game_start_hull() -> void:
+	var g := _framed_game()
+	assert_eq([g.layout.cols, g.layout.rows], [6, 3], "frame 6x3")
+	assert_eq(g.layout.hull_count(), 8, "start hull 4x2")
+
+
+func test_build_hull_spends_scrap() -> void:
+	var g := _framed_game()
+	g.resources["scrap"] = BigNum.from_float(100.0)
+	assert_eq(g.hull_cost()["scrap"].to_float(), 40.0, "class hull cost")
+	assert_eq(g.build_hull(5, 0), ShipLayout.ERR_NOT_ADJACENT, "gap first, free")
+	assert_near(g.get_amount("scrap").to_float(), 100.0, 0.001, "nothing spent on error")
+	assert_eq(g.build_hull(4, 0), GameState.OK, "built")
+	assert_near(g.get_amount("scrap").to_float(), 60.0, 0.001, "40 spent")
+	assert_eq(g.build_hull(4, 1), GameState.OK, "second")
+	assert_eq(g.build_hull(5, 0), GameState.ERR_COST, "20 left < 40")
+	assert_eq(g.layout.hull_count(), 10, "10 cells")
+
+
+func test_fit_frame_grows_old_grid() -> void:
+	var g := GameState.new_game(_module_defs(), _crew_defs(), _deco_defs(), {"chapter": 1, "grid_cols": 4, "grid_rows": 2})
+	g.ship_classes = [{"chapter": 1, "grid_cols": 6, "grid_rows": 3, "hull_cost": {"scrap": 40}}]
+	g.fit_frame()
+	assert_eq([g.layout.cols, g.layout.rows], [6, 3], "grown to class frame")
+	assert_eq(g.layout.hull_count(), 8, "old grid stays hull")
+
+
+func test_hull_cost_without_data() -> void:
+	var g := _framed_game()
+	g.ship_classes = []
+	assert_true(g.hull_cost().is_empty(), "no class data")
+	assert_eq(g.build_hull(4, 0), GameState.ERR_NO_DATA, "no data error")

@@ -262,3 +262,12 @@ res.short.route_coin,항로,,beta
 res.short.signal_coin,신호,,beta
 ui.coins_help,항로 코인 / 신호 코인 / 각성 조각,,beta
 ui.ok_code,완료,,beta
+ui.err.no_hull,선체가 지어진 칸에만 방을 놓을 수 있어요.,Rooms need built hull cells.,hull building
+ui.err.hull_exists,이미 선체가 있는 칸이에요.,Hull already built here.,hull building
+ui.err.not_adjacent,지어진 선체 옆 칸부터 늘릴 수 있어요.,New hull must touch existing hull.,hull building
+ui.hull_frame,빈 골조,Empty frame,panel title for a frame cell without hull
+ui.hull_help,선체를 한 칸씩 늘려 함선을 키워요. 선체 칸 위에 방을 지을 수 있어요.,Grow the ship one hull cell at a time. Rooms are built on hull cells.,panel info for a frame cell
+ui.build_hull,선체 증축,Build hull,button; cost follows in brackets
+ui.hull_count,선체 %d칸 / 골조 %d칸,Hull %d / frame %d,room tab summary
+msg.hull_built,선체를 한 칸 늘렸어요!,Hull expanded!,status line
+hint.build_hull,"선장님, 빈 골조를 눌러 선체를 늘려 보세요. 고철로 함선이 커져요.","Captain, tap an empty frame to grow the hull with scrap.",Mochi hint

@@ -24,6 +24,7 @@ func _ready() -> void:
 	font_small = load("res://assets/fonts/Galmuri9.ttf")
 	tx = JSON.parse_string(FileAccess.get_file_as_string(TEXT_PATH))
 	size = Vector2(960, 540)
+	scale = Vector2.ONE * (get_viewport_rect().size.x / 960.0)  # sheets are laid out on 960x540
 	queue_redraw()
 
 
@@ -44,6 +45,8 @@ func _draw() -> void:
 			_grades()
 		"variants":
 			_variants()
+		"ship":
+			_ship()
 
 
 func _races() -> void:
@@ -116,3 +119,77 @@ func _variants() -> void:
 		CrewArt.draw_figure(self, Vector2(cx, 480), 1.5, look, t)
 		CrewArt.draw_mood(self, Vector2(cx + 14, 400), 2.0, kinds[k])
 		_center_text(cx, 508, 70, tx["moods"][k], DIM, 16)
+
+
+# ---------------------------------------------------------------- ship building stages
+
+func _ship() -> void:
+	_text(Vector2(24, 34), tx["ship_title"], ACCENT, 20)
+	var mods := _load_modules()
+	var a := ShipLayout.new(6, 3, 1)
+	a.set_hull_rect(0, 0, 4, 2)
+	a.place_module(mods["module_scrap_yard"], 0, 0)
+	_stage(a, Vector2(40, 96), 0.72, tx["ship_a"])
+	var b := ShipLayout.new(6, 3, 1)
+	b.set_hull_rect(0, 0, 4, 2)
+	for cell in [Vector2i(4, 0), Vector2i(4, 1), Vector2i(5, 0), Vector2i(5, 1), Vector2i(0, 2), Vector2i(1, 2),
+			Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2)]:
+		b.build_hull(cell.x, cell.y)
+	b.place_module(mods["module_scrap_yard"], 0, 0)
+	b.place_module(mods["module_crew_quarters"], 2, 0)
+	b.place_module(mods["module_mining_bay"], 0, 1)
+	b.place_module(mods["module_mining_bay"], 2, 1)
+	b.place_module(mods["module_crew_quarters"], 3, 0)
+	for k in 2:
+		b.build_hull(k, 0)
+	_stage(b, Vector2(500, 96), 0.72, tx["ship_b"])
+	var cc := ShipLayout.new(12, 5, 6)
+	cc.set_hull_rect(0, 0, 11, 4)
+	for cell in [Vector2i(0, 4), Vector2i(1, 4), Vector2i(2, 4), Vector2i(11, 1), Vector2i(11, 2)]:
+		cc.build_hull(cell.x, cell.y)
+	var plan := [["module_trade_hub", 0, 0], ["module_garden", 2, 0], ["module_refinery", 4, 0], ["module_scrap_yard", 6, 0],
+		["module_crew_quarters", 8, 0], ["module_crew_quarters", 9, 0], ["module_mining_bay", 4, 1], ["module_mining_bay", 6, 1],
+		["module_refinery", 8, 1], ["module_trade_hub", 0, 2], ["module_garden", 2, 2], ["module_scrap_yard", 4, 2],
+		["module_refinery", 6, 2], ["module_mining_bay", 8, 2], ["module_crew_quarters", 10, 0], ["module_crew_quarters", 10, 1]]
+	for p in plan:
+		cc.place_module(mods[p[0]], p[1], p[2])
+	for id in cc.instance_ids():
+		cc.set_module_level(id, 1 + id % 5)
+	_stage(cc, Vector2(150, 300), 0.62, tx["ship_c"])
+
+
+func _load_modules() -> Dictionary:
+	var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/module.json"))
+	var out := {}
+	for m in parsed["modules"]:
+		out[str(m["id"])] = m
+	return out
+
+
+func _stage(layout: ShipLayout, pos: Vector2, z: float, caption: String) -> void:
+	_text(pos + Vector2(0, -8), caption, DIM, 16, true)
+	var origin := pos + Vector2(40, 34)
+	draw_set_transform(origin, 0.0, Vector2.ONE * z)
+	for row in layout.rows:
+		for col in layout.cols:
+			if not layout.is_hull(col, row):
+				ShipArt.draw_frame_cell(self, Rect2(Vector2(col, row) * 64.0, Vector2(64, 64)), false, t)
+	ShipArt.draw_hull(self, Vector2.ZERO, layout, t)
+	for row in layout.rows:
+		for col in layout.cols:
+			if not layout.is_hull(col, row) and layout.can_build_hull(col, row) == ShipLayout.OK:
+				ShipArt.draw_frame_cell(self, Rect2(Vector2(col, row) * 64.0, Vector2(64, 64)), true, 0.5)
+	var races := CrewArt.RACES
+	var k := 0
+	for id in layout.instance_ids():
+		var m := layout.get_module(id)
+		var sz: Dictionary = m["def"]["size"]
+		var r := Rect2(Vector2(m["col"], m["row"]) * 64.0, Vector2(sz["w"], sz["h"]) * 64.0)
+		draw_set_transform(origin, 0.0, Vector2.ONE * z)
+		ShipArt.draw_room(self, r, m["id"], str(m["def"]["category"]), int(m["level"]), t + k)
+		if str(m["def"]["category"]) == "production" or k % 2 == 0:
+			var look := CrewArt.look_for({"race": races[k % 6], "grade": 1 + k % 5, "role": CrewArt.ROLES[k % 6],
+				"portrait_parts": {"head": k % 4, "eye": (k + 1) % 4, "deco": k % 4}})
+			CrewArt.draw_figure(self, origin + (r.position + Vector2(r.size.x * 0.4, r.size.y - 10)) * z, z, look, t)
+		k += 1
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

@@ -19,6 +19,9 @@ const ERROR_KEYS := {
 	ShipLayout.ERR_NO_MODULE: "ui.err.no_module",
 	ShipLayout.ERR_SLOTS_FULL: "ui.err.slots_full",
 	ShipLayout.ERR_BAD_SPOT: "ui.err.bad_spot",
+	ShipLayout.ERR_NO_HULL: "ui.err.no_hull",
+	ShipLayout.ERR_HULL_EXISTS: "ui.err.hull_exists",
+	ShipLayout.ERR_NOT_ADJACENT: "ui.err.not_adjacent",
 	GameState.ERR_NOT_OWNED: "ui.err.not_owned",
 	GameState.ERR_ON_MISSION: "ui.err.on_mission",
 	GameState.ERR_PARTY_SIZE: "ui.err.party_size",
@@ -87,6 +90,17 @@ static func cell_owner(state: GameState, col: int, row: int) -> int:
 		if col >= r["col"] and col < r["col"] + r["w"] and row >= r["row"] and row < r["row"] + r["h"]:
 			return r["instance_id"]
 	return 0
+
+
+# Hull state of a cell: {is_hull, cost: {id: BigNum}, error} (error: ShipLayout code, ERR_COST, ERR_NO_DATA or OK).
+static func hull_info(state: GameState, col: int, row: int) -> Dictionary:
+	var cost := state.hull_cost()
+	var err := state.layout.can_build_hull(col, row)
+	if err == ShipLayout.OK and cost.is_empty():
+		err = GameState.ERR_NO_DATA
+	elif err == ShipLayout.OK and not state.can_afford(cost):
+		err = GameState.ERR_COST
+	return {"is_hull": state.layout.is_hull(col, row), "cost": cost, "error": err}
 
 
 # Every module def sorted by (unlock_chapter, id): {module_id, name_key, cost, error}.

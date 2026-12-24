@@ -155,12 +155,13 @@ static func _figure(ci: CanvasItem, look: Dictionary, t: float, portrait: bool =
 		ci.draw_colored_polygon(_ellipse(Vector2(0, 0), 12, 3), SHADOW)
 	if race == "xeno":
 		_xeno_tentacles(ci, look, b)
+	if not portrait:
+		_behind(ci, look, b, t)
 	if grade >= 4 and not portrait:
 		_fill(ci, PackedVector2Array([Vector2(-9, -26 + b), Vector2(9, -26 + b), Vector2(14, -3), Vector2(-14, -3)]),
 			grade_color(grade).darkened(0.25))
-	if race != "ether" and not portrait:
-		_fill(ci, _rrect(Rect2(-9, -5, 7, 5), 2), BOOTS)
-		_fill(ci, _rrect(Rect2(2, -5, 7, 5), 2), BOOTS)
+	if not portrait:
+		_feet(ci, race)
 	_body(ci, look, b, skin, clothes, portrait)
 	_head(ci, look, b, skin)
 	if grade >= 5:
@@ -172,7 +173,7 @@ static func _body(ci: CanvasItem, look: Dictionary, b: float, skin: Color, cloth
 	var grade: int = look["grade"]
 	var top := -28.0 + b
 	var bottom := -18.0 if portrait else -3.0
-	var body := _rrect(Rect2(-10, top, 20, bottom - top), 6)
+	var body := _body_shape(race, top, bottom)
 	if race == "ether":
 		var robe := clothes
 		robe.a = 0.55
@@ -192,12 +193,16 @@ static func _body(ci: CanvasItem, look: Dictionary, b: float, skin: Color, cloth
 			p.a = 0.8
 			ci.draw_colored_polygon(_circle(Vector2(-5 + i * 5, 3 + (i % 2) * 2), 1.0, 8), p)
 	else:
-		_fill(ci, body, clothes)
+		_shaded(ci, body, clothes)
 		if not portrait:
-			ci.draw_colored_polygon(_rrect(Rect2(-10, -11 + b * 0.5, 20, 3), 0.5), clothes.darkened(0.3))
-		if race == "android" and not portrait:
-			ci.draw_colored_polygon(_rrect(Rect2(-6, top + 6, 12, 9), 2), skin)
-			_line(ci, [Vector2(0, top + 6), Vector2(0, top + 15)], skin.darkened(0.3), 1.0)
+			var half := 12.0 if race == "xeno" else (11.0 if race == "demon" else 10.0)
+			ci.draw_colored_polygon(_rrect(Rect2(-half, -11 + b * 0.5, half * 2, 3), 0.5), clothes.darkened(0.3))
+		if race == "android":
+			_fill(ci, _rrect(Rect2(-13, top + 1, 7, 6), 2), skin)
+			_fill(ci, _rrect(Rect2(6, top + 1, 7, 6), 2), skin)
+			if not portrait:
+				ci.draw_colored_polygon(_circle(Vector2(0, top + 10), 2.6, 12), feature_color(look))
+				ci.draw_colored_polygon(_circle(Vector2(0, top + 10), 4.5, 14), Color(feature_color(look), 0.25))
 		if race == "cyborg" and not portrait:
 			ci.draw_colored_polygon(_rrect(Rect2(3, top + 4, 6, 10), 2), METAL)
 			ci.draw_colored_polygon(_circle(Vector2(6, top + 7), 1.2, 8), LENS)
@@ -207,9 +212,19 @@ static func _body(ci: CanvasItem, look: Dictionary, b: float, skin: Color, cloth
 			ci.draw_colored_polygon(_circle(Vector2(3.5 + i * 3.2, top + 6), 1.2, 8), grade_color(grade).lightened(0.3))
 		return
 	# hands (mitten nubs)
-	var hand := skin if race != "cyborg" else METAL
-	_fill(ci, _circle(Vector2(-11.5, -13 + b), 3.2, 12), hand)
-	_fill(ci, _circle(Vector2(11.5, -13 + b), 3.2, 12), skin if race == "cyborg" else hand)
+	var reach := 13.5 if race in ["demon", "xeno"] else 11.5
+	var hand := skin
+	if race == "android":
+		hand = skin.darkened(0.15)
+	_fill(ci, _circle(Vector2(-reach, -13 + b), 3.2, 12), hand)
+	if race == "cyborg":
+		_fill(ci, _rrect(Rect2(9, top + 2, 7, 12), 2.5), METAL)
+		_fill(ci, _circle(Vector2(13, -12 + b), 4.6, 14), METAL)
+		_line(ci, [Vector2(11, -9 + b), Vector2(10, -5 + b)], OUTLINE, 1.8)
+		_line(ci, [Vector2(15, -9 + b), Vector2(16, -5 + b)], OUTLINE, 1.8)
+		ci.draw_colored_polygon(_circle(Vector2(12.5, top + 5), 1.2, 8), LENS)
+	else:
+		_fill(ci, _circle(Vector2(reach, -13 + b), 3.2, 12), hand)
 	if look["deco"] == 2:
 		_fill(ci, _rrect(Rect2(-9, top - 1, 18, 5), 2.5), SCARF[look["head"]])
 		_fill(ci, _rrect(Rect2(-8, top + 2, 4, 9), 2), SCARF[look["head"]])
@@ -221,6 +236,98 @@ static func _body(ci: CanvasItem, look: Dictionary, b: float, skin: Color, cloth
 		ci.draw_colored_polygon(_rrect(Rect2(-10, top + 8, 3, 4), 0.5), grade_color(grade))
 	if grade < 5:
 		ci.draw_colored_polygon(_circle(Vector2(-5, -18 + b), 2.2, 10), clothes.lightened(0.45))
+
+
+# Race silhouette of the torso (top/bottom in units): android boxy, demon broad, xeno pear-shaped.
+static func _body_shape(race: String, top: float, bottom: float) -> PackedVector2Array:
+	match race:
+		"android":
+			return _rrect(Rect2(-10, top, 20, bottom - top), 2.5)
+		"demon":
+			return _rrect(Rect2(-11, top, 22, bottom - top), 5)
+		"xeno":
+			return PackedVector2Array([Vector2(-7, top), Vector2(7, top), Vector2(12, bottom - 6), Vector2(10, bottom),
+				Vector2(-10, bottom), Vector2(-12, bottom - 6)])
+	return _rrect(Rect2(-10, top, 20, bottom - top), 6)
+
+
+static func _feet(ci: CanvasItem, race: String) -> void:
+	match race:
+		"ether":
+			return
+		"xeno":
+			for x in [-7.0, 0.0, 7.0]:
+				_fill(ci, _ellipse(Vector2(x, -2), 3.2, 2.4, 10), skin_color({"race": "xeno", "eye": 0}).darkened(0.25))
+		"android":
+			_fill(ci, _rrect(Rect2(-10, -4, 8, 4), 1), METAL)
+			_fill(ci, _rrect(Rect2(2, -4, 8, 4), 1), METAL)
+		_:
+			_fill(ci, _rrect(Rect2(-9, -5, 7, 5), 2), BOOTS)
+			_fill(ci, _rrect(Rect2(2, -5, 7, 5), 2), BOOTS)
+
+
+# Parts behind the body: human backpack, demon tail, ether wisp tail and orbit ring.
+static func _behind(ci: CanvasItem, look: Dictionary, b: float, t: float) -> void:
+	match look["race"]:
+		"human":
+			_fill(ci, _rrect(Rect2(-14, -25 + b, 7, 13), 2), Color("#6b6f78"))
+			ci.draw_colored_polygon(_circle(Vector2(-11, -22 + b), 1.1, 8), Color("#7dff9a"))
+		"demon":
+			var sway := sin(t * 2.0) * 1.5
+			var tail := [Vector2(6, -8 + b), Vector2(14, -6), Vector2(19 + sway, -11), Vector2(18 + sway, -18)]
+			_line(ci, tail, OUTLINE, 4.2)
+			_line(ci, tail, skin_color(look).darkened(0.1), 2.4)
+			var tip: Vector2 = tail[3]
+			_fill(ci, PackedVector2Array([tip + Vector2(-3, 1), tip + Vector2(0, -5), tip + Vector2(3, 1)]),
+				skin_color(look).darkened(0.1))
+		"ether":
+			var col := skin_color(look)
+			var sway := sin(t * 2.4) * 2.5
+			_fill(ci, PackedVector2Array([Vector2(-7, -10 + b), Vector2(7, -10 + b), Vector2(2 + sway, 4),
+				Vector2(sway, 7)]), col, false)
+			var ring := Color(FEATURE["ether"][look["head"]], 0.6)
+			_line(ci, _closed(_ellipse(Vector2(0, -16 + b), 15, 4, 24)), ring, 1.2)
+
+
+# Body and head fill with a darker lower-right side (one shade step, light from the upper left).
+static func _shaded(ci: CanvasItem, pts: PackedVector2Array, color: Color) -> void:
+	ci.draw_colored_polygon(pts, color.darkened(0.2))
+	var cen := Vector2.ZERO
+	for p in pts:
+		cen += p
+	cen /= pts.size()
+	var lit := PackedVector2Array()
+	for p in pts:
+		lit.append(cen + (p - cen) * 0.88 + Vector2(-1.4, -1.0))
+	ci.draw_colored_polygon(lit, color)
+	_line(ci, _closed(pts), OUTLINE, OUTLINE_W)
+
+
+# Small mouths give each race a face: human varies with deco, demon fangs, xeno "o", cyborg flat.
+static func _mouth(ci: CanvasItem, look: Dictionary, c: Vector2) -> void:
+	var ink := Color("#2a201c")
+	match look["race"]:
+		"human":
+			match look["deco"]:
+				1:
+					_line(ci, [c + Vector2(-2, 5), c + Vector2(2, 5)], ink, 1.2)
+				2:
+					ci.draw_colored_polygon(_ellipse(c + Vector2(0, 5.5), 1.6, 1.3, 10), ink)
+				_:
+					_line(ci, [c + Vector2(-2.5, 4.5), c + Vector2(0, 6), c + Vector2(2.5, 4.5)], ink, 1.2)
+			for s in [-1.0, 1.0]:
+				_line(ci, [c + Vector2(4 * s - 2, -4), c + Vector2(4 * s + 2, -4.3)], feature_color(look).darkened(0.2), 1.2)
+		"demon":
+			_line(ci, [c + Vector2(-4, 4.5), c + Vector2(4, 4.5)], Color("#2b1010"), 1.4)
+			for s in [-1.0, 1.0]:
+				ci.draw_colored_polygon(PackedVector2Array([c + Vector2(2.6 * s - 1, 4.6), c + Vector2(2.6 * s + 1, 4.6),
+					c + Vector2(2.6 * s, 7)]), WHITE)
+			for s in [-1.0, 1.0]:
+				_line(ci, [c + Vector2(2 * s, -3), c + Vector2(7 * s, -5.5)], Color("#2b1010"), 1.6)
+		"xeno":
+			ci.draw_colored_polygon(_ellipse(c + Vector2(0, 6), 1.8, 2.2, 10), Color("#1b3a1a"))
+		"cyborg":
+			_line(ci, [c + Vector2(-1, 5), c + Vector2(4, 5)], ink, 1.3)
 
 
 static func _head(ci: CanvasItem, look: Dictionary, b: float, skin: Color) -> void:
@@ -238,14 +345,14 @@ static func _head(ci: CanvasItem, look: Dictionary, b: float, skin: Color) -> vo
 		ci.draw_colored_polygon(_circle(c, 13, 24), glow)
 	match race:
 		"android":
-			_fill(ci, _rrect(Rect2(c.x - 10, c.y - 10, 20, 19), 5), skin)
+			_shaded(ci, _rrect(Rect2(c.x - 10, c.y - 10, 20, 19), 5), skin)
 			_line(ci, [c + Vector2(-10, 3), c + Vector2(10, 3)], skin.darkened(0.25), 1.0)
 		"xeno":
-			_fill(ci, _xeno_head(c), skin)
+			_shaded(ci, _xeno_head(c), skin)
 			for p in [Vector2(-6, -5), Vector2(6, -6), Vector2(-7, 3)]:
 				ci.draw_colored_polygon(_circle(c + p, 1.6, 8), feat)
 		_:
-			_fill(ci, _circle(c, 10.5, 28), skin)
+			_shaded(ci, _circle(c, 10.5, 28), skin)
 	match race:
 		"human":
 			_hair(ci, c, v, feat)
@@ -259,6 +366,7 @@ static func _head(ci: CanvasItem, look: Dictionary, b: float, skin: Color) -> vo
 				p.a = 0.9
 				ci.draw_colored_polygon(_circle(c + Vector2(-9 + k * 9, -13 - (k % 2) * 3), 1.2, 8), p)
 	_eyes(ci, look, c)
+	_mouth(ci, look, c)
 	_deco(ci, look, c)
 
 

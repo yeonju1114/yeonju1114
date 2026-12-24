@@ -78,6 +78,11 @@ def check_ship_class_rules(root: Path) -> list:
         if area < prev_area:
             errors.append(f"ship_class.json: {c['id']} grid area must not shrink as chapter increases")
         prev_area = area
+        start = c.get("start_hull")
+        if start and (start["cols"] > c["grid_cols"] or start["rows"] > c["grid_rows"]):
+            errors.append(f"ship_class.json: {c['id']} start_hull must fit inside the grid")
+    if ordered and not ordered[0].get("start_hull"):
+        errors.append("ship_class.json: the first chapter needs start_hull")
     return errors
 
 

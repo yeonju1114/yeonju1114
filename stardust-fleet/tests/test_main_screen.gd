@@ -105,7 +105,8 @@ func test_refresh_after_tick_updates_resources() -> void:
 func test_layout_regions_and_fixed_cell() -> void:
 	var s := _screen()
 	assert_eq(s.CELL, 64, "cell 64 (v1.0 32 x2)")
-	assert_eq(s.grid_origin(), Vector2(176, 190), "4x2 grid centered in ship view (0,32,608,444)")
+	assert_eq(s.grid_zoom(), 1.5, "small ship shown at the 1.5 zoom cap")
+	assert_eq(s.grid_origin(), Vector2(272, 248), "4x2 grid x1.5 centered in ship view (0,32,928,624)")
 	var b: Button = s.get_cell_buttons()[0]
 	assert_eq(b.size, Vector2(64, 64), "empty cell size")
 	s.select_cell(0, 0)
@@ -128,10 +129,10 @@ func test_tabs_and_bottom_menu() -> void:
 	assert_true(not menu[0].disabled and not menu[1].disabled, "expedition and summon open pages")
 	assert_true(menu[2].disabled and menu[3].disabled and menu[4].disabled, "exterior, story, warp are frames")
 	for m in menu:
-		assert_true(m.position.y + m.size.y <= 540, "menu button inside the screen: " + str(m.size))
+		assert_true(m.position.y + m.size.y <= 720 and m.position.x + m.size.x <= 1280, "menu button inside the screen: " + str(m.size))
 	s.select_cell(0, 0)
 	s.build("prod")
-	assert_eq(s.get_status_rect(), Rect2(0, 476, 608, 32), "status in dialogue strip")
+	assert_eq(s.get_status_rect(), Rect2(0, 656, 928, 32), "status in dialogue strip")
 	s.free()
 
 
@@ -244,10 +245,11 @@ func test_ship_upgrade_from_panel() -> void:
 	s.state.resources["ore"] = BigNum.from_float(500.0)
 	s.clear_selection()
 	assert_eq(s.upgrade_ship(), GameState.OK, "upgrade")
-	assert_eq(s.state.layout.cols, 5, "hauler grid")
+	assert_eq([s.state.layout.cols, s.state.layout.rows], [8, 3], "hauler frame 8x3")
 	assert_true(s.has_popup(), "chapter popup")
-	assert_eq(s.get_cell_buttons().size(), 15, "5x3 cells")
-	assert_eq(s.grid_origin(), Vector2(144, 158), "5x3 grid centered")
+	assert_eq(s.get_cell_buttons().size(), 24, "8x3 cells (4x2 hull + new frame)")
+	assert_eq(s.state.layout.hull_count(), 8, "hull kept, new frame is empty")
+	assert_eq(s.grid_origin(), Vector2(80, 200), "8x3 grid x1.5 centered")
 	s.free()
 
 
@@ -278,3 +280,27 @@ func _count_portraits(s: Control) -> int:
 			n += 1
 		stack.append_array(node.get_children())
 	return n
+
+
+func test_build_hull_from_panel() -> void:
+	var s := _real_screen()
+	s.state.fit_frame()
+	s._rebuild_grid()
+	assert_eq([s.state.layout.cols, s.state.layout.rows], [6, 3], "frame from ship_class.json")
+	s.select_cell(5, 0)
+	var b := _find(s.buttons_in("panel"), "hull_build", true)
+	assert_true(b != null, "hull button for a frame cell")
+	s.refresh()
+	assert_true(b.disabled, "not adjacent yet")
+	s.select_cell(4, 0)
+	b = _find(s.buttons_in("panel"), "hull_build", true)
+	s.refresh()
+	assert_true(not b.disabled, "adjacent cell can be built")
+	var before: float = s.state.get_amount("scrap").to_float()
+	b.pressed.emit()
+	assert_true(s.state.layout.is_hull(4, 0), "hull built by button")
+	assert_near(s.state.get_amount("scrap").to_float(), before - 40.0, 0.01, "class hull cost spent")
+	assert_eq(s.panel_tab, "room", "room tab stays")
+	s.select_cell(4, 0)
+	assert_true(_find(s.buttons_in("panel"), "module_id", "module_crew_quarters") != null, "new hull offers rooms")
+	s.free()

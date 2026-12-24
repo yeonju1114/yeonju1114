@@ -1,11 +1,11 @@
 {
   "version": 1,
   "ship_classes": [
-    { "id": "class_scavenger", "name_key": "class.scavenger", "chapter": 1, "grid_cols": 4, "grid_rows": 2, "palette_set": "warm_ruin" },
-    { "id": "class_hauler", "name_key": "class.hauler", "chapter": 2, "grid_cols": 5, "grid_rows": 3, "palette_set": "warm_ruin" },
-    { "id": "class_escort", "name_key": "class.escort", "chapter": 3, "grid_cols": 6, "grid_rows": 3, "palette_set": "transition" },
-    { "id": "class_pioneer", "name_key": "class.pioneer", "chapter": 4, "grid_cols": 7, "grid_rows": 3, "palette_set": "transition" },
-    { "id": "class_cruiser", "name_key": "class.cruiser", "chapter": 5, "grid_cols": 8, "grid_rows": 4, "palette_set": "neon" },
-    { "id": "class_flagship", "name_key": "class.flagship", "chapter": 6, "grid_cols": 9, "grid_rows": 4, "palette_set": "neon" }
+    { "id": "class_scavenger", "name_key": "class.scavenger", "chapter": 1, "grid_cols": 6, "grid_rows": 3, "palette_set": "warm_ruin", "hull_cost": { "scrap": 40 }, "start_hull": { "cols": 4, "rows": 2 } },
+    { "id": "class_hauler", "name_key": "class.hauler", "chapter": 2, "grid_cols": 8, "grid_rows": 3, "palette_set": "warm_ruin", "hull_cost": { "scrap": 200, "ore": 80 } },
+    { "id": "class_escort", "name_key": "class.escort", "chapter": 3, "grid_cols": 9, "grid_rows": 4, "palette_set": "transition", "hull_cost": { "scrap": 800, "ore": 300 } },
+    { "id": "class_pioneer", "name_key": "class.pioneer", "chapter": 4, "grid_cols": 10, "grid_rows": 4, "palette_set": "transition", "hull_cost": { "scrap": 2000, "ore": 800, "fuel": 100 } },
+    { "id": "class_cruiser", "name_key": "class.cruiser", "chapter": 5, "grid_cols": 11, "grid_rows": 5, "palette_set": "neon", "hull_cost": { "scrap": 6000, "ore": 2500, "fuel": 400 } },
+    { "id": "class_flagship", "name_key": "class.flagship", "chapter": 6, "grid_cols": 12, "grid_rows": 5, "palette_set": "neon", "hull_cost": { "scrap": 15000, "ore": 6000, "fuel": 1000 } }
   ]
 }

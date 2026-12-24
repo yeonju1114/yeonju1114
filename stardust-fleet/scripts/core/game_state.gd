@@ -60,6 +60,9 @@ static func new_game(p_module_defs: Dictionary, p_crew_defs: Dictionary, p_deco_
 		ship_class: Dictionary) -> GameState:
 	var grid := ShipLayout.new(int(ship_class.get("grid_cols", 0)), int(ship_class.get("grid_rows", 0)),
 		int(ship_class.get("chapter", 1)))
+	var start: Dictionary = ship_class.get("start_hull", {}) if ship_class.get("start_hull") is Dictionary else {}
+	if not start.is_empty():
+		grid.set_hull_rect(0, 0, int(start.get("cols", grid.cols)), int(start.get("rows", grid.rows)))
 	var g := GameState.new(grid, p_module_defs, p_crew_defs, p_deco_defs)
 	for id in START_RESOURCES:
 		g.resources[id] = BigNum.from_float(float(START_RESOURCES[id]))
@@ -237,6 +240,35 @@ func level_up(instance_id: int) -> int:
 		return ERR_COST
 	_spend(cost)
 	return layout.set_module_level(instance_id, int(m["level"]) + 1)
+
+
+# ---------------------------------------------------------------- hull building (design.md 3-5)
+
+# {resource id: BigNum} for one hull cell of the current ship class (ship_class.json hull_cost).
+func hull_cost() -> Dictionary:
+	return _scaled_cost({"build_cost": current_ship_class().get("hull_cost", {})}, 1.0)
+
+
+func build_hull(col: int, row: int) -> int:
+	var err := layout.can_build_hull(col, row)
+	if err != ShipLayout.OK:
+		return err
+	var cost := hull_cost()
+	if cost.is_empty():
+		return ERR_NO_DATA
+	if not can_afford(cost):
+		return ERR_COST
+	_spend(cost)
+	return layout.build_hull(col, row)
+
+
+# Grows the grid to the current ship class frame (older saves had smaller frames). Hull stays.
+func fit_frame() -> void:
+	var c := current_ship_class()
+	if c.is_empty():
+		return
+	layout.resize_grid(maxi(layout.cols, int(c.get("grid_cols", 0))), maxi(layout.rows, int(c.get("grid_rows", 0))),
+		layout.chapter)
 
 
 # Removes a room (no refund). Its decorations go back to the inventory, its crew become idle.
@@ -605,7 +637,7 @@ func ship_upgrade_info() -> Dictionary:
 	return info
 
 
-# Next ship class: bigger grid, next chapter (rooms keep their cells).
+# Next ship class: bigger frame, next chapter (rooms and hull keep their cells; new frame cells are built as hull).
 func upgrade_ship() -> int:
 	var info := ship_upgrade_info()
 	if info["error"] != OK:

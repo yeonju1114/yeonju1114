@@ -21,6 +21,8 @@ static func hint_key(state: GameState, now_unix: int) -> String:
 		return "hint.send_mission"
 	if idle > 0:
 		return "hint.assign_crew"
+	if _hull_full(state) and _can_grow(state):
+		return "hint.build_hull"
 	if MainScreenModel.summon_info(state)[Summon.NORMAL]["can"]:
 		return "hint.summon"
 	if not MainScreenModel.deco_choices(state).is_empty():
@@ -31,3 +33,20 @@ static func hint_key(state: GameState, now_unix: int) -> String:
 	if up["error"] == GameState.ERR_LOCKED_STORY:
 		return "hint.boss"
 	return "hint.idle"
+
+
+# Every built hull cell already has a room on it.
+static func _hull_full(state: GameState) -> bool:
+	for cell in state.layout.hull_cells():
+		if MainScreenModel.cell_owner(state, cell.x, cell.y) == 0:
+			return false
+	return true
+
+
+# Some frame cell can be built now and the player can pay for it.
+static func _can_grow(state: GameState) -> bool:
+	for row in state.layout.rows:
+		for col in state.layout.cols:
+			if MainScreenModel.hull_info(state, col, row)["error"] == GameState.OK:
+				return true
+	return false

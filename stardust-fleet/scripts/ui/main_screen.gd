@@ -4,24 +4,27 @@
 extends Control
 
 # Display and input only. Numbers and rules come from MainScreenModel / GameState.
-# Layout follows docs/art_design.md section 2-2 at the v2.0 base 960x540 (every v1.0 size x2, section 5-2).
-# Rooms are placeholder tiles; crew are drawn by CrewArt (section 5-3).
+# Layout: docs/art_design.md section 6-2 (v2.1 base 1280x720, same strips as v1.0 with a wider ship view).
+# Ship, rooms and decorations are drawn by ShipArt (section 6-3), crew by CrewArt (section 5-3).
 
 const BattleViewScript := preload("res://scripts/ui/battle_view.gd")
 
 const REFRESH_SEC := 0.25
 const SLOW_REFRESH_SEC := 1.0
 const HINT_AFTER_SEC := 8.0
-const VIEW_W := 960
-const VIEW_H := 540
+const VIEW_W := 1280
+const VIEW_H := 720
 const CELL := 64
-const TOP_BAR := Rect2(0, 0, 960, 32)
-const SHIP_VIEW := Rect2(0, 32, 608, 444)
-const SIDE_PANEL := Rect2(608, 32, 352, 444)
-const DIALOGUE := Rect2(0, 476, 608, 32)
-const COIN_STRIP := Rect2(608, 476, 352, 32)
-const BOTTOM_MENU := Rect2(0, 508, 960, 32)
-const PAGE_RECT := Rect2(0, 32, 960, 444)
+const TOP_BAR := Rect2(0, 0, 1280, 32)
+const SHIP_VIEW := Rect2(0, 32, 928, 624)
+const SIDE_PANEL := Rect2(928, 32, 352, 624)
+const DIALOGUE := Rect2(0, 656, 928, 32)
+const COIN_STRIP := Rect2(928, 656, 352, 32)
+const BOTTOM_MENU := Rect2(0, 688, 1280, 32)
+const PAGE_RECT := Rect2(0, 32, 1280, 624)
+const MENU_W := 246
+const SHIP_MARGIN := Vector2(160, 120)  # room for engines, nose and mast around the frame
+const ZOOM_MAX := 1.5
 const FONT_BODY := "res://assets/fonts/Galmuri9.ttf"
 const FONT_TITLE := "res://assets/fonts/Galmuri11.ttf"
 const FONT_BODY_SIZE := 20  # Galmuri9 at 2x
@@ -55,7 +58,8 @@ var _resource_label: Label
 var _ambience_label: Label
 var _coin_label: Label
 var _status_label: Label
-var _hull: Panel
+var _ship_view: ShipView
+var _hull_button: Button
 var _grid: Control
 var _panel_title: Label
 var _panel_info: Label
@@ -103,6 +107,13 @@ func _process(delta: float) -> void:
 	if _since_slow >= SLOW_REFRESH_SEC:
 		_since_slow = 0.0
 		slow_refresh()
+
+
+# F11 toggles fullscreen (1280x720 base: 1080p = 1.5x, 1440p = 2x, 4K = 3x).
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F11:
+		var w := get_window()
+		w.mode = Window.MODE_WINDOWED if w.mode == Window.MODE_FULLSCREEN else Window.MODE_FULLSCREEN
 
 
 func now() -> int:
@@ -174,14 +185,14 @@ func _build_ui() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_rect(Rect2(0, 0, VIEW_W, VIEW_H), UiKit.c(Palette.VOID))
 	_rect(TOP_BAR, UiKit.c(Palette.BG_DEEP))
-	_resource_label = _label(Rect2(8, 0, 760, 32))
-	_ambience_label = _label(Rect2(768, 0, 184, 32))
+	_resource_label = _label(Rect2(8, 0, 1080, 32))
+	_ambience_label = _label(Rect2(1088, 0, 184, 32))
 	_ambience_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_ambience_label.add_theme_color_override("font_color", UiKit.c(Palette.GLOW))
-	_hull = Panel.new()
-	_hull.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_hull.add_theme_stylebox_override("panel", UiKit.box(Palette.HULL_MID, Palette.OUTLINE))
-	add_child(_hull)
+	_ship_view = ShipView.new()
+	_ship_view.position = SHIP_VIEW.position
+	_ship_view.size = SHIP_VIEW.size
+	add_child(_ship_view)
 	_grid = Control.new()
 	add_child(_grid)
 	_build_side_panel()
@@ -203,8 +214,8 @@ func _build_ui() -> void:
 		add_child(mb)
 		mb.notification(NOTIFICATION_THEME_CHANGED)  # use the theme font before text and size
 		mb.text = tr(MENU_KEYS[i])
-		mb.position = Vector2(8 + i * 190, BOTTOM_MENU.position.y + 2)
-		mb.size = Vector2(184, 28)
+		mb.position = Vector2(8 + i * (MENU_W + 8), BOTTOM_MENU.position.y + 2)
+		mb.size = Vector2(MENU_W, 28)
 		mb.disabled = MENU_PAGES[i] == ""
 		if mb.disabled:
 			mb.tooltip_text = tr("ui.later")
@@ -392,10 +403,18 @@ func close_page() -> void:
 
 # ---------------------------------------------------------------- ship view
 
+# Ship zoom: small early frames are shown larger (up to ZOOM_MAX), the 12x5 flagship frame fits at 1.0.
+func grid_zoom() -> float:
+	var fit := minf((SHIP_VIEW.size.x - SHIP_MARGIN.x) / (state.layout.cols * CELL),
+		(SHIP_VIEW.size.y - SHIP_MARGIN.y) / (state.layout.rows * CELL))
+	return clampf(fit, 1.0, ZOOM_MAX)
+
+
 # Top-left of the ship grid, centered in SHIP_VIEW (whole pixels).
 func grid_origin() -> Vector2:
-	var w := state.layout.cols * CELL
-	var h := state.layout.rows * CELL
+	var z := grid_zoom()
+	var w := state.layout.cols * CELL * z
+	var h := state.layout.rows * CELL * z
 	return SHIP_VIEW.position + Vector2(int(SHIP_VIEW.size.x - w) / 2, int(SHIP_VIEW.size.y - h) / 2)
 
 
@@ -407,10 +426,10 @@ func _rebuild_grid() -> void:
 	_room_buttons.clear()
 	var origin := grid_origin()
 	_grid.position = origin
+	_grid.scale = Vector2.ONE * grid_zoom()
 	var w := state.layout.cols * CELL
 	var h := state.layout.rows * CELL
-	_hull.position = origin - Vector2(28, 16)
-	_hull.size = Vector2(w + 56, h + 32)
+	_ship_view.bind(state, origin - SHIP_VIEW.position, selected_cell, grid_zoom())
 	for row in state.layout.rows:
 		for col in state.layout.cols:
 			if MainScreenModel.cell_owner(state, col, row) != 0:
@@ -419,11 +438,11 @@ func _rebuild_grid() -> void:
 			b.focus_mode = Control.FOCUS_NONE
 			b.position = Vector2(col * CELL, row * CELL)
 			b.size = Vector2(CELL, CELL)
-			var border := Palette.SELECT if selected_cell == Vector2i(col, row) else Palette.BG_MID
-			for s in ["normal", "focus", "pressed"]:
-				b.add_theme_stylebox_override(s, UiKit.box(Palette.BG_DEEP, border))
-			b.add_theme_stylebox_override("hover", UiKit.box(Palette.BG_MID, Palette.HULL_LIGHT))
-			b.tooltip_text = tr("ui.empty_cell")
+			var hull := state.layout.is_hull(col, row)
+			var border := Palette.SELECT if selected_cell == Vector2i(col, row) and hull else -1
+			_flat_styles(b, border)
+			b.tooltip_text = tr("ui.empty_cell") if hull else tr("ui.hull_frame")
+			b.set_meta("hull", hull)
 			b.pressed.connect(select_cell.bind(col, row))
 			_grid.add_child(b)
 			_cell_buttons.append(b)
@@ -439,21 +458,18 @@ func _room_tile(r: Dictionary) -> Button:
 	b.position = Vector2(r["col"] * CELL, r["row"] * CELL)
 	b.size = Vector2(r["w"] * CELL, r["h"] * CELL)
 	b.tooltip_text = "%s Lv%d" % [tr(r["name_key"]), r["level"]]
-	var border := Palette.SELECT if selected_instance == r["instance_id"] else Palette.OUTLINE
-	for s in ["normal", "focus", "pressed"]:
-		b.add_theme_stylebox_override(s, UiKit.box(Palette.HULL_DARK, border))
-	b.add_theme_stylebox_override("hover", UiKit.box(Palette.HULL_DARK, Palette.HULL_LIGHT))
+	_flat_styles(b, Palette.SELECT if selected_instance == r["instance_id"] else -1)
 	var category: String = str(state.module_defs.get(r["module_id"], {}).get("category", ""))
-	_tile_rect(b, Vector2(2, 2), Vector2(b.size.x - 4, 6), UiKit.c(UiKit.CATEGORY_INDEX.get(category, Palette.ACC_CMD)))
-	_tile_rect(b, Vector2(2, b.size.y - 10), Vector2(b.size.x - 4, 8), UiKit.c(Palette.HULL_MID))
+	var decos: Array = []
 	var spots := state.room_spots(r["instance_id"])
 	for i in spots.size():
-		var x := int((i + 1) * b.size.x / (spots.size() + 1)) - 4
-		if str(spots[i]).is_empty():
-			_tile_rect(b, Vector2(x + 2, b.size.y - 14), Vector2(4, 4), UiKit.c(Palette.HULL_LIGHT))
-		else:
-			var style := str(state.deco_defs.get(spots[i], {}).get("style", ""))
-			_tile_rect(b, Vector2(x, b.size.y - 18), Vector2(8, 8), UiKit.style_color(style))
+		var d: Dictionary = state.deco_defs.get(spots[i], {})
+		decos.append({"x": float((i + 1) * b.size.x / (spots.size() + 1)), "empty": str(spots[i]).is_empty(),
+			"category": str(d.get("category", "")), "tint": UiKit.style_color(str(d.get("style", "")))})
+	var view := RoomView.new()
+	view.size = b.size
+	view.setup(str(r["module_id"]), category, int(r["level"]), decos)
+	b.add_child(view)
 	var crew: Array = state.layout.room_crew(r["instance_id"])
 	for i in crew.size():
 		var spr := CrewSprite.figure(state.crew_defs.get(crew[i], {}), b.size.x - 4, b.size.y - 10, hash(crew[i]),
@@ -466,13 +482,22 @@ func _room_tile(r: Dictionary) -> Button:
 	return b
 
 
-func _tile_rect(parent: Control, pos: Vector2, size_px: Vector2, color: Color) -> void:
-	var cr := ColorRect.new()
-	cr.position = pos
-	cr.size = size_px
-	cr.color = color
-	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(cr)
+# Transparent button over drawn art: border only when selected (border_index >= 0) or hovered.
+func _flat_styles(b: Button, border_index: int) -> void:
+	for s in ["normal", "focus", "pressed"]:
+		if border_index >= 0:
+			var box := StyleBoxFlat.new()
+			box.draw_center = false
+			box.set_border_width_all(2)
+			box.border_color = UiKit.c(border_index)
+			b.add_theme_stylebox_override(s, box)
+		else:
+			b.add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	var hover := StyleBoxFlat.new()
+	hover.bg_color = Color(UiKit.c(Palette.SELECT), 0.12)
+	hover.set_border_width_all(2)
+	hover.border_color = UiKit.c(Palette.HULL_LIGHT)
+	b.add_theme_stylebox_override("hover", hover)
 
 
 func select_cell(col: int, row: int) -> void:
@@ -523,6 +548,17 @@ func build(module_id: String) -> int:
 	selected_cell = Vector2i(-1, -1)
 	deco_spot = 0
 	_structure_changed("msg.built")
+	return GameState.OK
+
+
+func build_hull_selected() -> int:
+	if selected_cell.x < 0:
+		return say_code(ShipLayout.ERR_OUT_OF_GRID)
+	var err := state.build_hull(selected_cell.x, selected_cell.y)
+	if err != GameState.OK:
+		_rebuild_panel()
+		return say_code(err)
+	_structure_changed("msg.hull_built")
 	return GameState.OK
 
 
@@ -603,6 +639,7 @@ func _rebuild_panel() -> void:
 	UiKit.clear(_panel_list)
 	_build_buttons.clear()
 	_level_up_button = null
+	_hull_button = null
 	for i in _tab_buttons.size():
 		_tab_buttons[i].add_theme_stylebox_override("normal",
 			_button_box(Palette.HULL_MID, Palette.SELECT if TABS[i] == panel_tab else Palette.OUTLINE))
@@ -615,6 +652,8 @@ func _rebuild_panel() -> void:
 		_:
 			if selected_instance != 0 and not state.layout.get_module(selected_instance).is_empty():
 				_panel_room()
+			elif selected_cell.x >= 0 and not state.layout.is_hull(selected_cell.x, selected_cell.y):
+				_panel_hull()
 			elif selected_cell.x >= 0:
 				_panel_build()
 			else:
@@ -631,6 +670,7 @@ func _panel_ship() -> void:
 	var cls := state.current_ship_class()
 	_panel_title.text = "%s (%s)" % [tr(str(cls.get("name_key", ""))), tr("ui.chapter") % state.layout.chapter]
 	_panel_info.text = tr("ui.select_hint")
+	_add(UiKit.label(tr("ui.hull_count") % [state.layout.hull_count(), state.layout.cols * state.layout.rows], Palette.TEXT_DIM))
 	var info := state.ship_upgrade_info()
 	_add(UiKit.label(tr("ui.ship_upgrade"), Palette.SELECT))
 	if info["error"] == GameState.ERR_MAX_CHAPTER or info["next"].is_empty():
@@ -644,6 +684,15 @@ func _panel_ship() -> void:
 		Palette.OK if flag_ok else Palette.WARN))
 	_add(UiKit.wrap_label("%s %s" % [tr("ui.cost"), UiKit.cost_text(self, info["cost"])]))
 	_add(UiKit.button(tr("ui.upgrade"), upgrade_ship, info["error"] != GameState.OK))
+
+
+func _panel_hull() -> void:
+	_panel_title.text = tr("ui.hull_frame")
+	_panel_info.text = tr("ui.hull_help")
+	_hull_button = UiKit.wide(UiKit.button(tr("ui.build_hull"), build_hull_selected))
+	_hull_button.set_meta("hull_build", true)
+	_add(_hull_button)
+	_add(UiKit.label(tr("ui.hull_count") % [state.layout.hull_count(), state.layout.cols * state.layout.rows], Palette.TEXT_DIM))
 
 
 func _panel_build() -> void:
@@ -791,6 +840,12 @@ func _crew_icon(crew_id: String) -> CrewSprite:
 # Text and enabled flags only (no node changes), safe every REFRESH_SEC.
 func _refresh_panel() -> void:
 	if panel_tab != "room":
+		return
+	if _hull_button != null and selected_cell.x >= 0:
+		var h := MainScreenModel.hull_info(state, selected_cell.x, selected_cell.y)
+		_hull_button.text = "%s (%s)" % [tr("ui.build_hull"), UiKit.cost_text(self, h["cost"])]
+		_hull_button.disabled = h["error"] != GameState.OK
+		_hull_button.tooltip_text = tr(MainScreenModel.error_key(h["error"]))
 		return
 	if selected_instance != 0 and _level_up_button != null:
 		var p := MainScreenModel.room_panel(state, selected_instance)
