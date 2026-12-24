@@ -23,6 +23,7 @@
 | MissionRules | `scripts/core/mission_rules.gd` | 구현됨 (§12, 베타 기본값) |
 | BattleView | `scripts/ui/battle_view.gd` | 구현됨 (판정 결과를 보여 주는 연출만, 건너뛰기·배속) |
 | HintModel | `scripts/core/hint_model.gd` | 구현됨 (모치 안내 문구 키 선택) |
+| CrewArt / CrewSprite | `scripts/ui/crew_art.gd`, `scripts/ui/crew_sprite.gd` | 구현됨 (**아트 방향 v2.0 시안**: 6종족 캐릭터 그리기·초상화·방 안 걷기, art_design.md §5. 그리기는 시안 이미지로 눈 확인, 데이터·걷기는 테스트) |
 
 1차 베타 범위·기본값·실행 방법은 [BETA.md](BETA.md).
 
@@ -210,18 +211,18 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | 항목 | 규칙 |
 |---|---|
 | 구성 | `scenes/main.tscn` (`run/main_scene`) + `scripts/ui/main_screen.gd`. 화면 계산은 `scripts/core/main_screen_model.gd`(`MainScreenModel`, static, 테스트 대상)에 두고 UI는 표시·입력만 |
-| 배치 (480×270) | [art_design.md](art_design.md) §2-2 구역: 자원 바 `(0,0,480,16)` / 함선 뷰 `(0,16,304,222)` / 선택 패널 `(304,16,176,222)` + 탭 3개(방·장식·승무원, 베타에서 모두 동작) / 대사 줄 `(0,238,304,16)` = 상태 메시지 / 코인 줄 `(304,238,176,16)` / 하단 메뉴 `(0,254,480,16)` 버튼 5개: 원정 지도·소환은 페이지 `(0,16,480,222)`를 열고 외관·스토리·워프는 틀만. 장식 상점 페이지는 장식 탭에서 연다 |
+| 배치 (960×540, art_design.md §5-2) | [art_design.md](art_design.md) §2-2 구역의 2배: 자원 바 `(0,0,960,32)` / 함선 뷰 `(0,32,608,444)` / 선택 패널 `(608,32,352,444)` + 탭 3개(방·장식·승무원, 베타에서 모두 동작) / 대사 줄 `(0,476,608,32)` = 상태 메시지 / 코인 줄 `(608,476,352,32)` / 하단 메뉴 `(0,508,960,32)` 버튼 5개: 원정 지도·소환은 페이지 `(0,32,960,444)`를 열고 외관·스토리·워프는 틀만. 장식 상점 페이지는 장식 탭에서 연다 |
 | 방 타일 표시 (베타) | 바닥 위에 근무 승무원 3×6(종족 색), 장식 지점 x = `(i+1) × 방 너비 / (지점 수+1)`에 장식 4×4(스타일 색), 빈 지점은 2×2 점 (art_design.md §2-4 임시 표현) |
-| 격자 | 셀 **32×32 고정**, 함선 뷰 가운데 정렬. 방 타일 = 바탕(인덱스 3) + 외곽선 1px(6, 선택 시 15) + 천장 띠 3px(카테고리 색 9/10/11) + 바닥 4px(4). 방 이름·레벨은 타일에 쓰지 않고 툴팁·선택 패널에 표시 |
+| 격자 | 셀 **64×64 고정**, 함선 뷰 가운데 정렬. 방 타일 = 바탕(인덱스 3) + 외곽선 2px(6, 선택 시 15) + 천장 띠 6px(카테고리 색 9/10/11) + 바닥 8px(4). 방 이름·레벨은 타일에 쓰지 않고 툴팁·선택 패널에 표시. 근무 승무원은 바닥 위에 `CrewSprite` 캐릭터로 서서 좌우로 걷는다(보이기만, art_design.md §5-3) |
 | 색 | `scripts/ui/palette.gd`(`Palette`)의 16색 세트 (art_design.md §2-5). 지금은 `warm_ruin` 고정, 챕터별 스왑은 셰이더 카드에서 |
-| 화면 기준 | `stretch/scale_mode = integer`, 최소 창 크기 480×270 (`_ready`에서 설정) |
+| 화면 기준 | `stretch/mode = canvas_items`, `aspect = keep`, 최소 창 크기 480×270 (`_ready`에서 설정) |
 | 자원 바 | `MainScreenModel.resource_rows(state)`: 보유량 > 0 이거나 초당 생산 > 0 인 자원 + 고철은 항상. 순서는 `RESOURCE_ORDER`(scrap, ore, fuel) 후 나머지 id 사전순. 표시 `보유량 (+초당/s)`, 수치는 `BigNum.format()` |
 | 분위기 | `GameState.ambience_bonus()` (§4-1, per_sec과 같은 값)를 정수 %로 표시 |
 | 격자 | `rooms(state)`: 방마다 `{instance_id, module_id, name_key, col, row, w, h, level}` (instance_id 순). 빈 셀은 버튼, `cell_owner(state, col, row)`로 클릭한 셀의 방을 찾음 (없으면 0) |
 | 빈 셀 선택 | `build_options(state, col, row)`: 모든 방 정의를 `(unlock_chapter, id)` 순으로, 오류 코드는 배치 오류(ShipLayout) → 비용 부족(`GameState.ERR_COST`) → `OK` 순. 오류가 있으면 버튼 비활성 |
 | 방 선택 | `room_panel(state, instance_id)`: `{module_id, name_key, level, slots, level_up_cost, error}`. `slots`는 현재 레벨의 근무 슬롯 수(표의 마지막 값 유지), `error`는 `OK` 또는 `ERR_COST` |
 | 상태 메시지 | 건설·레벨업 결과 코드를 `error_key(code)`로 텍스트 키(`ui.err.*`)로 바꿔 표시 |
-| 텍스트 | 화면 문구는 모두 키(`ui.*`, `res.*`, `module.*`)를 `tr()`로 표시. 번역은 `locale/strings.csv`(`keys,ko,en`), 기본 로캘 `ko`(`Game._ready`). 폰트는 갈무리(Galmuri9 본문 10px, Galmuri11 제목 12px, 안티앨리어싱 끔), `assets/fonts/`에 OFL.txt 동봉 |
+| 텍스트 | 화면 문구는 모두 키(`ui.*`, `res.*`, `module.*`)를 `tr()`로 표시. 번역은 `locale/strings.csv`(`keys,ko,en`), 기본 로캘 `ko`(`Game._ready`). 폰트는 갈무리(Galmuri9 본문 20px, Galmuri11 제목 24px, 안티앨리어싱 끔), `assets/fonts/`에 OFL.txt 동봉 |
 | 번역 검사 | `tools/validate_data.py`: CSV 머리줄·키 중복·빈 `ko` 검사. 필수 키 = `module.json`의 `name_key` + 방 자원 `res.<id>` + `scripts/`의 `"ui.*"` 문자열. 베타부터 모든 데이터(승무원·장식·함급·원정 포함)의 `name_key`가 필수. `en` 열은 베타 문구가 비어 있음(이후 번역 카드) |
 | 그림 | 에셋 전 단계라 방 타일은 위 규격의 색 블록 (**임시**, 스프라이트로 교체 예정) |
 | 갱신 | 0.25초마다 자원 바·패널 갱신. 게임 진행(틱·저장)은 `Game` autoload 담당 그대로 |

@@ -5,16 +5,12 @@ class_name UiKit
 extends RefCounted
 
 # Colors come from the current Palette set (docs/art_design.md 2-5, 2-6).
-# Placeholder shapes only until pixel assets exist.
+# Placeholder shapes for rooms and decorations; crew use CrewArt (art_design.md section 5).
+# Sizes are at the v2.0 base 960x540 (v1.0 sizes x2).
 
 const GRADE_INDEX := [Palette.TEXT_DIM, Palette.OK, Palette.ACC_CMD, Palette.ACC_PROD, Palette.GLOW]  # art_design 2-6
 const STYLE_INDEX := {"ruin": 9, "cozy": 12, "tech": 11, "neon": 9, "organic": 10, "void": 5}  # art_design 2-4
 const CATEGORY_INDEX := {"production": Palette.ACC_PROD, "living": Palette.ACC_LIVE}
-# Race marker colors (fixed until crew sprites exist).
-const RACE_COLORS := {
-	"human": Color("#e0b48a"), "android": Color("#9cc3d8"), "demon": Color("#d9534f"),
-	"xeno": Color("#7fcf7a"), "cyborg": Color("#b8b49a"), "ether": Color("#b9a4f2"),
-}
 
 static var pal: Array = Palette.colors(Palette.DEFAULT_SET)
 
@@ -47,7 +43,7 @@ static func wrap_label(text: String, color_index: int = Palette.TEXT) -> Label:
 	var l := label(text, color_index)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	l.custom_minimum_size = Vector2(40, 0)
+	l.custom_minimum_size = Vector2(80, 0)
 	return l
 
 
@@ -65,14 +61,14 @@ static func wide(b: Button) -> Button:
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	b.custom_minimum_size = Vector2(20, 0)
+	b.custom_minimum_size = Vector2(40, 0)
 	return b
 
 
 static func box(bg_index: int, border_index: int, margin: int = 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = pal[bg_index]
-	s.set_border_width_all(1)
+	s.set_border_width_all(2)
 	s.border_color = pal[border_index]
 	s.set_content_margin_all(margin)
 	return s
@@ -80,20 +76,20 @@ static func box(bg_index: int, border_index: int, margin: int = 0) -> StyleBoxFl
 
 static func panel(bg_index: int = Palette.BG_MID) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(bg_index, Palette.OUTLINE, 3))
+	p.add_theme_stylebox_override("panel", box(bg_index, Palette.OUTLINE, 6))
 	return p
 
 
 static func hrow() -> HBoxContainer:
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 3)
+	h.add_theme_constant_override("separation", 6)
 	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return h
 
 
 static func vlist() -> VBoxContainer:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 1)
+	v.add_theme_constant_override("separation", 2)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return v
 

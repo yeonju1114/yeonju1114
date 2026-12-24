@@ -104,14 +104,14 @@ func test_refresh_after_tick_updates_resources() -> void:
 
 func test_layout_regions_and_fixed_cell() -> void:
 	var s := _screen()
-	assert_eq(s.CELL, 32, "cell 32")
-	assert_eq(s.grid_origin(), Vector2(88, 95), "4x2 grid centered in ship view (0,16,304,222)")
+	assert_eq(s.CELL, 64, "cell 64 (v1.0 32 x2)")
+	assert_eq(s.grid_origin(), Vector2(176, 190), "4x2 grid centered in ship view (0,32,608,444)")
 	var b: Button = s.get_cell_buttons()[0]
-	assert_eq(b.size, Vector2(32, 32), "empty cell size")
+	assert_eq(b.size, Vector2(64, 64), "empty cell size")
 	s.select_cell(0, 0)
 	s.build("prod")
 	var room: Button = s.get_room_buttons()[0]
-	assert_eq(room.size, Vector2(64, 32), "2x1 room tile")
+	assert_eq(room.size, Vector2(128, 64), "2x1 room tile")
 	assert_eq(room.text, "", "no text on tile")
 	assert_true(room.tooltip_text.contains("Lv1"), "name and level in tooltip: " + room.tooltip_text)
 	s.free()
@@ -128,10 +128,10 @@ func test_tabs_and_bottom_menu() -> void:
 	assert_true(not menu[0].disabled and not menu[1].disabled, "expedition and summon open pages")
 	assert_true(menu[2].disabled and menu[3].disabled and menu[4].disabled, "exterior, story, warp are frames")
 	for m in menu:
-		assert_true(m.position.y + m.size.y <= 270, "menu button inside the screen: " + str(m.size))
+		assert_true(m.position.y + m.size.y <= 540, "menu button inside the screen: " + str(m.size))
 	s.select_cell(0, 0)
 	s.build("prod")
-	assert_eq(s.get_status_rect(), Rect2(0, 238, 304, 16), "status in dialogue strip")
+	assert_eq(s.get_status_rect(), Rect2(0, 476, 608, 32), "status in dialogue strip")
 	s.free()
 
 
@@ -139,7 +139,7 @@ func test_galmuri_theme_font() -> void:
 	var s := _screen()
 	assert_true(s.theme.default_font != null and s.theme.default_font.resource_path.ends_with("Galmuri9.ttf"),
 		"Galmuri9 default font")
-	assert_eq(s.theme.default_font_size, 10, "10px body")
+	assert_eq(s.theme.default_font_size, 20, "20px body (Galmuri9 x2)")
 	s.free()
 
 
@@ -185,6 +185,8 @@ func test_room_crew_and_decoration_through_panel() -> void:
 	crew_b.pressed.emit()
 	assert_eq(s.state.crew_status("crew_human_001"), "room", "assigned by button")
 	assert_true(_find(s.buttons_in("panel"), "unassign", "crew_human_001") != null, "working crew listed")
+	assert_true(_has_crew_sprite(s.get_room_buttons()[0], "crew_human_001"), "assigned crew stands in the room tile")
+	assert_true(_count_portraits(s) > 0, "crew rows show portraits")
 	s.set_panel_tab("deco")
 	s.select_spot(0)
 	var deco_b := _find(s.buttons_in("panel"), "deco_id", "deco_plant_01")
@@ -245,7 +247,7 @@ func test_ship_upgrade_from_panel() -> void:
 	assert_eq(s.state.layout.cols, 5, "hauler grid")
 	assert_true(s.has_popup(), "chapter popup")
 	assert_eq(s.get_cell_buttons().size(), 15, "5x3 cells")
-	assert_eq(s.grid_origin(), Vector2(72, 79), "5x3 grid centered")
+	assert_eq(s.grid_origin(), Vector2(144, 158), "5x3 grid centered")
 	s.free()
 
 
@@ -258,3 +260,21 @@ func test_menu_toggles_pages() -> void:
 	s.get_menu_buttons()[1].pressed.emit()
 	assert_eq(s.page, "", "same button closes")
 	s.free()
+
+
+func _has_crew_sprite(room: Node, crew_id: String) -> bool:
+	for ch in room.get_children():
+		if ch is CrewSprite and ch.has_meta("crew_id") and ch.get_meta("crew_id") == crew_id:
+			return ch.mode == "figure" and ch.look["race"] == "human"
+	return false
+
+
+func _count_portraits(s: Control) -> int:
+	var n := 0
+	var stack: Array = [s]
+	while not stack.is_empty():
+		var node: Node = stack.pop_back()
+		if node is CrewSprite and node.mode == "portrait" and not node.is_queued_for_deletion():
+			n += 1
+		stack.append_array(node.get_children())
+	return n

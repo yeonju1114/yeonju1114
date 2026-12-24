@@ -4,27 +4,29 @@
 extends Control
 
 # Display and input only. Numbers and rules come from MainScreenModel / GameState.
-# Layout follows docs/art_design.md section 2-2 (480x270); rooms are placeholder tiles until sprites exist.
+# Layout follows docs/art_design.md section 2-2 at the v2.0 base 960x540 (every v1.0 size x2, section 5-2).
+# Rooms are placeholder tiles; crew are drawn by CrewArt (section 5-3).
 
 const BattleViewScript := preload("res://scripts/ui/battle_view.gd")
 
 const REFRESH_SEC := 0.25
 const SLOW_REFRESH_SEC := 1.0
 const HINT_AFTER_SEC := 8.0
-const VIEW_W := 480
-const VIEW_H := 270
-const CELL := 32
-const TOP_BAR := Rect2(0, 0, 480, 16)
-const SHIP_VIEW := Rect2(0, 16, 304, 222)
-const SIDE_PANEL := Rect2(304, 16, 176, 222)
-const DIALOGUE := Rect2(0, 238, 304, 16)
-const COIN_STRIP := Rect2(304, 238, 176, 16)
-const BOTTOM_MENU := Rect2(0, 254, 480, 16)
-const PAGE_RECT := Rect2(0, 16, 480, 222)
+const VIEW_W := 960
+const VIEW_H := 540
+const CELL := 64
+const TOP_BAR := Rect2(0, 0, 960, 32)
+const SHIP_VIEW := Rect2(0, 32, 608, 444)
+const SIDE_PANEL := Rect2(608, 32, 352, 444)
+const DIALOGUE := Rect2(0, 476, 608, 32)
+const COIN_STRIP := Rect2(608, 476, 352, 32)
+const BOTTOM_MENU := Rect2(0, 508, 960, 32)
+const PAGE_RECT := Rect2(0, 32, 960, 444)
 const FONT_BODY := "res://assets/fonts/Galmuri9.ttf"
 const FONT_TITLE := "res://assets/fonts/Galmuri11.ttf"
-const FONT_BODY_SIZE := 10
-const FONT_TITLE_SIZE := 12
+const FONT_BODY_SIZE := 20  # Galmuri9 at 2x
+const FONT_TITLE_SIZE := 24  # Galmuri11 at 2x
+const PORTRAIT := 32
 const TABS := ["room", "deco", "crew"]
 const TAB_KEYS := ["ui.tab.room", "ui.tab.deco", "ui.tab.crew"]
 const MENU_KEYS := ["ui.menu.expedition", "ui.menu.summon", "ui.menu.exterior", "ui.menu.story", "ui.menu.warp"]
@@ -75,7 +77,7 @@ var _battle: Control
 
 
 func _ready() -> void:
-	get_window().min_size = Vector2i(VIEW_W, VIEW_H)  # integer scaling clips windows smaller than the base size
+	get_window().min_size = Vector2i(VIEW_W / 2, VIEW_H / 2)  # canvas_items stretch: smaller windows shrink, keep text readable
 	rng.randomize()
 	if state != null:
 		return
@@ -172,8 +174,8 @@ func _build_ui() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	_rect(Rect2(0, 0, VIEW_W, VIEW_H), UiKit.c(Palette.VOID))
 	_rect(TOP_BAR, UiKit.c(Palette.BG_DEEP))
-	_resource_label = _label(Rect2(4, 0, 380, 16))
-	_ambience_label = _label(Rect2(384, 0, 92, 16))
+	_resource_label = _label(Rect2(8, 0, 760, 32))
+	_ambience_label = _label(Rect2(768, 0, 184, 32))
 	_ambience_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_ambience_label.add_theme_color_override("font_color", UiKit.c(Palette.GLOW))
 	_hull = Panel.new()
@@ -185,24 +187,24 @@ func _build_ui() -> void:
 	_build_side_panel()
 	_rect(DIALOGUE, UiKit.c(Palette.BG_DEEP))
 	_status_label = _label(DIALOGUE)
-	_status_label.position.x += 3
-	_status_label.size.x -= 3
+	_status_label.position.x += 6
+	_status_label.size.x -= 6
 	_status_label.add_theme_color_override("font_color", UiKit.c(Palette.GLOW))
 	_rect(COIN_STRIP, UiKit.c(Palette.BG_DEEP))
 	_coin_label = _label(COIN_STRIP)
 	_coin_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	_coin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_coin_label.size.x -= 3
+	_coin_label.size.x -= 6
 	_rect(BOTTOM_MENU, UiKit.c(Palette.BG_MID))
 	for i in MENU_KEYS.size():
 		var mb := Button.new()
 		mb.focus_mode = Control.FOCUS_NONE
 		mb.toggle_mode = true
 		add_child(mb)
-		mb.notification(NOTIFICATION_THEME_CHANGED)  # use the 10px theme font before text and size
+		mb.notification(NOTIFICATION_THEME_CHANGED)  # use the theme font before text and size
 		mb.text = tr(MENU_KEYS[i])
-		mb.position = Vector2(4 + i * 95, BOTTOM_MENU.position.y + 1)
-		mb.size = Vector2(92, 14)
+		mb.position = Vector2(8 + i * 190, BOTTOM_MENU.position.y + 2)
+		mb.size = Vector2(184, 28)
 		mb.disabled = MENU_PAGES[i] == ""
 		if mb.disabled:
 			mb.tooltip_text = tr("ui.later")
@@ -222,13 +224,13 @@ func _build_side_panel() -> void:
 	var panel := PanelContainer.new()
 	panel.position = SIDE_PANEL.position
 	panel.size = SIDE_PANEL.size
-	panel.add_theme_stylebox_override("panel", UiKit.box(Palette.BG_MID, Palette.OUTLINE, 4))
+	panel.add_theme_stylebox_override("panel", UiKit.box(Palette.BG_MID, Palette.OUTLINE, 8))
 	add_child(panel)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 2)
+	box.add_theme_constant_override("separation", 4)
 	panel.add_child(box)
 	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 2)
+	tabs.add_theme_constant_override("separation", 4)
 	box.add_child(tabs)
 	for i in TAB_KEYS.size():
 		var tb := UiKit.button(tr(TAB_KEYS[i]), set_panel_tab.bind(TABS[i]))
@@ -243,7 +245,7 @@ func _build_side_panel() -> void:
 	box.add_child(_panel_title)
 	_panel_info = Label.new()
 	_panel_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_panel_info.custom_minimum_size = Vector2(40, 0)
+	_panel_info.custom_minimum_size = Vector2(80, 0)
 	_panel_info.add_theme_color_override("font_color", UiKit.c(Palette.TEXT_DIM))
 	box.add_child(_panel_info)
 	var sl := UiKit.scroll_list()
@@ -255,12 +257,12 @@ func _build_page(name: String) -> void:
 	var root := PanelContainer.new()
 	root.position = PAGE_RECT.position
 	root.size = PAGE_RECT.size
-	root.add_theme_stylebox_override("panel", UiKit.box(Palette.BG_MID, Palette.OUTLINE, 4))
+	root.add_theme_stylebox_override("panel", UiKit.box(Palette.BG_MID, Palette.OUTLINE, 8))
 	root.visible = false
 	add_child(root)
 	_pages[name] = root
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 2)
+	box.add_theme_constant_override("separation", 4)
 	root.add_child(box)
 	var head := UiKit.hrow()
 	box.add_child(head)
@@ -272,14 +274,14 @@ func _build_page(name: String) -> void:
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(title)
 	var close := UiKit.button(tr("ui.close"), close_page)
-	close.custom_minimum_size = Vector2(60, 0)
+	close.custom_minimum_size = Vector2(120, 0)
 	head.add_child(close)
 	if name == "mission":
 		var cols := UiKit.hrow()
 		cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		box.add_child(cols)
 		var left := UiKit.scroll_list()
-		left[0].custom_minimum_size = Vector2(276, 0)
+		left[0].custom_minimum_size = Vector2(552, 0)
 		left[0].size_flags_horizontal = Control.SIZE_FILL
 		cols.add_child(left[0])
 		_page_lists[name] = left[1]
@@ -298,7 +300,7 @@ func _make_theme() -> Theme:
 	t.default_font = _font(FONT_BODY)
 	t.default_font_size = FONT_BODY_SIZE
 	t.set_color("font_color", "Label", UiKit.c(Palette.TEXT))
-	t.set_constant("line_spacing", "Label", 0)  # keep one line within a 16px strip
+	t.set_constant("line_spacing", "Label", 0)  # keep one line within a 32px strip
 	t.set_stylebox("normal", "Label", StyleBoxEmpty.new())
 	for state_name in ["normal", "hover", "focus"]:
 		t.set_stylebox(state_name, "Button", _button_box(Palette.HULL_MID, Palette.OUTLINE))
@@ -311,7 +313,7 @@ func _make_theme() -> Theme:
 	t.set_color("font_hover_pressed_color", "Button", UiKit.c(Palette.SELECT))
 	t.set_color("font_disabled_color", "Button", UiKit.c(Palette.TEXT_DIM))
 	t.set_color("font_color", "TooltipLabel", UiKit.c(Palette.TEXT))
-	t.set_stylebox("panel", "TooltipPanel", UiKit.box(Palette.BG_DEEP, Palette.HULL_LIGHT, 2))
+	t.set_stylebox("panel", "TooltipPanel", UiKit.box(Palette.BG_DEEP, Palette.HULL_LIGHT, 4))
 	t.set_stylebox("separator", "HSeparator", UiKit.box(Palette.HULL_DARK, Palette.HULL_DARK))
 	return t
 
@@ -325,11 +327,11 @@ func _font(path: String) -> FontFile:
 	return f
 
 
-# 1px vertical padding keeps a 10px-font button within 14px.
+# 2px vertical padding keeps a 20px-font button within 28px.
 func _button_box(bg_index: int, border_index: int) -> StyleBoxFlat:
-	var s := UiKit.box(bg_index, border_index, 3)
-	s.content_margin_top = 1
-	s.content_margin_bottom = 1
+	var s := UiKit.box(bg_index, border_index, 6)
+	s.content_margin_top = 2
+	s.content_margin_bottom = 2
 	return s
 
 
@@ -407,8 +409,8 @@ func _rebuild_grid() -> void:
 	_grid.position = origin
 	var w := state.layout.cols * CELL
 	var h := state.layout.rows * CELL
-	_hull.position = origin - Vector2(14, 8)
-	_hull.size = Vector2(w + 28, h + 16)
+	_hull.position = origin - Vector2(28, 16)
+	_hull.size = Vector2(w + 56, h + 32)
 	for row in state.layout.rows:
 		for col in state.layout.cols:
 			if MainScreenModel.cell_owner(state, col, row) != 0:
@@ -429,8 +431,8 @@ func _rebuild_grid() -> void:
 		_grid.add_child(_room_tile(r))
 
 
-# Room tile per art_design.md 2-3: body, 1px outline, 3px ceiling band in category color, 4px floor.
-# Crew stand on the floor (race color, 3x6) and decorations sit at their spot x (style color, 4x4).
+# Room tile per art_design.md 2-3 at 2x: body, outline, 6px ceiling band in category color, 8px floor.
+# Decorations sit at their spot x (style color, 8x8 until sprites); crew stand on the floor as CrewSprite figures.
 func _room_tile(r: Dictionary) -> Button:
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
@@ -442,20 +444,23 @@ func _room_tile(r: Dictionary) -> Button:
 		b.add_theme_stylebox_override(s, UiKit.box(Palette.HULL_DARK, border))
 	b.add_theme_stylebox_override("hover", UiKit.box(Palette.HULL_DARK, Palette.HULL_LIGHT))
 	var category: String = str(state.module_defs.get(r["module_id"], {}).get("category", ""))
-	_tile_rect(b, Vector2(1, 1), Vector2(b.size.x - 2, 3), UiKit.c(UiKit.CATEGORY_INDEX.get(category, Palette.ACC_CMD)))
-	_tile_rect(b, Vector2(1, b.size.y - 5), Vector2(b.size.x - 2, 4), UiKit.c(Palette.HULL_MID))
+	_tile_rect(b, Vector2(2, 2), Vector2(b.size.x - 4, 6), UiKit.c(UiKit.CATEGORY_INDEX.get(category, Palette.ACC_CMD)))
+	_tile_rect(b, Vector2(2, b.size.y - 10), Vector2(b.size.x - 4, 8), UiKit.c(Palette.HULL_MID))
 	var spots := state.room_spots(r["instance_id"])
 	for i in spots.size():
-		var x := int((i + 1) * b.size.x / (spots.size() + 1)) - 2
+		var x := int((i + 1) * b.size.x / (spots.size() + 1)) - 4
 		if str(spots[i]).is_empty():
-			_tile_rect(b, Vector2(x + 1, b.size.y - 7), Vector2(2, 2), UiKit.c(Palette.HULL_LIGHT))
+			_tile_rect(b, Vector2(x + 2, b.size.y - 14), Vector2(4, 4), UiKit.c(Palette.HULL_LIGHT))
 		else:
 			var style := str(state.deco_defs.get(spots[i], {}).get("style", ""))
-			_tile_rect(b, Vector2(x, b.size.y - 9), Vector2(4, 4), UiKit.style_color(style))
+			_tile_rect(b, Vector2(x, b.size.y - 18), Vector2(8, 8), UiKit.style_color(style))
 	var crew: Array = state.layout.room_crew(r["instance_id"])
 	for i in crew.size():
-		var race := str(state.crew_defs.get(crew[i], {}).get("race", ""))
-		_tile_rect(b, Vector2(4 + i * 6, b.size.y - 11), Vector2(3, 6), UiKit.RACE_COLORS.get(race, UiKit.c(Palette.TEXT)))
+		var spr := CrewSprite.figure(state.crew_defs.get(crew[i], {}), b.size.x - 4, b.size.y - 10, hash(crew[i]),
+			(i + 1) * (b.size.x - 4) / (crew.size() + 1))
+		spr.position = Vector2(2, 0)
+		spr.set_meta("crew_id", crew[i])
+		b.add_child(spr)
 	b.pressed.connect(select_cell.bind(r["col"], r["row"]))
 	_room_buttons.append(b)
 	return b
@@ -731,6 +736,7 @@ func _panel_crew() -> void:
 			_add(UiKit.label("%s %d/%d" % [tr("ui.slots"), working.size(), slots], Palette.SELECT))
 			for c in working:
 				var h := UiKit.hrow()
+				h.add_child(_crew_icon(c["crew_id"]))
 				var l := UiKit.label("%s Lv%d" % [tr(c["name_key"]), c["level"]])
 				l.add_theme_color_override("font_color", UiKit.grade_color(c["grade"]))
 				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -755,7 +761,10 @@ func _panel_crew() -> void:
 				b.tooltip_text = "%s / %s%s" % [tr("race." + str(c["race"])), tr("status." + str(c["status"])),
 					"\n" + tr("ui.role_match") if c["match"] else ""]
 				b.set_meta("crew_id", c["crew_id"])
-				_add(b)
+				var row := UiKit.hrow()
+				row.add_child(_crew_icon(c["crew_id"]))
+				row.add_child(b)
+				_add(row)
 			return
 	if not room_ok:
 		_panel_info.text = tr("ui.pick_room_for_crew")
@@ -768,7 +777,15 @@ func _panel_crew() -> void:
 		l.tooltip_text = "%s / %s / %d/%d exp" % [tr("race." + str(c["race"])), tr("role." + str(c["role"])), c["exp"],
 			c["exp_next"]]
 		l.mouse_filter = Control.MOUSE_FILTER_PASS
-		_add(l)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var row := UiKit.hrow()
+		row.add_child(_crew_icon(c["crew_id"]))
+		row.add_child(l)
+		_add(row)
+
+
+func _crew_icon(crew_id: String) -> CrewSprite:
+	return CrewSprite.portrait(state.crew_defs.get(crew_id, {}), PORTRAIT)
 
 
 # Text and enabled flags only (no node changes), safe every REFRESH_SEC.
@@ -993,7 +1010,7 @@ func _rebuild_summon_page() -> void:
 			not info[kind]["can"])
 		b.set_meta("kind", kind)
 		var h := UiKit.hrow()
-		b.custom_minimum_size = Vector2(170, 0)
+		b.custom_minimum_size = Vector2(340, 0)
 		h.add_child(b)
 		var rates: PackedStringArray = []
 		var table: Array = Summon.RATES[kind]
@@ -1010,6 +1027,7 @@ func _rebuild_summon_page() -> void:
 	if not last_summon.is_empty():
 		var def: Dictionary = state.crew_defs.get(last_summon["crew_id"], {})
 		list.add_child(UiKit.label(tr("ui.signal_received"), Palette.GLOW))
+		list.add_child(CrewSprite.portrait(def, PORTRAIT * 3))
 		var name_l := UiKit.label("%s %s  (%s / %s)" % [UiKit.stars(last_summon["grade"]),
 			tr(str(def.get("name_key", last_summon["crew_id"]))), tr("race." + str(def.get("race", ""))),
 			tr("role." + str(def.get("role", "")))])
@@ -1041,7 +1059,7 @@ func _rebuild_shop_page() -> void:
 		var h := UiKit.hrow()
 		var name_l := UiKit.label("%s %s" % [UiKit.stars(d["grade"]), tr(d["name_key"])])
 		name_l.add_theme_color_override("font_color", UiKit.grade_color(d["grade"]))
-		name_l.custom_minimum_size = Vector2(150, 0)
+		name_l.custom_minimum_size = Vector2(300, 0)
 		name_l.clip_text = true
 		h.add_child(name_l)
 		var info := UiKit.label("%s +%d  %s %d/%d" % [tr("style." + str(d["style"])), d["points"], tr("ui.owned"),
@@ -1053,12 +1071,12 @@ func _rebuild_shop_page() -> void:
 		if d["source"] == "shop":
 			var b := UiKit.button("%s %s" % [tr("ui.buy"), UiKit.cost_text(self, d["price"])], buy.bind(d["deco_id"]),
 				d["error"] != GameState.OK)
-			b.custom_minimum_size = Vector2(96, 0)
+			b.custom_minimum_size = Vector2(192, 0)
 			b.set_meta("deco_id", d["deco_id"])
 			h.add_child(b)
 		else:
 			var src := UiKit.label(tr("source." + str(d["source"])), Palette.TEXT_DIM)
-			src.custom_minimum_size = Vector2(96, 0)
+			src.custom_minimum_size = Vector2(192, 0)
 			h.add_child(src)
 		list.add_child(h)
 
@@ -1122,12 +1140,12 @@ func _show_next_popup() -> void:
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_overlay.add_child(shade)
 	var panel := UiKit.panel(Palette.BG_DEEP)
-	panel.position = Vector2(VIEW_W / 2 - 140, 50)
-	panel.custom_minimum_size = Vector2(280, 0)
-	panel.size = Vector2(280, 0)
+	panel.position = Vector2(VIEW_W / 2 - 280, 100)
+	panel.custom_minimum_size = Vector2(560, 0)
+	panel.size = Vector2(560, 0)
 	shade.add_child(panel)
 	var box := UiKit.vlist()
-	box.add_theme_constant_override("separation", 3)
+	box.add_theme_constant_override("separation", 6)
 	panel.add_child(box)
 	var title := UiKit.label(p["title"], Palette.SELECT)
 	title.add_theme_font_override("font", _font(FONT_TITLE))
@@ -1173,7 +1191,7 @@ func get_menu_buttons() -> Array:
 
 
 func get_status_rect() -> Rect2:
-	return Rect2(_status_label.position - Vector2(3, 0), _status_label.size + Vector2(3, 0))
+	return Rect2(_status_label.position - Vector2(6, 0), _status_label.size + Vector2(6, 0))
 
 
 # Buttons in the side panel ("panel") or in a page.

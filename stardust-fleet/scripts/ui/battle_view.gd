@@ -10,8 +10,8 @@ signal finished
 
 const DURATION := 4.0
 const HIT_EVERY := 0.35
-const VIEW_W := 480
-const VIEW_H := 270
+const VIEW_W := 960  # art_design.md 5-2 base
+const VIEW_H := 540
 # End HP ratios per outcome: [ally, enemy]
 const END_HP := {"great": [0.8, 0.0], "success": [0.4, 0.0], "fail": [0.0, 0.45]}
 
@@ -49,56 +49,57 @@ func _build(title: String, state: GameState, crew: Array) -> void:
 	var t := UiKit.label(title + " - " + tr("ui.battle"), Palette.SELECT)
 	if _title_font != null:
 		t.add_theme_font_override("font", _title_font)
-		t.add_theme_font_size_override("font_size", 12)
-	t.position = Vector2(10, 8)
+		t.add_theme_font_size_override("font_size", 24)
+	t.position = Vector2(20, 16)
 	add_child(t)
 	for i in crew.size():
 		var cd: Dictionary = state.crew_defs.get(crew[i], {})
-		var r := ColorRect.new()
-		r.color = UiKit.RACE_COLORS.get(str(cd.get("race", "")), UiKit.c(Palette.TEXT))
-		r.position = Vector2(70 + (i % 2) * 44, 62 + (i / 2) * 40)
-		r.size = Vector2(16, 24)
+		var r := CrewSprite.figure(cd, 80, 100, hash(crew[i]), 40)
+		r.walk = false
+		r.facing = 1
+		r.art_scale = 1.8
+		r.position = Vector2(120 + (i % 2) * 110, 100 + (i / 2) * 140)
 		add_child(r)
 		var n := UiKit.label(_ally_names[i])
 		n.add_theme_color_override("font_color", UiKit.grade_color(int(cd.get("grade", 1))))
-		n.position = Vector2(r.position.x - 10, r.position.y + 25)
+		n.position = Vector2(r.position.x, r.position.y + 102)
 		add_child(n)
 	var enemy := ColorRect.new()
 	enemy.color = UiKit.c(Palette.WARN).darkened(0.3)
-	enemy.position = Vector2(340, 56)
-	enemy.size = Vector2(60, 60)
+	enemy.position = Vector2(680, 112)
+	enemy.size = Vector2(120, 120)
 	add_child(enemy)
 	var en := UiKit.label(tr("ui.enemy"), Palette.WARN)
-	en.position = Vector2(346, 118)
+	en.position = Vector2(692, 236)
 	add_child(en)
-	_ally_bar = _bar(Vector2(40, 150), UiKit.c(Palette.OK))
-	_enemy_bar = _bar(Vector2(300, 150), UiKit.c(Palette.WARN))
+	_ally_bar = _bar(Vector2(80, 400), UiKit.c(Palette.OK))
+	_enemy_bar = _bar(Vector2(600, 400), UiKit.c(Palette.WARN))
 	_log = UiKit.label("")
-	_log.position = Vector2(40, 166)
-	_log.size = Vector2(400, 40)
+	_log.position = Vector2(80, 424)
+	_log.size = Vector2(800, 56)
 	_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_log)
 	var row := UiKit.hrow()
-	row.position = Vector2(VIEW_W - 136, VIEW_H - 22)
+	row.position = Vector2(VIEW_W - 272, VIEW_H - 44)
 	add_child(row)
 	for b in [UiKit.button(tr("ui.speed_x2"), _toggle_speed), UiKit.button(tr("ui.skip"), skip)]:
-		b.custom_minimum_size = Vector2(62, 14)
+		b.custom_minimum_size = Vector2(124, 28)
 		row.add_child(b)
 
 
-const BAR_W := 140.0
+const BAR_W := 280.0
 
 
 # Background strip plus a fill rect whose width shows the HP ratio.
 func _bar(pos: Vector2, color: Color) -> ColorRect:
 	var back := ColorRect.new()
-	back.position = pos - Vector2(1, 1)
-	back.size = Vector2(BAR_W + 2, 8)
+	back.position = pos - Vector2(2, 2)
+	back.size = Vector2(BAR_W + 4, 16)
 	back.color = UiKit.c(Palette.OUTLINE)
 	add_child(back)
 	var fill := ColorRect.new()
 	fill.position = pos
-	fill.size = Vector2(BAR_W, 6)
+	fill.size = Vector2(BAR_W, 12)
 	fill.color = color
 	add_child(fill)
 	return fill

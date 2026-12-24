@@ -18,7 +18,7 @@ YeonJu 요청(2026-12-24): "최종 1차 베타까지는 권장안대로 진행, 
 
 | 항목 | 베타 기본값 | 위치 |
 |---|---|---|
-| 화면 | 디자인 v1.0(art_design.md, 12/20 확정) 그대로: 480×270 정수 배율, 셀 32 고정, warm_ruin 팔레트, 갈무리. 베타 기본 창 크기 1440×810(3배) | `project.godot` |
+| 화면 | **v0.1.1부터 아트 방향 v2.0 시안**(art_design.md §5): 960×540 기준(v1.0 구역 2배), `canvas_items` 확대, 셀 64, 승무원은 코드로 그린 캐릭터. 팔레트 warm_ruin·갈무리는 그대로. 기본 창 1440×810(1.5배). v0.1.0은 480×270 정수 배율 | `project.godot` |
 | 렌더러 | Compatibility (구형 PC·맥 호환) | `project.godot` |
 | 경험치 곡선 | Lv L→L+1 필요 = `20 × L` (Lv50 상한, exp는 현재 레벨 안 진행도) | `CrewRoster.EXP_PER_LEVEL` |
 | 방 근무 경험치 | 생산 방 근무 1분마다 1 (접속 중만) | `GameState.WORK_EXP_SEC` |
