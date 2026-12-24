@@ -9,10 +9,10 @@ extends RefCounted
 
 const START_LEVEL := 1
 const MAX_LEVEL := 50  # design.md section 4-1 (initial proposal)
-# NEEDS CONFIRMATION: experience curve (exp needed per level) is not designed yet;
-# exp is stored as a plain counter and never converted into levels here.
-# NEEDS CONFIRMATION: duplicate summons become awakening shards (design.md 6-3); the
-# conversion rate and where shards are kept are not designed, so add() just refuses duplicates.
+# BETA DEFAULT (docs/BETA.md): exp needed for level L -> L+1 = EXP_PER_LEVEL * L.
+# exp is the progress inside the current level (0 at MAX_LEVEL).
+const EXP_PER_LEVEL := 20
+# Duplicates are refused here; Summon turns them into awakening shards (Inventory currency).
 
 var _crew := {}  # crew_id -> {level, exp}
 
@@ -36,6 +36,27 @@ func level(crew_id: String) -> int:
 
 func get_exp(crew_id: String) -> int:
 	return int(_crew[crew_id]["exp"]) if _crew.has(crew_id) else 0
+
+
+static func exp_to_next(current_level: int) -> int:
+	return EXP_PER_LEVEL * maxi(current_level, START_LEVEL)
+
+
+# Adds exp and levels up as far as it goes. Returns the number of levels gained (0 if not owned).
+func add_exp(crew_id: String, amount: int) -> int:
+	if not _crew.has(crew_id) or amount <= 0:
+		return 0
+	var lv: int = int(_crew[crew_id]["level"])
+	var ex: int = int(_crew[crew_id]["exp"]) + amount
+	var gained := 0
+	while lv < MAX_LEVEL and ex >= exp_to_next(lv):
+		ex -= exp_to_next(lv)
+		lv += 1
+		gained += 1
+	if lv >= MAX_LEVEL:
+		ex = 0
+	_crew[crew_id] = {"level": lv, "exp": ex}
+	return gained
 
 
 # Level is clamped to [START_LEVEL, MAX_LEVEL], exp to >= 0. Returns false if not owned.

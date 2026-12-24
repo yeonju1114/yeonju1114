@@ -73,3 +73,26 @@ func test_from_layout_and_covers_layout() -> void:
 	assert_eq(r.ids(), ["crew_away", "crew_room"], "placed crew become owned")
 	assert_true(r.covers_layout(layout), "covers")
 	assert_true(not CrewRoster.new().covers_layout(layout), "empty roster does not cover")
+
+
+func test_exp_curve_and_level_up() -> void:
+	var r := CrewRoster.new()
+	r.add("c1")
+	assert_eq(CrewRoster.exp_to_next(1), 20, "lv1 needs 20")
+	assert_eq(CrewRoster.exp_to_next(3), 60, "lv3 needs 60")
+	assert_eq(r.add_exp("c1", 19), 0, "not yet")
+	assert_eq(r.level("c1"), 1, "still 1")
+	assert_eq(r.add_exp("c1", 1 + 40 + 5), 2, "20 -> lv2, 40 -> lv3")
+	assert_eq(r.level("c1"), 3, "lv3")
+	assert_eq(r.get_exp("c1"), 5, "leftover")
+	assert_eq(r.add_exp("nobody", 100), 0, "not owned")
+	assert_eq(r.add_exp("c1", 0), 0, "zero")
+
+
+func test_exp_stops_at_max_level() -> void:
+	var r := CrewRoster.new()
+	r.add("c1")
+	r.set_progress("c1", CrewRoster.MAX_LEVEL - 1, 0)
+	assert_eq(r.add_exp("c1", 1000000), 1, "one level to the cap")
+	assert_eq(r.level("c1"), CrewRoster.MAX_LEVEL, "capped")
+	assert_eq(r.get_exp("c1"), 0, "no exp at cap")

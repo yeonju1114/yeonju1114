@@ -9,19 +9,41 @@ extends RefCounted
 
 const OK := 0
 const ERR_COST := 100  # not enough resources (placement errors are ShipLayout codes)
+const ERR_NOT_OWNED := 101       # crew or decoration not owned / none left to place
+const ERR_ON_MISSION := 102      # crew is away on an expedition
+const ERR_PARTY_SIZE := 103      # 1 .. MissionRules.PARTY_MAX crew
+const ERR_BAD_INDEX := 104       # no queued / active mission at that index
+const ERR_NOT_READY := 105       # expedition not back yet
+const ERR_NOT_FOR_SALE := 106    # decoration source is not "shop"
+const ERR_NO_DATA := 107         # no crew / ship class data to use
+const ERR_LOCKED_STORY := 108    # ship upgrade needs the chapter boss cleared
+const ERR_MAX_CHAPTER := 109     # last chapter of this build
 
 # NEEDS CONFIRMATION: initial proposals, tune in prototype.
 const LEVEL_COST_GROWTH := 1.10  # level-up cost = build_cost * growth^level (design.md: 1.07 ~ 1.15)
 const START_RESOURCES := {"scrap": 50.0}
+# BETA DEFAULT (docs/BETA.md): start pack given by apply_start_pack() to a new game.
+const START_CREW := ["crew_human_001"]
+const START_DECORATIONS := {"deco_plant_01": 1}
+const START_CURRENCIES := {"route_coin": 20}
+const WORK_EXP_SEC := 60.0      # crew working in a production room gain 1 exp per minute (online only)
+const DECO_PRICE_BY_GRADE := [30.0, 80.0, 200.0, 500.0, 1200.0]  # scrap, shop decorations only
+const DECO_PRICE_RESOURCE := "scrap"
+const SHIP_UPGRADE_COST := {1: {"scrap": 500.0, "ore": 200.0}, 2: {"scrap": 3000.0, "ore": 1500.0, "fuel": 300.0}}
+const BETA_MAX_CHAPTER := 2     # first beta content ends with chapter 2
 
 var resources := {}  # resource id -> BigNum
 var layout: ShipLayout
 var crew_roster := CrewRoster.new()  # owned crew, level and exp (save version 2)
 var inventory := Inventory.new()     # owned decorations and currencies (save version 2)
 var missions := MissionLog.new()     # expedition progress (save version 2)
+var progress := SaveGame.PROGRESS_DEFAULTS.duplicate()  # summon pity, counts, next mission time (save version 3)
 var module_defs: Dictionary
 var crew_defs: Dictionary
 var deco_defs: Dictionary
+var mission_defs := {}   # id -> mission.json entry (set by the caller)
+var ship_classes := []   # ship_class.json entries (set by the caller)
+var _work_seconds := 0.0
 
 
 func _init(p_layout: ShipLayout, p_module_defs: Dictionary, p_crew_defs: Dictionary, p_deco_defs: Dictionary) -> void:
@@ -53,6 +75,7 @@ static func from_save(state: Dictionary, p_module_defs: Dictionary, p_crew_defs:
 	g.crew_roster = s["crew_roster"]
 	g.inventory = s["inventory"]
 	g.missions = s["missions"]
+	g.progress = s["progress"].duplicate()
 	var res: Dictionary = state.get("resources", {})
 	for id in res:
 		g.resources[str(id)] = res[id]
@@ -61,7 +84,17 @@ static func from_save(state: Dictionary, p_module_defs: Dictionary, p_crew_defs:
 
 func to_save() -> Dictionary:
 	return {"resources": resources, "layout": layout, "crew_roster": crew_roster, "inventory": inventory,
-		"missions": missions}
+		"missions": missions, "progress": progress}
+
+
+# Gives the beta start pack (crew, decoration, coins) to a new game.
+func apply_start_pack() -> void:
+	for crew_id in START_CREW:
+		crew_roster.add(crew_id)
+	for deco_id in START_DECORATIONS:
+		inventory.add_decoration(deco_id, int(START_DECORATIONS[deco_id]))
+	for cur in START_CURRENCIES:
+		inventory.add_currency(cur, int(START_CURRENCIES[cur]))
 
 
 func get_amount(resource_id: String) -> BigNum:
@@ -111,6 +144,31 @@ func tick(dt: float) -> void:
 	var rates := per_sec()
 	for id in rates:
 		resources[id] = get_amount(id).add(rates[id].mul_float(dt))
+	_settle_currencies()
+	_work_seconds += dt
+	while _work_seconds >= WORK_EXP_SEC:
+		_work_seconds -= WORK_EXP_SEC
+		for id in layout.instance_ids():
+			if layout.get_module(id)["def"].get("category", "") == "production":
+				for crew_id in layout.room_crew(id):
+					crew_roster.add_exp(crew_id, 1)
+
+
+# Whole coins produced by rooms (e.g. trade hub route_coin) move from resources to the inventory;
+# the fraction stays in resources until it adds up.
+func _settle_currencies() -> void:
+	for cur in MissionRules.CURRENCY_IDS:
+		if not resources.has(cur):
+			continue
+		var whole := int(floor(get_amount(cur).to_float()))
+		if whole > 0:
+			inventory.add_currency(cur, whole)
+			resources[cur] = get_amount(cur).sub(BigNum.from_float(float(whole)))
+
+
+# Inventory coins (route_coin, signal_coin, awakening_shard ...) shown with resources.
+func coin(currency_id: String) -> int:
+	return inventory.currency(currency_id)
 
 
 # Returns the gained amounts {resource id: BigNum} (OfflineReward cap and efficiency apply).
@@ -120,6 +178,7 @@ func apply_offline(saved_unix: int, now_unix: int) -> Dictionary:
 	for id in rates:
 		gained[id] = OfflineReward.calc(rates[id], saved_unix, now_unix)
 		resources[id] = get_amount(id).add(gained[id])
+	_settle_currencies()
 	return gained
 
 
@@ -164,6 +223,14 @@ func level_up(instance_id: int) -> int:
 	return layout.set_module_level(instance_id, int(m["level"]) + 1)
 
 
+# Removes a room (no refund). Its decorations go back to the inventory, its crew become idle.
+func demolish(instance_id: int) -> int:
+	if layout.get_module(instance_id).is_empty():
+		return ShipLayout.ERR_NO_MODULE
+	layout.remove_module(instance_id)
+	return OK
+
+
 func _scaled_cost(def: Dictionary, factor: float) -> Dictionary:
 	var cost := {}
 	var base: Dictionary = def.get("build_cost", {})
@@ -194,3 +261,342 @@ func _room_decos(instance_id: int) -> Array:
 		if deco_defs.has(deco_id):
 			result.append(deco_defs[deco_id])
 	return result
+
+
+# ---------------------------------------------------------------- crew placement
+
+
+# "mission", "room" or "idle" for an owned crew ("" if not owned).
+func crew_status(crew_id: String) -> String:
+	if not crew_roster.has(crew_id):
+		return ""
+	if missions.busy_crew().has(crew_id):
+		return "mission"
+	var loc := layout.crew_location(crew_id)
+	if loc > 0:
+		return "room"
+	return "idle"
+
+
+# Moves an owned crew into a room (out of its old room first). Crew on a mission cannot move.
+func assign_crew(crew_id: String, instance_id: int) -> int:
+	if not crew_roster.has(crew_id):
+		return ERR_NOT_OWNED
+	if missions.busy_crew().has(crew_id):
+		return ERR_ON_MISSION
+	var old := layout.crew_location(crew_id)
+	if old == instance_id:
+		return OK
+	layout.unassign_crew(crew_id)
+	var err := layout.assign_crew(crew_id, instance_id)
+	if err != ShipLayout.OK:
+		if old > 0:
+			layout.assign_crew(crew_id, old)
+		elif old == ShipLayout.EXPEDITION:
+			layout.assign_expedition(crew_id)
+		return err
+	return OK
+
+
+func unassign_crew(crew_id: String) -> int:
+	if not crew_roster.has(crew_id):
+		return ERR_NOT_OWNED
+	if missions.busy_crew().has(crew_id):
+		return ERR_ON_MISSION
+	layout.unassign_crew(crew_id)
+	return OK
+
+
+# ---------------------------------------------------------------- decorations
+
+
+# {resource id: BigNum}; empty if the decoration is not sold in the shop.
+func deco_price(deco_id: String) -> Dictionary:
+	var def: Dictionary = deco_defs.get(deco_id, {})
+	if def.is_empty() or str(def.get("source", "")) != "shop":
+		return {}
+	var grade := clampi(int(def.get("grade", 1)), 1, 5)
+	return {DECO_PRICE_RESOURCE: BigNum.from_float(DECO_PRICE_BY_GRADE[grade - 1])}
+
+
+func buy_decoration(deco_id: String) -> int:
+	var price := deco_price(deco_id)
+	if price.is_empty():
+		return ERR_NOT_FOR_SALE
+	if not can_afford(price):
+		return ERR_COST
+	_spend(price)
+	inventory.add_decoration(deco_id, 1)
+	return OK
+
+
+# Places an owned, unplaced copy at the spot; a decoration already there goes back to the inventory.
+func place_decoration(instance_id: int, spot_index: int, deco_id: String) -> int:
+	if layout.get_module(instance_id).is_empty():
+		return ShipLayout.ERR_NO_MODULE
+	var spots := int(layout.get_module(instance_id)["def"].get("deco_spots", 0))
+	if spot_index < 0 or spot_index >= spots:
+		return ShipLayout.ERR_BAD_SPOT
+	if inventory.available_decoration(layout, deco_id) <= 0:
+		return ERR_NOT_OWNED
+	layout.remove_decoration(instance_id, spot_index)
+	return layout.place_decoration(instance_id, spot_index, deco_id)
+
+
+# Returns the removed deco id ("" if the spot was empty).
+func remove_decoration(instance_id: int, spot_index: int) -> String:
+	return layout.remove_decoration(instance_id, spot_index)
+
+
+# deco id at each spot of a room ("" for empty spots).
+func room_spots(instance_id: int) -> Array:
+	var m := layout.get_module(instance_id)
+	if m.is_empty():
+		return []
+	var spots: Array = []
+	spots.resize(int(m["def"].get("deco_spots", 0)))
+	spots.fill("")
+	var d: Dictionary = layout.to_dict()
+	for e in d["decorations"]:
+		if int(e["instance"]) == instance_id and int(e["spot"]) < spots.size():
+			spots[int(e["spot"])] = str(e["deco_id"])
+	return spots
+
+
+# ---------------------------------------------------------------- summon
+
+
+# kind = Summon.NORMAL / ADVANCED. Returns {error, crew_id, grade, duplicate, shards}.
+func summon(kind: String, rng: RandomNumberGenerator) -> Dictionary:
+	var result := {"error": OK, "crew_id": "", "grade": 0, "duplicate": false, "shards": 0}
+	if not Summon.COST.has(kind) or crew_defs.is_empty():
+		result["error"] = ERR_NO_DATA
+		return result
+	var cost: Dictionary = Summon.COST[kind]
+	for cur in cost:
+		if coin(cur) < int(cost[cur]):
+			result["error"] = ERR_COST
+			return result
+	for cur in cost:
+		inventory.spend_currency(cur, int(cost[cur]))
+	var grade := Summon.roll_grade(Summon.RATES[kind], rng.randf())
+	if kind == Summon.ADVANCED:
+		var since_hero := int(progress["summon_since_hero"])
+		var since_legend := int(progress["summon_since_legend"])
+		grade = Summon.apply_pity(grade, since_hero, since_legend)
+		var nxt := Summon.next_pity(grade, since_hero, since_legend)
+		progress["summon_since_hero"] = nxt[0]
+		progress["summon_since_legend"] = nxt[1]
+	progress["summons"] = int(progress["summons"]) + 1
+	var crew_id := Summon.pick_crew(crew_defs, grade, rng.randf())
+	var actual_grade := int(crew_defs[crew_id].get("grade", grade))
+	result["crew_id"] = crew_id
+	result["grade"] = actual_grade
+	if not crew_roster.add(crew_id):
+		result["duplicate"] = true
+		result["shards"] = Summon.shards_for(actual_grade)
+		inventory.add_currency(Summon.SHARD_ID, result["shards"])
+	return result
+
+
+# ---------------------------------------------------------------- expeditions
+
+
+func _mission_unlocked(def: Dictionary) -> bool:
+	return int(def.get("chapter", 1)) <= layout.chapter
+
+
+# Fills the queue up to QUEUE_MAX, one mission per SPAWN_SEC (offline time counts).
+func refresh_missions(now_unix: int, rng: RandomNumberGenerator) -> int:
+	var added := 0
+	if int(progress["next_mission_unix"]) <= 0:
+		progress["next_mission_unix"] = now_unix
+	while missions.queue.size() < MissionRules.QUEUE_MAX and int(progress["next_mission_unix"]) <= now_unix:
+		var id := _pick_mission(rng)
+		if id.is_empty():
+			break
+		missions.add_to_queue(id)
+		added += 1
+		progress["next_mission_unix"] = int(progress["next_mission_unix"]) + MissionRules.SPAWN_SEC
+	if missions.queue.size() >= MissionRules.QUEUE_MAX and int(progress["next_mission_unix"]) <= now_unix:
+		progress["next_mission_unix"] = now_unix + MissionRules.SPAWN_SEC
+	return added
+
+
+# Seconds until the next mission joins the queue (0 if due or the queue is full).
+func next_mission_in(now_unix: int) -> int:
+	if missions.queue.size() >= MissionRules.QUEUE_MAX:
+		return 0
+	return maxi(0, int(progress["next_mission_unix"]) - now_unix)
+
+
+# The very first mission is the easiest one; later picks favour the current chapter and
+# skip missions already queued when another choice exists.
+func _pick_mission(rng: RandomNumberGenerator) -> String:
+	var pool: Array = []
+	for id in mission_defs:
+		if _mission_unlocked(mission_defs[id]):
+			pool.append(str(id))
+	if pool.is_empty():
+		return ""
+	pool.sort()
+	if missions.queue.is_empty() and missions.active.is_empty() and _total_clears() == 0:
+		var best: String = pool[0]
+		for id in pool:
+			if float(mission_defs[id].get("difficulty", 0)) < float(mission_defs[best].get("difficulty", 0)):
+				best = id
+		return best
+	var fresh: Array = []
+	for id in pool:
+		if not missions.queue.has(id):
+			fresh.append(id)
+	if not fresh.is_empty():
+		pool = fresh
+	var weighted: Array = []
+	for id in pool:
+		var w := MissionRules.CURRENT_CHAPTER_WEIGHT if int(mission_defs[id].get("chapter", 1)) == layout.chapter else 1
+		for i in w:
+			weighted.append(id)
+	return weighted[rng.randi_range(0, weighted.size() - 1)]
+
+
+func _total_clears() -> int:
+	var total := 0
+	for id in mission_defs:
+		total += missions.clear_count(str(id))
+	return total
+
+
+func _party(crew_ids: Array) -> Array:
+	var party: Array = []
+	for crew_id in crew_ids:
+		party.append({"def": crew_defs.get(crew_id, {}), "level": crew_roster.level(crew_id)})
+	return party
+
+
+# {power, chance, difficulty, duration_sec, type}; empty for a bad queue index.
+func mission_preview(queue_index: int, crew_ids: Array) -> Dictionary:
+	if queue_index < 0 or queue_index >= missions.queue.size():
+		return {}
+	var def: Dictionary = mission_defs.get(missions.queue[queue_index], {})
+	var mtype := str(def.get("type", ""))
+	var power := MissionRules.party_power(_party(crew_ids), mtype)
+	var difficulty := float(def.get("difficulty", 1))
+	return {"power": power, "chance": MissionRules.success_chance(power, difficulty) if not crew_ids.is_empty() else 0.0,
+		"difficulty": difficulty, "duration_sec": int(def.get("duration_sec", 0)), "type": mtype}
+
+
+# Judges the result now (design.md 4-2), sends the crew (out of their rooms) and starts the timer.
+# Returns {error, end_unix}.
+func dispatch(queue_index: int, crew_ids: Array, now_unix: int, rng: RandomNumberGenerator) -> Dictionary:
+	if queue_index < 0 or queue_index >= missions.queue.size() or not mission_defs.has(missions.queue[queue_index]):
+		return {"error": ERR_BAD_INDEX, "end_unix": 0}
+	if crew_ids.is_empty() or crew_ids.size() > MissionRules.PARTY_MAX:
+		return {"error": ERR_PARTY_SIZE, "end_unix": 0}
+	var seen := {}
+	for crew_id in crew_ids:
+		if not crew_roster.has(crew_id) or seen.has(crew_id):
+			return {"error": ERR_NOT_OWNED, "end_unix": 0}
+		seen[crew_id] = true
+		if missions.busy_crew().has(crew_id):
+			return {"error": ERR_ON_MISSION, "end_unix": 0}
+	var mission_id: String = missions.queue[queue_index]
+	var preview := mission_preview(queue_index, crew_ids)
+	var outcome := MissionRules.judge(float(preview["chance"]), rng.randf())
+	var end_unix := now_unix + int(preview["duration_sec"])
+	for crew_id in crew_ids:
+		layout.unassign_crew(crew_id)
+		layout.assign_expedition(crew_id)
+	var err := missions.start(mission_id, crew_ids, now_unix, end_unix)
+	if err != MissionLog.OK:
+		for crew_id in crew_ids:
+			layout.unassign_crew(crew_id)
+		return {"error": ERR_BAD_INDEX, "end_unix": 0}
+	missions.set_outcome(missions.active.size() - 1, outcome)
+	missions.queue.remove_at(queue_index)
+	return {"error": OK, "end_unix": end_unix}
+
+
+# Indexes of active missions whose timer has run out.
+func ready_missions(now_unix: int) -> Array:
+	var result: Array = []
+	for i in missions.active.size():
+		if int(missions.active[i]["end_unix"]) <= now_unix:
+			result.append(i)
+	return result
+
+
+# Gives rewards and exp, brings the crew home (idle). Returns
+# {error, mission_id, outcome, battle, crew, rewards, exp, level_ups: {crew_id: levels}}.
+func claim_mission(index: int, now_unix: int) -> Dictionary:
+	if index < 0 or index >= missions.active.size():
+		return {"error": ERR_BAD_INDEX}
+	if int(missions.active[index]["end_unix"]) > now_unix:
+		return {"error": ERR_NOT_READY}
+	var entry := missions.finish(index)
+	var def: Dictionary = mission_defs.get(entry["mission_id"], {})
+	var outcome := str(entry["outcome"])
+	if outcome.is_empty():
+		outcome = MissionRules.OUTCOME_SUCCESS  # NEEDS CONFIRMATION: unjudged entries (old saves) count as success
+	var rw := MissionRules.rewards(def, outcome)
+	for id in rw["resources"]:
+		resources[id] = get_amount(id).add(BigNum.from_float(float(rw["resources"][id])))
+	for cur in rw["currencies"]:
+		inventory.add_currency(cur, int(rw["currencies"][cur]))
+	if not str(rw["story_flag"]).is_empty():
+		missions.add_story_flag(rw["story_flag"])
+	if outcome != MissionRules.OUTCOME_FAIL:
+		missions.record_clear(entry["mission_id"])
+	var gain := MissionRules.exp_gain(def, outcome)
+	var level_ups := {}
+	for crew_id in entry["crew"]:
+		layout.unassign_crew(crew_id)
+		level_ups[crew_id] = crew_roster.add_exp(crew_id, gain)
+	return {"error": OK, "mission_id": entry["mission_id"], "outcome": outcome,
+		"battle": bool(def.get("use_battle_view", false)), "crew": entry["crew"], "rewards": rw, "exp": gain,
+		"level_ups": level_ups}
+
+
+# ---------------------------------------------------------------- ship class
+
+
+func _class_for(chapter: int) -> Dictionary:
+	for c in ship_classes:
+		if int(c.get("chapter", 0)) == chapter:
+			return c
+	return {}
+
+
+func current_ship_class() -> Dictionary:
+	return _class_for(layout.chapter)
+
+
+# {next: ship class or {}, cost, story_flag, error} for the upgrade to the next chapter.
+func ship_upgrade_info() -> Dictionary:
+	var info := {"next": _class_for(layout.chapter + 1), "cost": {}, "story_flag": "ch%d_clear" % layout.chapter,
+		"error": OK}
+	var base: Dictionary = SHIP_UPGRADE_COST.get(layout.chapter, {})
+	for id in base:
+		info["cost"][id] = BigNum.from_float(float(base[id]))
+	if layout.chapter >= BETA_MAX_CHAPTER or base.is_empty():
+		info["error"] = ERR_MAX_CHAPTER
+	elif info["next"].is_empty():
+		info["error"] = ERR_NO_DATA
+	elif not missions.has_story_flag(info["story_flag"]):
+		info["error"] = ERR_LOCKED_STORY
+	elif not can_afford(info["cost"]):
+		info["error"] = ERR_COST
+	return info
+
+
+# Next ship class: bigger grid, next chapter (rooms keep their cells).
+func upgrade_ship() -> int:
+	var info := ship_upgrade_info()
+	if info["error"] != OK:
+		return int(info["error"])
+	var nxt: Dictionary = info["next"]
+	var err := layout.resize_grid(int(nxt["grid_cols"]), int(nxt["grid_rows"]), int(nxt["chapter"]))
+	if err != ShipLayout.OK:
+		return err
+	_spend(info["cost"])
+	return OK

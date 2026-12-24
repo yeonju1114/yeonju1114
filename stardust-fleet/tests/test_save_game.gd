@@ -108,7 +108,7 @@ func test_parse_and_format_errors() -> void:
 
 
 func test_future_version_rejected() -> void:
-	var text := SaveGame.encode(_state(), 1000).replace("\"version\":2", "\"version\":3")
+	var text := SaveGame.encode(_state(), 1000).replace("\"version\":3", "\"version\":4")
 	assert_eq(SaveGame.decode(text, _defs())["error"], SaveGame.ERR_VERSION)
 
 
@@ -175,7 +175,7 @@ func test_load_not_found() -> void:
 func test_writes_current_version() -> void:
 	var env: Dictionary = JSON.parse_string(SaveGame.encode(_state_v2(), 1000))
 	assert_eq(int(env["version"]), SaveGame.CURRENT_VERSION, "version")
-	assert_eq(SaveGame.CURRENT_VERSION, 2, "current version is 2")
+	assert_eq(SaveGame.CURRENT_VERSION, 3, "current version is 3")
 
 
 func test_v2_roundtrip() -> void:
@@ -280,3 +280,34 @@ func test_save_refuses_invalid_state() -> void:
 		assert_eq(r["state"]["saved_unix"], 100, "previous save kept")
 	assert_true(not FileAccess.file_exists(dir + SaveGame.BACKUP_FILES[0]), "no rotation")
 	_cleanup(dir)
+
+
+func test_v3_progress_roundtrip() -> void:
+	var state := _state_v2()
+	state["progress"] = {"summon_since_hero": 4, "summon_since_legend": 17, "summons": 30,
+		"next_mission_unix": 1234}
+	var r := SaveGame.decode(SaveGame.encode(state, 1000), _defs())
+	assert_eq(r["error"], SaveGame.OK, "error")
+	if r["error"] == SaveGame.OK:
+		assert_eq(r["state"]["progress"], state["progress"], "progress kept")
+
+
+func test_v2_file_gets_default_progress() -> void:
+	var data := _data(SaveGame.encode(_state_v2(), 1000))
+	data.erase("progress")
+	var r := SaveGame.decode(_envelope(data, 2), _defs())
+	assert_eq(r["error"], SaveGame.OK, "v2 loads")
+	if r["error"] == SaveGame.OK:
+		assert_eq(r["state"]["progress"], SaveGame.PROGRESS_DEFAULTS, "default progress")
+
+
+func test_v3_bad_progress_rejected() -> void:
+	var text := SaveGame.encode(_state_v2(), 1000)
+	var missing := _data(text)
+	missing.erase("progress")
+	assert_eq(SaveGame.decode(_envelope(missing, 3), _defs())["error"], SaveGame.ERR_MISSING_FIELD, "missing")
+	for bad in ["x", {"summon_since_hero": -1, "summon_since_legend": 0, "summons": 0, "next_mission_unix": 0},
+			{"summon_since_hero": 0}]:
+		var data := _data(text)
+		data["progress"] = bad
+		assert_eq(SaveGame.decode(_envelope(data, 3), _defs())["error"], SaveGame.ERR_INVALID_PROGRESS, str(bad))

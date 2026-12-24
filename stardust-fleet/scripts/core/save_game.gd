@@ -5,7 +5,8 @@ class_name SaveGame
 extends RefCounted
 
 # state = {resources: {resource_id: BigNum}, layout: ShipLayout, crew_roster: CrewRoster,
-#          inventory: Inventory, missions: MissionLog, saved_unix: int}
+#          inventory: Inventory, missions: MissionLog, progress: Dictionary, saved_unix: int}
+# progress (version 3) = whole-number counters: summon pity, summon count, next mission time.
 # File  = {format, version, checksum, data_json}; checksum = sha256(data_json).
 # The checksum detects corruption only; it is not tamper-proof.
 # Version 1 files (resources + layout only) are converted on load: placed crew and
@@ -23,11 +24,15 @@ const ERR_INVALID_RESOURCES := 8
 const ERR_INVALID_CREW := 9        # bad roster entry, or placed crew not owned
 const ERR_INVALID_INVENTORY := 10  # bad count, or a decoration placed more often than owned
 const ERR_INVALID_MISSIONS := 11   # bad mission entry, or mission crew not owned / not on expedition
-const ERR_MISSING_FIELD := 12      # version 2 data without a required section
+const ERR_MISSING_FIELD := 12      # version 2+ data without a required section
+const ERR_INVALID_PROGRESS := 13   # version 3 progress counters missing or not whole numbers >= 0
 
 const FORMAT_ID := "stardust_save"
-const CURRENT_VERSION := 2
+const CURRENT_VERSION := 3
 const DATA_KEYS_V2 := ["saved_unix", "resources", "layout", "crew_roster", "inventory", "missions"]
+const DATA_KEYS_V3 := DATA_KEYS_V2 + ["progress"]
+const PROGRESS_DEFAULTS := {"summon_since_hero": 0, "summon_since_legend": 0, "summons": 0,
+	"next_mission_unix": 0}
 const DEFAULT_DIR := "user://save/"
 const MAIN_FILE := "save.json"
 const BACKUP_FILES := ["save.bak1.json", "save.bak2.json"]
@@ -45,6 +50,8 @@ static func complete_state(state: Dictionary) -> Dictionary:
 		s["inventory"] = Inventory.from_layout(layout)
 	if not (s.get("missions") is MissionLog):
 		s["missions"] = MissionLog.new()
+	if not (s.get("progress") is Dictionary):
+		s["progress"] = PROGRESS_DEFAULTS.duplicate()
 	return s
 
 
@@ -75,7 +82,7 @@ static func encode(state: Dictionary, now_unix: int) -> String:
 	var layout: ShipLayout = s["layout"]
 	var data := {"saved_unix": now_unix, "resources": resources, "layout": layout.to_dict(),
 		"crew_roster": s["crew_roster"].to_dict(), "inventory": s["inventory"].to_dict(),
-		"missions": s["missions"].to_dict()}
+		"missions": s["missions"].to_dict(), "progress": _progress_out(s["progress"])}
 	# sort_keys + full_precision: deterministic text, no BigNum mantissa loss.
 	var data_json := JSON.stringify(data, "", true, true)
 	var envelope := {
@@ -108,7 +115,7 @@ static func decode(text: String, module_defs: Dictionary) -> Dictionary:
 		return fail.call(ERR_PARSE)
 	var data: Dictionary = inner.data
 	if version >= 2:
-		for key in DATA_KEYS_V2:
+		for key in (DATA_KEYS_V3 if version >= 3 else DATA_KEYS_V2):
 			if not data.has(key):
 				return fail.call(ERR_MISSING_FIELD)
 		if not JsonCheck.whole(data["saved_unix"], 0):
@@ -132,11 +139,35 @@ static func decode(text: String, module_defs: Dictionary) -> Dictionary:
 		state["missions"] = MissionLog.from_dict(data["missions"])
 		if state["missions"] == null:
 			return fail.call(ERR_INVALID_MISSIONS)
+	if version >= 3:
+		state["progress"] = _parse_progress(data["progress"])
+		if state["progress"] == null:
+			return fail.call(ERR_INVALID_PROGRESS)
 	state = complete_state(state)
 	var err := validate_state(state)
 	if err != OK:
 		return fail.call(err)
 	return {"error": OK, "state": state}
+
+
+# Every PROGRESS_DEFAULTS key as an int (missing keys take the default).
+static func _progress_out(p: Dictionary) -> Dictionary:
+	var out := {}
+	for key in PROGRESS_DEFAULTS:
+		out[key] = int(p.get(key, PROGRESS_DEFAULTS[key]))
+	return out
+
+
+# Dictionary of whole numbers >= 0 for every PROGRESS_DEFAULTS key, or null.
+static func _parse_progress(p):
+	if not JsonCheck.is_dict(p):
+		return null
+	var out := {}
+	for key in PROGRESS_DEFAULTS:
+		if not JsonCheck.whole(p.get(key), 0):
+			return null
+		out[key] = int(p[key])
+	return out
 
 
 # {id: BigNum}, or null if an entry is not {m: number, e: whole number}.
