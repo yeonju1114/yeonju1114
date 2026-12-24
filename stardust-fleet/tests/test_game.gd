@@ -75,3 +75,33 @@ func test_corrupt_save_disables_saving() -> void:
 	assert_eq(FileAccess.get_file_as_string(dir + SaveGame.MAIN_FILE), "{broken", "file untouched")
 	g.free()
 	_cleanup(dir)
+
+
+func test_new_game_gets_start_pack_and_first_mission() -> void:
+	var dir := _test_dir()
+	var g := _game(dir, 1000)
+	assert_true(g.state.crew_roster.has("crew_human_001"), "start crew")
+	assert_eq(g.state.coin("route_coin"), 20, "start coins")
+	assert_eq(g.state.missions.queue, ["mission_ch1_salvage"], "first mission")
+	assert_eq(g.state.ship_classes.size(), 6, "ship classes attached")
+	assert_eq(g.offline_summary, {}, "no offline summary for a new game")
+	g.free()
+	_cleanup(dir)
+
+
+func test_offline_summary_and_mission_return() -> void:
+	var dir := _test_dir()
+	var g := _game(dir, 1000)
+	g.state.build_module("module_scrap_yard", 0, 0)
+	var rng := RandomNumberGenerator.new()
+	assert_eq(g.state.dispatch(0, ["crew_human_001"], 1000, rng)["error"], GameState.OK, "dispatch")
+	assert_eq(g.save_now(1000), SaveGame.OK, "save")
+	g.free()
+	var g2 := _game(dir, 1000 + 3600)
+	assert_eq(g2.offline_summary["seconds"], 3600, "an hour away")
+	assert_near(g2.offline_summary["gained"]["scrap"].to_float(), 1800.0, 0.0001, "1/s * 3600 * 0.5")
+	assert_eq(g2.offline_summary["ready_missions"], 1, "expedition came back")
+	assert_eq(g2.state.missions.queue.size(), MissionRules.QUEUE_MAX, "queue refilled while away")
+	assert_eq(g2.state.claim_mission(0, 1000 + 3600)["error"], GameState.OK, "claim after load")
+	g2.free()
+	_cleanup(dir)

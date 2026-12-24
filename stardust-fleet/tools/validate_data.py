@@ -101,6 +101,20 @@ def check_module_rules(root: Path) -> list:
     return errors
 
 
+def check_text_keys(root: Path) -> list:
+    """Every name_key in data/*.json must have Korean text in data/i18n/ko.json."""
+    errors = []
+    text_path = root / "data" / "i18n" / "ko.json"
+    if not text_path.exists():
+        return ["data/i18n/ko.json: missing"]
+    text = load(text_path)
+    for data_name, _schema, key in TARGETS:
+        for entry in load(root / "data" / data_name)[key]:
+            if entry["name_key"] not in text:
+                errors.append(f"ko.json: no text for {entry['name_key']} ({data_name})")
+    return errors
+
+
 def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     errors = []
@@ -110,6 +124,7 @@ def main() -> int:
     errors += check_crew_rules(root)
     errors += check_ship_class_rules(root)
     errors += check_module_rules(root)
+    errors += check_text_keys(root)
     if errors:
         print("DATA CHECK FAILED")
         for e in errors:

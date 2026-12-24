@@ -117,3 +117,15 @@ func format() -> String:
 	if exponent < PLAIN_FORMAT_MAX_EXP:
 		return str(int(round(to_float())))
 	return "%.2fe%d" % [mantissa, exponent]
+
+
+# Like format(), but small values keep one decimal place (rates such as 1.2/s).
+func format_rate() -> String:
+	if is_zero():
+		return "0"
+	if exponent < 2:
+		var v := to_float()
+		if v < 0.1:
+			return "%.2f" % v
+		return "%.1f" % v
+	return format()

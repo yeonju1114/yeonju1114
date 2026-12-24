@@ -17,7 +17,20 @@ const ERROR_KEYS := {
 	ShipLayout.ERR_OVERLAP: "ui.err.overlap",
 	ShipLayout.ERR_LOCKED: "ui.err.locked",
 	ShipLayout.ERR_NO_MODULE: "ui.err.no_module",
+	ShipLayout.ERR_SLOTS_FULL: "ui.err.slots_full",
+	ShipLayout.ERR_BAD_SPOT: "ui.err.bad_spot",
+	GameState.ERR_NOT_OWNED: "ui.err.not_owned",
+	GameState.ERR_ON_MISSION: "ui.err.on_mission",
+	GameState.ERR_PARTY_SIZE: "ui.err.party_size",
+	GameState.ERR_BAD_INDEX: "ui.err.bad_index",
+	GameState.ERR_NOT_READY: "ui.err.not_ready",
+	GameState.ERR_NOT_FOR_SALE: "ui.err.not_for_sale",
+	GameState.ERR_NO_DATA: "ui.err.no_data",
+	GameState.ERR_LOCKED_STORY: "ui.err.locked_story",
+	GameState.ERR_MAX_CHAPTER: "ui.err.max_chapter",
 }
+const COIN_ORDER := ["route_coin", "signal_coin", "awakening_shard"]
+const ALWAYS_SHOWN_COINS := ["route_coin", "signal_coin"]
 
 
 # [{id, amount: BigNum, per_sec: BigNum, text}] for resources held or produced (scrap always).
@@ -47,7 +60,7 @@ static func resource_rows(state: GameState) -> Array:
 		var amount := state.get_amount(id)
 		var rate: BigNum = rates.get(id, BigNum.from_float(0.0))
 		rows.append({"id": id, "amount": amount, "per_sec": rate,
-			"text": "%s (+%s/s)" % [amount.format(), rate.format()]})
+			"text": "%s (+%s/s)" % [amount.format(), rate.format_rate()]})
 	return rows
 
 
@@ -121,3 +134,152 @@ static func room_panel(state: GameState, instance_id: int) -> Dictionary:
 
 static func error_key(code: int) -> String:
 	return ERROR_KEYS.get(code, "ui.err.unknown")
+
+
+
+# ---------------------------------------------------------------- beta screens
+
+
+# [{id, amount: int}] inventory coins: route / signal always, others when held.
+static func coin_rows(state: GameState) -> Array:
+	var rows: Array = []
+	for id in COIN_ORDER:
+		if ALWAYS_SHOWN_COINS.has(id) or state.coin(id) > 0:
+			rows.append({"id": id, "amount": state.coin(id)})
+	return rows
+
+
+static func format_duration(sec: int) -> String:
+	sec = maxi(sec, 0)
+	if sec >= 3600:
+		return "%d:%02d:%02d" % [sec / 3600, (sec % 3600) / 60, sec % 60]
+	return "%d:%02d" % [sec / 60, sec % 60]
+
+
+static func _crew_row(state: GameState, crew_id: String) -> Dictionary:
+	var def: Dictionary = state.crew_defs.get(crew_id, {})
+	var lv := state.crew_roster.level(crew_id)
+	return {"crew_id": crew_id, "name_key": str(def.get("name_key", crew_id)), "race": str(def.get("race", "")),
+		"grade": int(def.get("grade", 1)), "role": str(def.get("role", "")), "level": lv,
+		"exp": state.crew_roster.get_exp(crew_id), "exp_next": CrewRoster.exp_to_next(lv),
+		"status": state.crew_status(crew_id), "location": state.layout.crew_location(crew_id)}
+
+
+static func _crew_before(a: Dictionary, b: Dictionary) -> bool:
+	if a["grade"] != b["grade"]:
+		return a["grade"] > b["grade"]
+	return a["crew_id"] < b["crew_id"]
+
+
+# Every owned crew, best grade first.
+static func crew_rows(state: GameState) -> Array:
+	var rows: Array = []
+	for crew_id in state.crew_roster.ids():
+		rows.append(_crew_row(state, crew_id))
+	rows.sort_custom(_crew_before)
+	return rows
+
+
+# Crew working in the room, in slot order.
+static func room_crew_rows(state: GameState, instance_id: int) -> Array:
+	var rows: Array = []
+	for crew_id in state.layout.room_crew(instance_id):
+		rows.append(_crew_row(state, crew_id))
+	return rows
+
+
+# Owned crew that could move into the room (not away, not already there); role match first.
+static func assignable_crew(state: GameState, instance_id: int) -> Array:
+	var m := state.layout.get_module(instance_id)
+	var role := "" if m.is_empty() else str(m["def"].get("main_role", ""))
+	var match_rows: Array = []
+	var other_rows: Array = []
+	for row in crew_rows(state):
+		if row["status"] == "mission" or row["location"] == instance_id:
+			continue
+		row["match"] = role != "" and row["role"] == role
+		(match_rows if row["match"] else other_rows).append(row)
+	return match_rows + other_rows
+
+
+# Crew that can join an expedition (not already away), best grade first.
+static func party_candidates(state: GameState) -> Array:
+	var rows: Array = []
+	for row in crew_rows(state):
+		if row["status"] != "mission":
+			rows.append(row)
+	return rows
+
+
+# Owned decorations with at least one copy not placed.
+static func deco_choices(state: GameState) -> Array:
+	var rows: Array = []
+	for deco_id in state.inventory.decoration_ids():
+		var left := state.inventory.available_decoration(state.layout, deco_id)
+		if left > 0:
+			var def: Dictionary = state.deco_defs.get(deco_id, {})
+			rows.append({"deco_id": deco_id, "name_key": str(def.get("name_key", deco_id)), "available": left,
+				"style": str(def.get("style", "")), "points": int(def.get("ambience_points", 0))})
+	return rows
+
+
+# Every decoration definition (shop items first, then by grade and id).
+static func shop_rows(state: GameState) -> Array:
+	var rows: Array = []
+	for deco_id in state.deco_defs:
+		var def: Dictionary = state.deco_defs[deco_id]
+		var price := state.deco_price(deco_id)
+		var err := GameState.OK
+		if price.is_empty():
+			err = GameState.ERR_NOT_FOR_SALE
+		elif not state.can_afford(price):
+			err = GameState.ERR_COST
+		rows.append({"deco_id": str(deco_id), "name_key": str(def.get("name_key", deco_id)),
+			"style": str(def.get("style", "")), "points": int(def.get("ambience_points", 0)),
+			"grade": int(def.get("grade", 1)), "source": str(def.get("source", "")), "price": price,
+			"owned": state.inventory.owned_decoration(deco_id),
+			"available": state.inventory.available_decoration(state.layout, deco_id), "error": err})
+	rows.sort_custom(func(a, b):
+		if (a["source"] == "shop") != (b["source"] == "shop"):
+			return a["source"] == "shop"
+		if a["grade"] != b["grade"]:
+			return a["grade"] < b["grade"]
+		return a["deco_id"] < b["deco_id"])
+	return rows
+
+
+static func queue_rows(state: GameState) -> Array:
+	var rows: Array = []
+	for i in state.missions.queue.size():
+		var id: String = state.missions.queue[i]
+		var def: Dictionary = state.mission_defs.get(id, {})
+		rows.append({"index": i, "mission_id": id, "name_key": str(def.get("name_key", id)),
+			"type": str(def.get("type", "")), "difficulty": float(def.get("difficulty", 0)),
+			"duration_sec": int(def.get("duration_sec", 0)), "battle": bool(def.get("use_battle_view", false)),
+			"rewards": def.get("rewards", {})})
+	return rows
+
+
+static func active_rows(state: GameState, now_unix: int) -> Array:
+	var rows: Array = []
+	for i in state.missions.active.size():
+		var e: Dictionary = state.missions.active[i]
+		var def: Dictionary = state.mission_defs.get(e["mission_id"], {})
+		var left := int(e["end_unix"]) - now_unix
+		rows.append({"index": i, "mission_id": str(e["mission_id"]), "name_key": str(def.get("name_key", e["mission_id"])),
+			"crew": e["crew"], "left_sec": maxi(left, 0), "ready": left <= 0})
+	return rows
+
+
+static func summon_info(state: GameState) -> Dictionary:
+	var info := {}
+	for kind in [Summon.NORMAL, Summon.ADVANCED]:
+		var cost: Dictionary = Summon.COST[kind]
+		var ok := true
+		for cur in cost:
+			if state.coin(cur) < int(cost[cur]):
+				ok = false
+		info[kind] = {"cost": cost, "can": ok}
+	info["pity_hero_left"] = Summon.PITY_HERO - int(state.progress["summon_since_hero"])
+	info["pity_legend_left"] = Summon.PITY_LEGEND - int(state.progress["summon_since_legend"])
+	return info

@@ -16,6 +16,7 @@ class ErrorCounter:
 
 
 func _init() -> void:
+	Locale.install("res://data/i18n/ko.json", "ko")  # UI tests format translated templates
 	var errors := ErrorCounter.new()
 	OS.add_logger(errors)
 	var passed := 0

@@ -104,28 +104,44 @@ func get_amount(resource_id: String) -> BigNum:
 # Resource id -> BigNum per second, summed over production rooms (v1.1 formula, sections 2 and 4).
 # Unknown crew or decoration ids are skipped.
 func per_sec() -> Dictionary:
-	var ids := layout.instance_ids()
 	var ambience := ambience_bonus()
 	var rates := {}
-	for id in ids:
-		var m: Dictionary = layout.get_module(id)
-		var def: Dictionary = m["def"]
-		if def.get("category", "") != "production" or def.get("main_resource") == null:
+	for id in layout.instance_ids():
+		var rate = _room_rate(id, ambience)
+		if rate == null:
 			continue
-		var crews := _room_crews(id)
-		var races: Array = []
-		for c in crews:
-			races.append(c["race"])
-		var styles: Array = []
-		for deco in _room_decos(id):
-			styles.append(str(deco.get("style", "")))
-		var module := {"main_role": str(def.get("main_role", "")), "level": int(m["level"]),
-			"slots_by_level": def.get("slots_by_level", [])}
-		var rate := ModuleProduction.calc_per_sec(BigNum.from_float(float(def.get("base_per_sec", 0))), module,
-			crews, Ambience.style_bonus(races, styles), ambience)
-		var res_id: String = str(def["main_resource"])
+		var res_id: String = str(layout.get_module(id)["def"]["main_resource"])
 		rates[res_id] = rate if not rates.has(res_id) else rates[res_id].add(rate)
 	return rates
+
+
+# {resource, rate: BigNum} of one production room; empty for other rooms.
+func room_rate(instance_id: int) -> Dictionary:
+	var rate = _room_rate(instance_id, ambience_bonus())
+	if rate == null:
+		return {}
+	return {"resource": str(layout.get_module(instance_id)["def"]["main_resource"]), "rate": rate}
+
+
+# BigNum per second, or null for a non-production room.
+func _room_rate(id: int, ambience: float):
+	var m: Dictionary = layout.get_module(id)
+	if m.is_empty():
+		return null
+	var def: Dictionary = m["def"]
+	if def.get("category", "") != "production" or def.get("main_resource") == null:
+		return null
+	var crews := _room_crews(id)
+	var races: Array = []
+	for c in crews:
+		races.append(c["race"])
+	var styles: Array = []
+	for deco in _room_decos(id):
+		styles.append(str(deco.get("style", "")))
+	var module := {"main_role": str(def.get("main_role", "")), "level": int(m["level"]),
+		"slots_by_level": def.get("slots_by_level", [])}
+	return ModuleProduction.calc_per_sec(BigNum.from_float(float(def.get("base_per_sec", 0))), module,
+		crews, Ambience.style_bonus(races, styles), ambience)
 
 
 # Ship-wide ambience bonus (section 4-1) from every room and its decorations.

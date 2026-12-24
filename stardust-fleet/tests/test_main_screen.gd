@@ -56,7 +56,7 @@ func test_build_then_level_up_flow() -> void:
 	var s := _screen()
 	s.select_cell(0, 0)
 	assert_eq(s.build("prod"), GameState.OK, "build ok")
-	assert_eq(s.status_key, "ui.ok", "status")
+	assert_eq(s.status_key, "msg.built", "status")
 	assert_eq(s.get_room_buttons().size(), 1, "room drawn")
 	assert_eq(s.get_cell_buttons().size(), 6, "two cells covered")
 	assert_true(s.selected_instance > 0, "new room selected")
@@ -97,4 +97,106 @@ func test_refresh_after_tick_updates_resources() -> void:
 	s.state.tick(10.0)
 	s.refresh()
 	assert_true(not s.get_resource_text().contains("30 (+"), "amount changed: " + s.get_resource_text())
+	s.free()
+
+
+
+# Full data set from data/*.json, like the real game.
+func _real_screen() -> Control:
+	var g := GameState.new_game(_load("module.json", "modules"), _load("crew.json", "crew"),
+		_load("decoration.json", "decorations"), {"id": "class_scavenger", "chapter": 1, "grid_cols": 4, "grid_rows": 2})
+	g.mission_defs = _load("mission.json", "missions")
+	var classes: Array = JSON.parse_string(FileAccess.get_file_as_string("res://data/ship_class.json"))["ship_classes"]
+	g.ship_classes = classes
+	g.apply_start_pack()
+	g.resources["scrap"] = BigNum.from_float(5000.0)
+	var s: Control = MainScreenScript.new()
+	s.now_override = 1000
+	s.rng.seed = 3
+	s.bind(g)
+	return s
+
+
+func _load(file: String, key: String) -> Dictionary:
+	var result := {}
+	for e in JSON.parse_string(FileAccess.get_file_as_string("res://data/" + file))[key]:
+		result[str(e["id"])] = e
+	return result
+
+
+func _find(buttons: Array, meta: String, value) -> Button:
+	for b in buttons:
+		if b.has_meta(meta) and b.get_meta(meta) == value:
+			return b
+	return null
+
+
+func test_room_crew_and_decoration_through_panel() -> void:
+	var s := _real_screen()
+	s.select_cell(0, 0)
+	assert_eq(s.build("module_scrap_yard"), GameState.OK, "build")
+	s.set_panel_mode("crew")
+	var crew_b := _find(s.buttons_in("ship"), "crew_id", "crew_human_001")
+	assert_true(crew_b != null, "start crew listed")
+	crew_b.pressed.emit()
+	assert_eq(s.state.crew_status("crew_human_001"), "room", "assigned by button")
+	s.set_panel_mode("deco", 0)
+	var deco_b := _find(s.buttons_in("ship"), "deco_id", "deco_plant_01")
+	assert_true(deco_b != null, "start decoration listed")
+	deco_b.pressed.emit()
+	assert_eq(s.state.room_spots(s.selected_instance)[0], "deco_plant_01", "placed by button")
+	assert_true(s.state.ambience_bonus() > 0.0, "ambience up")
+	s.free()
+
+
+func test_shop_and_summon_tabs() -> void:
+	var s := _real_screen()
+	s.show_tab("shop")
+	var buy_b := _find(s.buttons_in("shop"), "deco_id", "deco_lamp_01")
+	assert_true(buy_b != null and not buy_b.disabled, "lamp for sale")
+	buy_b.pressed.emit()
+	assert_eq(s.state.inventory.owned_decoration("deco_lamp_01"), 1, "bought")
+	s.show_tab("summon")
+	var sum_b := _find(s.buttons_in("summon"), "kind", Summon.NORMAL)
+	assert_true(sum_b != null and not sum_b.disabled, "20 route coins allow a normal summon")
+	sum_b.pressed.emit()
+	assert_eq(s.state.coin("route_coin"), 10, "10 spent")
+	assert_true(not s.last_summon.is_empty(), "result shown")
+	assert_true(_find(s.buttons_in("summon"), "kind", Summon.ADVANCED).disabled, "no signal coins")
+	s.free()
+
+
+func test_mission_flow_with_battle_and_popup() -> void:
+	var s := _real_screen()
+	s.slow_refresh()
+	assert_eq(s.state.missions.queue, ["mission_ch1_salvage"], "first mission arrives")
+	s.state.missions.queue = ["mission_ch1_patrol"]
+	s.show_tab("mission")
+	_find(s.buttons_in("mission"), "queue_index", 0).pressed.emit()
+	assert_eq(s.selected_queue, 0, "mission selected")
+	_find(s.buttons_in("mission"), "crew_id", "crew_human_001").pressed.emit()
+	assert_eq(s.party, ["crew_human_001"], "picked")
+	assert_eq(s.dispatch_selected(), GameState.OK, "dispatched")
+	assert_eq(s.state.crew_status("crew_human_001"), "mission", "away")
+	s.now_override = 1000 + 90
+	assert_eq(s.claim(0), GameState.OK, "claimed")
+	assert_true(s.is_battle_playing(), "patrol uses the battle view")
+	s.skip_battle()
+	assert_true(not s.is_battle_playing(), "battle closed")
+	assert_true(s.has_popup(), "result popup")
+	assert_eq(s.popup_title(), TranslationServer.translate("mission.ch1_patrol"), "translated mission name")
+	s.close_popup()
+	assert_true(not s.has_popup(), "closed")
+	s.free()
+
+
+func test_ship_upgrade_from_panel() -> void:
+	var s := _real_screen()
+	s.state.missions.add_story_flag("ch1_clear")
+	s.state.resources["ore"] = BigNum.from_float(500.0)
+	s.clear_selection()
+	assert_eq(s.upgrade_ship(), GameState.OK, "upgrade")
+	assert_eq(s.state.layout.cols, 5, "hauler grid")
+	assert_true(s.has_popup(), "chapter popup")
+	assert_eq(s.get_cell_buttons().size(), 15, "5x3 cells")
 	s.free()
