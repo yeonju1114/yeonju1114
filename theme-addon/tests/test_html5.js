@@ -1,0 +1,10 @@
+const {chromium}=require('/opt/node-tools/node_modules/playwright');const fs=require('fs');
+(async()=>{const b=await chromium.launch();const p=await b.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.goto('file://'+'/home/user/theme-work/v5/pkg/patcher.html');
+await p.setInputFiles('#f','/home/user/theme-work/v5/t_B1.xml');
+await p.waitForSelector('#msg a');
+const [d]=await Promise.all([p.waitForEvent('download'),p.click('#msg a')]);
+await d.saveAs('/tmp/dl.xml');
+const same=fs.readFileSync('/tmp/dl.xml','utf8')===fs.readFileSync('/home/user/theme-work/v5/t_B.xml','utf8');
+console.log('msg',await p.textContent('#msg'),'| identical to node output:',same,'| errors',errs);
+await b.close();})();

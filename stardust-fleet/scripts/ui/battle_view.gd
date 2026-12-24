@@ -10,8 +10,8 @@ signal finished
 
 const DURATION := 4.0
 const HIT_EVERY := 0.35
-const VIEW_W := 640
-const VIEW_H := 360
+const VIEW_W := 480
+const VIEW_H := 270
 # End HP ratios per outcome: [ally, enemy]
 const END_HP := {"great": [0.8, 0.0], "success": [0.4, 0.0], "fail": [0.0, 0.45]}
 
@@ -20,15 +20,17 @@ var speed := 1.0
 var elapsed := 0.0
 var done := false
 
-var _ally_bar: ProgressBar
-var _enemy_bar: ProgressBar
+var _ally_bar: ColorRect
+var _enemy_bar: ColorRect
 var _log: Label
 var _since_hit := 0.0
 var _rng := RandomNumberGenerator.new()
 var _ally_names: Array = []
+var _title_font: Font
 
 
-func play(result: Dictionary, state: GameState) -> void:
+func play(result: Dictionary, state: GameState, title_font: Font = null) -> void:
+	_title_font = title_font
 	outcome = str(result.get("outcome", "success"))
 	_rng.randomize()
 	for crew_id in result.get("crew", []):
@@ -41,57 +43,65 @@ func _build(title: String, state: GameState, crew: Array) -> void:
 	size = Vector2(VIEW_W, VIEW_H)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
-	bg.color = Color(0.02, 0.02, 0.05, 1.0)
+	bg.color = UiKit.c(Palette.VOID)
 	bg.size = Vector2(VIEW_W, VIEW_H)
 	add_child(bg)
-	var t := UiKit.label(title + "  -  " + tr("ui.battle"), UiKit.SELECT_COLOR)
-	t.position = Vector2(12, 10)
+	var t := UiKit.label(title + " - " + tr("ui.battle"), Palette.SELECT)
+	if _title_font != null:
+		t.add_theme_font_override("font", _title_font)
+		t.add_theme_font_size_override("font_size", 12)
+	t.position = Vector2(10, 8)
 	add_child(t)
 	for i in crew.size():
-		var c: Dictionary = state.crew_defs.get(crew[i], {})
+		var cd: Dictionary = state.crew_defs.get(crew[i], {})
 		var r := ColorRect.new()
-		r.color = UiKit.RACE_COLORS.get(str(c.get("race", "")), UiKit.OTHER_COLOR)
-		r.position = Vector2(90 + (i % 2) * 40, 90 + (i / 2) * 44)
-		r.size = Vector2(24, 30)
+		r.color = UiKit.RACE_COLORS.get(str(cd.get("race", "")), UiKit.c(Palette.TEXT))
+		r.position = Vector2(70 + (i % 2) * 44, 62 + (i / 2) * 40)
+		r.size = Vector2(16, 24)
 		add_child(r)
-		var n := UiKit.label(_ally_names[i], UiKit.grade_color(int(c.get("grade", 1))))
-		n.position = Vector2(r.position.x - 12, r.position.y + 32)
+		var n := UiKit.label(_ally_names[i])
+		n.add_theme_color_override("font_color", UiKit.grade_color(int(cd.get("grade", 1))))
+		n.position = Vector2(r.position.x - 10, r.position.y + 25)
 		add_child(n)
 	var enemy := ColorRect.new()
-	enemy.color = Color(0.55, 0.2, 0.25)
-	enemy.position = Vector2(450, 80)
-	enemy.size = Vector2(80, 80)
+	enemy.color = UiKit.c(Palette.WARN).darkened(0.3)
+	enemy.position = Vector2(340, 56)
+	enemy.size = Vector2(60, 60)
 	add_child(enemy)
-	var en := UiKit.label(tr("ui.enemy"), UiKit.BAD_COLOR)
-	en.position = Vector2(462, 164)
+	var en := UiKit.label(tr("ui.enemy"), Palette.WARN)
+	en.position = Vector2(346, 118)
 	add_child(en)
-	_ally_bar = _bar(Vector2(60, 200), UiKit.GOOD_COLOR)
-	_enemy_bar = _bar(Vector2(400, 200), UiKit.BAD_COLOR)
-	_log = UiKit.label("", Color.WHITE)
-	_log.position = Vector2(60, 230)
-	_log.size = Vector2(520, 60)
+	_ally_bar = _bar(Vector2(40, 150), UiKit.c(Palette.OK))
+	_enemy_bar = _bar(Vector2(300, 150), UiKit.c(Palette.WARN))
+	_log = UiKit.label("")
+	_log.position = Vector2(40, 166)
+	_log.size = Vector2(400, 40)
 	_log.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	add_child(_log)
 	var row := UiKit.hrow()
-	row.position = Vector2(VIEW_W - 170, VIEW_H - 30)
+	row.position = Vector2(VIEW_W - 136, VIEW_H - 22)
 	add_child(row)
 	for b in [UiKit.button(tr("ui.speed_x2"), _toggle_speed), UiKit.button(tr("ui.skip"), skip)]:
-		b.custom_minimum_size = Vector2(76, 20)
+		b.custom_minimum_size = Vector2(62, 14)
 		row.add_child(b)
 
 
-func _bar(pos: Vector2, color: Color) -> ProgressBar:
-	var b := ProgressBar.new()
-	b.position = pos
-	b.size = Vector2(180, 10)
-	b.max_value = 1.0
-	b.step = 0.001
-	b.value = 1.0
-	b.show_percentage = false
-	b.add_theme_stylebox_override("fill", UiKit.box(color, color))
-	b.add_theme_stylebox_override("background", UiKit.box(Color(0.15, 0.15, 0.2), Color(0.3, 0.3, 0.35)))
-	add_child(b)
-	return b
+const BAR_W := 140.0
+
+
+# Background strip plus a fill rect whose width shows the HP ratio.
+func _bar(pos: Vector2, color: Color) -> ColorRect:
+	var back := ColorRect.new()
+	back.position = pos - Vector2(1, 1)
+	back.size = Vector2(BAR_W + 2, 8)
+	back.color = UiKit.c(Palette.OUTLINE)
+	add_child(back)
+	var fill := ColorRect.new()
+	fill.position = pos
+	fill.size = Vector2(BAR_W, 6)
+	fill.color = color
+	add_child(fill)
+	return fill
 
 
 func _toggle_speed() -> void:
@@ -109,8 +119,8 @@ func advance(dt: float) -> void:
 	elapsed += dt
 	var k := clampf(elapsed / DURATION, 0.0, 1.0)
 	var end: Array = END_HP.get(outcome, END_HP["success"])
-	_ally_bar.value = lerpf(1.0, end[0], k)
-	_enemy_bar.value = lerpf(1.0, end[1], k)
+	_ally_bar.size.x = BAR_W * lerpf(1.0, end[0], k)
+	_enemy_bar.size.x = BAR_W * lerpf(1.0, end[1], k)
 	_since_hit += dt
 	if _since_hit >= HIT_EVERY and k < 1.0:
 		_since_hit = 0.0

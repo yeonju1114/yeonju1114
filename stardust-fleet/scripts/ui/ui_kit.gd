@@ -1,47 +1,53 @@
-# Role: Small UI helpers shared by the screens (labels, buttons, colors, text formatting)
-# Usage: var b := UiKit.button(tr("ui.ok"), func(): print("pressed"))
+# Role: Small UI helpers shared by the screens (labels, buttons, palette colors, text formatting)
+# Usage: UiKit.set_palette("warm_ruin"); var b := UiKit.button(tr("ui.build"), func(): pass)
 # Author: YeonJu / Version : 1.0
 class_name UiKit
 extends RefCounted
 
-# Placeholder look until pixel assets exist: flat colors only.
+# Colors come from the current Palette set (docs/art_design.md 2-5, 2-6).
+# Placeholder shapes only until pixel assets exist.
 
-const GRADE_COLORS := [Color(0.62, 0.62, 0.66), Color(0.42, 0.78, 0.42), Color(0.38, 0.6, 0.95),
-	Color(0.72, 0.45, 0.92), Color(0.98, 0.78, 0.3)]
+const GRADE_INDEX := [Palette.TEXT_DIM, Palette.OK, Palette.ACC_CMD, Palette.ACC_PROD, Palette.GLOW]  # art_design 2-6
+const STYLE_INDEX := {"ruin": 9, "cozy": 12, "tech": 11, "neon": 9, "organic": 10, "void": 5}  # art_design 2-4
+const CATEGORY_INDEX := {"production": Palette.ACC_PROD, "living": Palette.ACC_LIVE}
+# Race marker colors (fixed until crew sprites exist).
 const RACE_COLORS := {
-	"human": Color(0.85, 0.7, 0.55), "android": Color(0.6, 0.75, 0.85), "demon": Color(0.85, 0.3, 0.3),
-	"xeno": Color(0.45, 0.8, 0.5), "cyborg": Color(0.7, 0.7, 0.6), "ether": Color(0.7, 0.6, 0.95),
+	"human": Color("#e0b48a"), "android": Color("#9cc3d8"), "demon": Color("#d9534f"),
+	"xeno": Color("#7fcf7a"), "cyborg": Color("#b8b49a"), "ether": Color("#b9a4f2"),
 }
-const CATEGORY_COLORS := {
-	"production": Color(0.24, 0.42, 0.66),
-	"living": Color(0.32, 0.56, 0.34),
-}
-const OTHER_COLOR := Color(0.45, 0.45, 0.5)
-const EMPTY_COLOR := Color(0.1, 0.1, 0.14)
-const SELECT_COLOR := Color(0.95, 0.8, 0.3)
-const PANEL_COLOR := Color(0.08, 0.08, 0.12)
-const BG_COLOR := Color(0.04, 0.04, 0.07)
-const GOOD_COLOR := Color(0.5, 0.9, 0.5)
-const BAD_COLOR := Color(0.95, 0.45, 0.4)
-const DIM_COLOR := Color(0.6, 0.6, 0.66)
+
+static var pal: Array = Palette.colors(Palette.DEFAULT_SET)
+
+
+static func set_palette(set_name: String) -> void:
+	pal = Palette.colors(set_name)
+
+
+static func c(index: int) -> Color:
+	return pal[index]
 
 
 static func grade_color(grade: int) -> Color:
-	return GRADE_COLORS[clampi(grade, 1, 5) - 1]
+	return pal[GRADE_INDEX[clampi(grade, 1, 5) - 1]]
 
 
-static func label(text: String, color: Color = Color.WHITE) -> Label:
+static func style_color(style: String) -> Color:
+	return pal[STYLE_INDEX.get(style, Palette.TEXT_DIM)]
+
+
+static func label(text: String, color_index: int = Palette.TEXT) -> Label:
 	var l := Label.new()
 	l.text = text
-	if color != Color.WHITE:
-		l.add_theme_color_override("font_color", color)
+	if color_index != Palette.TEXT:
+		l.add_theme_color_override("font_color", pal[color_index])
 	return l
 
 
-static func wrap_label(text: String, color: Color = Color.WHITE) -> Label:
-	var l := label(text, color)
+static func wrap_label(text: String, color_index: int = Palette.TEXT) -> Label:
+	var l := label(text, color_index)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	l.custom_minimum_size = Vector2(40, 0)
 	return l
 
 
@@ -59,34 +65,35 @@ static func wide(b: Button) -> Button:
 	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.custom_minimum_size = Vector2(20, 0)
 	return b
 
 
-static func box(color: Color, border: Color, width: int = 1) -> StyleBoxFlat:
+static func box(bg_index: int, border_index: int, margin: int = 0) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
-	s.bg_color = color
-	s.set_border_width_all(width)
-	s.border_color = border
+	s.bg_color = pal[bg_index]
+	s.set_border_width_all(1)
+	s.border_color = pal[border_index]
+	s.set_content_margin_all(margin)
 	return s
 
 
-static func panel(color: Color = PANEL_COLOR) -> PanelContainer:
+static func panel(bg_index: int = Palette.BG_MID) -> PanelContainer:
 	var p := PanelContainer.new()
-	var s := box(color, color.lightened(0.2))
-	s.set_content_margin_all(3)
-	p.add_theme_stylebox_override("panel", s)
+	p.add_theme_stylebox_override("panel", box(bg_index, Palette.OUTLINE, 3))
 	return p
 
 
 static func hrow() -> HBoxContainer:
 	var h := HBoxContainer.new()
-	h.add_theme_constant_override("separation", 4)
+	h.add_theme_constant_override("separation", 3)
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return h
 
 
 static func vlist() -> VBoxContainer:
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 2)
+	v.add_theme_constant_override("separation", 1)
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return v
 
@@ -103,12 +110,12 @@ static func scroll_list() -> Array:
 
 
 static func clear(node: Node) -> void:
-	for c in node.get_children():
-		node.remove_child(c)
-		c.queue_free()
+	for ch in node.get_children():
+		node.remove_child(ch)
+		ch.queue_free()
 
 
-# "scrap 55 / ore 10" (translated) from {id: BigNum}
+# Translated "scrap 55 / ore 10" from {id: BigNum}
 static func cost_text(node: Node, cost: Dictionary) -> String:
 	var parts: PackedStringArray = []
 	for id in cost:
@@ -122,8 +129,7 @@ static func reward_text(node: Node, rewards: Dictionary) -> String:
 	for id in rewards:
 		if id == "story_flag":
 			continue
-		var v = rewards[id]
-		parts.append("%s %s" % [node.tr("res." + str(id)), str(int(round(float(v))))])
+		parts.append("%s %s" % [node.tr("res." + str(id)), str(int(round(float(rewards[id]))))])
 	return ", ".join(parts)
 
 

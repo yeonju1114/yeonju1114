@@ -22,7 +22,7 @@
 | Summon | `scripts/core/summon.gd` | 구현됨 (§11, 베타 기본값) |
 | MissionRules | `scripts/core/mission_rules.gd` | 구현됨 (§12, 베타 기본값) |
 | BattleView | `scripts/ui/battle_view.gd` | 구현됨 (판정 결과를 보여 주는 연출만, 건너뛰기·배속) |
-| HintModel / Locale | `scripts/core/hint_model.gd`, `scripts/game/locale.gd` | 구현됨 (모치 안내, `data/i18n/ko.json` 한글 문구) |
+| HintModel | `scripts/core/hint_model.gd` | 구현됨 (모치 안내 문구 키 선택) |
 
 1차 베타 범위·기본값·실행 방법은 [BETA.md](BETA.md).
 
@@ -203,25 +203,30 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 
 테스트: `tests/test_game_state.gd`, `tests/test_game.gd` (시작·오프라인·자동 저장 타이머·손상 세이브, 프레임 없이 실행).
 
-## 9. 메인 화면 (카드 9 → 1차 베타에서 탭 5개로 확장)
+## 9. 메인 화면 (카드 9 + 1차 베타)
 
-범위: 카드 9의 **격자 표시·자원 표시·건설·레벨업**만. 승무원 배치·꾸미기 모드·원정·소환 탭은 이후 카드.
+범위: 격자·자원·건설·레벨업(카드 9) + 베타의 장식·승무원 탭, 원정·소환·상점 페이지, 전투 연출, 팝업.
 
 | 항목 | 규칙 |
 |---|---|
 | 구성 | `scenes/main.tscn` (`run/main_scene`) + `scripts/ui/main_screen.gd`. 화면 계산은 `scripts/core/main_screen_model.gd`(`MainScreenModel`, static, 테스트 대상)에 두고 UI는 표시·입력만 |
-| 배치 (640×360, 베타) | 위: 자원·코인 바 + 분위기 / 가운데: 탭 내용 (함선 탭은 왼쪽 격자 + 오른쪽 패널) / 아래: 상태(모치) 줄 + 탭 버튼 [함선·승무원·원정·소환·상점] |
+| 배치 (480×270) | [art_design.md](art_design.md) §2-2 구역: 자원 바 `(0,0,480,16)` / 함선 뷰 `(0,16,304,222)` / 선택 패널 `(304,16,176,222)` + 탭 3개(방·장식·승무원, 베타에서 모두 동작) / 대사 줄 `(0,238,304,16)` = 상태 메시지 / 코인 줄 `(304,238,176,16)` / 하단 메뉴 `(0,254,480,16)` 버튼 5개: 원정 지도·소환은 페이지 `(0,16,480,222)`를 열고 외관·스토리·워프는 틀만. 장식 상점 페이지는 장식 탭에서 연다 |
+| 방 타일 표시 (베타) | 바닥 위에 근무 승무원 3×6(종족 색), 장식 지점 x = `(i+1) × 방 너비 / (지점 수+1)`에 장식 4×4(스타일 색), 빈 지점은 2×2 점 (art_design.md §2-4 임시 표현) |
+| 격자 | 셀 **32×32 고정**, 함선 뷰 가운데 정렬. 방 타일 = 바탕(인덱스 3) + 외곽선 1px(6, 선택 시 15) + 천장 띠 3px(카테고리 색 9/10/11) + 바닥 4px(4). 방 이름·레벨은 타일에 쓰지 않고 툴팁·선택 패널에 표시 |
+| 색 | `scripts/ui/palette.gd`(`Palette`)의 16색 세트 (art_design.md §2-5). 지금은 `warm_ruin` 고정, 챕터별 스왑은 셰이더 카드에서 |
+| 화면 기준 | `stretch/scale_mode = integer`, 최소 창 크기 480×270 (`_ready`에서 설정) |
 | 자원 바 | `MainScreenModel.resource_rows(state)`: 보유량 > 0 이거나 초당 생산 > 0 인 자원 + 고철은 항상. 순서는 `RESOURCE_ORDER`(scrap, ore, fuel) 후 나머지 id 사전순. 표시 `보유량 (+초당/s)`, 수치는 `BigNum.format()` |
 | 분위기 | `GameState.ambience_bonus()` (§4-1, per_sec과 같은 값)를 정수 %로 표시 |
 | 격자 | `rooms(state)`: 방마다 `{instance_id, module_id, name_key, col, row, w, h, level}` (instance_id 순). 빈 셀은 버튼, `cell_owner(state, col, row)`로 클릭한 셀의 방을 찾음 (없으면 0) |
 | 빈 셀 선택 | `build_options(state, col, row)`: 모든 방 정의를 `(unlock_chapter, id)` 순으로, 오류 코드는 배치 오류(ShipLayout) → 비용 부족(`GameState.ERR_COST`) → `OK` 순. 오류가 있으면 버튼 비활성 |
 | 방 선택 | `room_panel(state, instance_id)`: `{module_id, name_key, level, slots, level_up_cost, error}`. `slots`는 현재 레벨의 근무 슬롯 수(표의 마지막 값 유지), `error`는 `OK` 또는 `ERR_COST` |
 | 상태 메시지 | 건설·레벨업 결과 코드를 `error_key(code)`로 텍스트 키(`ui.err.*`)로 바꿔 표시 |
-| 텍스트 | 화면 문구는 모두 키(`ui.*`, `res.*`, `module.*`)를 `tr()`로 표시. 번역 파일이 없으면 키가 그대로 보임 (**확인 필요**: 번역 파일 형식, 한글 도트 폰트 — design.md §10·§15) |
-| 그림 | 에셋 전 단계라 방은 카테고리 색 사각형(생산/거주) + 이름·레벨 글자 (**임시**) |
+| 텍스트 | 화면 문구는 모두 키(`ui.*`, `res.*`, `module.*`)를 `tr()`로 표시. 번역은 `locale/strings.csv`(`keys,ko,en`), 기본 로캘 `ko`(`Game._ready`). 폰트는 갈무리(Galmuri9 본문 10px, Galmuri11 제목 12px, 안티앨리어싱 끔), `assets/fonts/`에 OFL.txt 동봉 |
+| 번역 검사 | `tools/validate_data.py`: CSV 머리줄·키 중복·빈 `ko` 검사. 필수 키 = `module.json`의 `name_key` + 방 자원 `res.<id>` + `scripts/`의 `"ui.*"` 문자열. 베타부터 모든 데이터(승무원·장식·함급·원정 포함)의 `name_key`가 필수. `en` 열은 베타 문구가 비어 있음(이후 번역 카드) |
+| 그림 | 에셋 전 단계라 방 타일은 위 규격의 색 블록 (**임시**, 스프라이트로 교체 예정) |
 | 갱신 | 0.25초마다 자원 바·패널 갱신. 게임 진행(틱·저장)은 `Game` autoload 담당 그대로 |
 
-테스트: `tests/test_main_screen_model.gd` (자원 행 순서·표시 조건, 격자 방·셀 소유, 건설 목록 오류 우선순위, 방 패널 비용·슬롯, 오류 키), `tests/test_game_state.gd` (`ambience_bonus`), `tests/test_main_screen.gd` (씬 스크립트에 상태를 주입해 셀 선택 → 건설 → 레벨업 흐름, 화면 없이 실행).
+테스트: `tests/test_main_screen_model.gd` (자원 행 순서·표시 조건, 격자 방·셀 소유, 건설 목록 오류 우선순위, 방 패널 비용·슬롯, 오류 키), `tests/test_game_state.gd` (`ambience_bonus`), `tests/test_main_screen.gd` (상태 주입 흐름 + 구역·셀 32·가운데 정렬·탭·하단 메뉴·폰트, 실제 데이터로 승무원·장식·상점·소환·원정·함급 흐름), `tests/test_palette.gd` (3세트 16색 값), `tests/test_locale.gd` (ko 번역 로드).
 
 ## 10. 세이브 version 2 상태 (승무원·인벤토리·미션)
 

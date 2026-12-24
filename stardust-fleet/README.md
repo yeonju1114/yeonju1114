@@ -7,16 +7,17 @@
 | 경로 | 내용 |
 |---|---|
 | `docs/design.md` | 통합 설계서 |
+| `docs/art_design.md` | 디자인 설계도 v1.0 (12/20 확정) (화면 배치·팔레트·스프라이트 규격·폰트·번역, 목업은 `docs/art/`) |
 | `docs/CODING_RULES.md` | Claude Code·로컬 Llama 공통 코딩 규칙 |
 | `docs/MODULE_SPECS.md` | 모듈 명세 (공식·상수·데이터 규칙) |
 | `docs/BETA.md` | **1차 베타 범위·기본값·실행 방법·검증 기록** |
 | `data/` | `crew`, `ship_class`, `module`, `decoration`, `mission` JSON + `schema/` |
 | `scripts/core/` | 순수 로직 (BigNum, ModuleProduction(v1.1), Ambience, ShipLayout, OfflineReward, SaveGame, GameState, MainScreenModel) |
 | `scripts/game/` | `game.gd` autoload `Game` (데이터·세이브 로드, 틱 루프, 30초 자동 저장) |
-| `scripts/ui/`, `scenes/` | 메인 화면 (`main.tscn`: 함선·승무원·원정·소환·상점 탭, 전투 연출, 팝업) |
-| `data/i18n/ko.json` | 화면 한글 문구 (키 → 문장) |
-| `assets/fonts/` | 갈무리9 도트 폰트 (SIL OFL 1.1, `Galmuri-OFL.txt`) |
+| `scripts/ui/`, `scenes/` | 메인 화면 (`main.tscn`: 오른쪽 패널 방·장식·승무원 탭, 원정 지도·소환·상점 페이지, 전투 연출, 팝업) |
 | `export_presets.cfg` | Windows·macOS·Linux 내보내기 설정 (`../build/` 로 출력) |
+| `assets/fonts/` | 갈무리 Galmuri9·Galmuri11 (SIL OFL 1.1, `OFL.txt` 동봉) |
+| `locale/strings.csv` | 화면 문구 번역 (`keys,ko,en`, 기본 로캘 ko) |
 | `tests/` | 헤드리스 테스트 러너(`run_tests.gd`, 런타임 오류도 FAIL 처리) + 테스트 |
 | `tools/` | `check.sh`(품질 게이트), `validate_data.py`, `check_forbidden.sh`, `run_local_task.py`(로컬 모델 자동 실행) |
 | `tasks/` | 로컬 Llama용 작업 카드·프롬프트, `checks/`(카드 조건 검사기) |
@@ -59,7 +60,7 @@ Godot가 없으면 3단계(GDScript 테스트)는 건너뛰며, 이 경우 **GDS
 - 모든 수치는 초기 안 (프로토타입에서 튜닝)
 - 모듈 생산(`module_production.gd`)은 v1.1 공식. `style_bonus`·`ambience_bonus`는 `Ambience`가 계산해 전달 (MODULE_SPECS §4)
 - 레벨업 비용 증가율 1.10, 새 게임 시작 고철 50은 초기 안 (MODULE_SPECS §8)
-- 화면은 베타: 방·승무원은 색 사각형(임시). 글자는 `data/i18n/ko.json` + 갈무리9 폰트
+- 화면은 베타: 방 타일·승무원·장식은 색 블록(임시). 글자는 `locale/strings.csv` + 갈무리 폰트
 - 1차 베타 기본값(경험치 곡선, 시작 구성, 소환·원정 수치 등)은 [docs/BETA.md](docs/BETA.md)
 
 ## 빌드 (내보내기)

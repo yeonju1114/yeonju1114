@@ -20,6 +20,8 @@ func _module_defs() -> Dictionary:
 func _screen() -> Control:
 	var g := GameState.new_game(_module_defs(), {}, {}, {"id": "c", "chapter": 1, "grid_cols": 4, "grid_rows": 2})
 	var s: Control = MainScreenScript.new()
+	s.state = g  # set before entering the tree so _ready does not look for the Game autoload
+	(Engine.get_main_loop() as SceneTree).root.add_child(s)  # theme and fonts resolve only inside the tree
 	s.bind(g)
 	return s
 
@@ -100,6 +102,46 @@ func test_refresh_after_tick_updates_resources() -> void:
 	s.free()
 
 
+func test_layout_regions_and_fixed_cell() -> void:
+	var s := _screen()
+	assert_eq(s.CELL, 32, "cell 32")
+	assert_eq(s.grid_origin(), Vector2(88, 95), "4x2 grid centered in ship view (0,16,304,222)")
+	var b: Button = s.get_cell_buttons()[0]
+	assert_eq(b.size, Vector2(32, 32), "empty cell size")
+	s.select_cell(0, 0)
+	s.build("prod")
+	var room: Button = s.get_room_buttons()[0]
+	assert_eq(room.size, Vector2(64, 32), "2x1 room tile")
+	assert_eq(room.text, "", "no text on tile")
+	assert_true(room.tooltip_text.contains("Lv1"), "name and level in tooltip: " + room.tooltip_text)
+	s.free()
+
+
+func test_tabs_and_bottom_menu() -> void:
+	var s := _screen()
+	var tabs: Array = s.get_tab_buttons()
+	assert_eq(tabs.size(), 3, "three tabs")
+	for t in tabs:
+		assert_true(not t.disabled, "room, deco and crew tabs work in the beta")
+	var menu: Array = s.get_menu_buttons()
+	assert_eq(menu.size(), 5, "five bottom menu buttons")
+	assert_true(not menu[0].disabled and not menu[1].disabled, "expedition and summon open pages")
+	assert_true(menu[2].disabled and menu[3].disabled and menu[4].disabled, "exterior, story, warp are frames")
+	for m in menu:
+		assert_true(m.position.y + m.size.y <= 270, "menu button inside the screen: " + str(m.size))
+	s.select_cell(0, 0)
+	s.build("prod")
+	assert_eq(s.get_status_rect(), Rect2(0, 238, 304, 16), "status in dialogue strip")
+	s.free()
+
+
+func test_galmuri_theme_font() -> void:
+	var s := _screen()
+	assert_true(s.theme.default_font != null and s.theme.default_font.resource_path.ends_with("Galmuri9.ttf"),
+		"Galmuri9 default font")
+	assert_eq(s.theme.default_font_size, 10, "10px body")
+	s.free()
+
 
 # Full data set from data/*.json, like the real game.
 func _real_screen() -> Control:
@@ -111,6 +153,8 @@ func _real_screen() -> Control:
 	g.apply_start_pack()
 	g.resources["scrap"] = BigNum.from_float(5000.0)
 	var s: Control = MainScreenScript.new()
+	s.state = g
+	(Engine.get_main_loop() as SceneTree).root.add_child(s)
 	s.now_override = 1000
 	s.rng.seed = 3
 	s.bind(g)
@@ -135,13 +179,15 @@ func test_room_crew_and_decoration_through_panel() -> void:
 	var s := _real_screen()
 	s.select_cell(0, 0)
 	assert_eq(s.build("module_scrap_yard"), GameState.OK, "build")
-	s.set_panel_mode("crew")
-	var crew_b := _find(s.buttons_in("ship"), "crew_id", "crew_human_001")
+	s.set_panel_tab("crew")
+	var crew_b := _find(s.buttons_in("panel"), "crew_id", "crew_human_001")
 	assert_true(crew_b != null, "start crew listed")
 	crew_b.pressed.emit()
 	assert_eq(s.state.crew_status("crew_human_001"), "room", "assigned by button")
-	s.set_panel_mode("deco", 0)
-	var deco_b := _find(s.buttons_in("ship"), "deco_id", "deco_plant_01")
+	assert_true(_find(s.buttons_in("panel"), "unassign", "crew_human_001") != null, "working crew listed")
+	s.set_panel_tab("deco")
+	s.select_spot(0)
+	var deco_b := _find(s.buttons_in("panel"), "deco_id", "deco_plant_01")
 	assert_true(deco_b != null, "start decoration listed")
 	deco_b.pressed.emit()
 	assert_eq(s.state.room_spots(s.selected_instance)[0], "deco_plant_01", "placed by button")
@@ -151,12 +197,12 @@ func test_room_crew_and_decoration_through_panel() -> void:
 
 func test_shop_and_summon_tabs() -> void:
 	var s := _real_screen()
-	s.show_tab("shop")
+	s.open_page("shop")
 	var buy_b := _find(s.buttons_in("shop"), "deco_id", "deco_lamp_01")
 	assert_true(buy_b != null and not buy_b.disabled, "lamp for sale")
 	buy_b.pressed.emit()
 	assert_eq(s.state.inventory.owned_decoration("deco_lamp_01"), 1, "bought")
-	s.show_tab("summon")
+	s.open_page("summon")
 	var sum_b := _find(s.buttons_in("summon"), "kind", Summon.NORMAL)
 	assert_true(sum_b != null and not sum_b.disabled, "20 route coins allow a normal summon")
 	sum_b.pressed.emit()
@@ -171,7 +217,7 @@ func test_mission_flow_with_battle_and_popup() -> void:
 	s.slow_refresh()
 	assert_eq(s.state.missions.queue, ["mission_ch1_salvage"], "first mission arrives")
 	s.state.missions.queue = ["mission_ch1_patrol"]
-	s.show_tab("mission")
+	s.open_page("mission")
 	_find(s.buttons_in("mission"), "queue_index", 0).pressed.emit()
 	assert_eq(s.selected_queue, 0, "mission selected")
 	_find(s.buttons_in("mission"), "crew_id", "crew_human_001").pressed.emit()
@@ -199,4 +245,16 @@ func test_ship_upgrade_from_panel() -> void:
 	assert_eq(s.state.layout.cols, 5, "hauler grid")
 	assert_true(s.has_popup(), "chapter popup")
 	assert_eq(s.get_cell_buttons().size(), 15, "5x3 cells")
+	assert_eq(s.grid_origin(), Vector2(72, 79), "5x3 grid centered")
+	s.free()
+
+
+func test_menu_toggles_pages() -> void:
+	var s := _real_screen()
+	s.get_menu_buttons()[0].pressed.emit()
+	assert_eq(s.page, "mission", "expedition page open")
+	s.get_menu_buttons()[1].pressed.emit()
+	assert_eq(s.page, "summon", "summon page open")
+	s.get_menu_buttons()[1].pressed.emit()
+	assert_eq(s.page, "", "same button closes")
 	s.free()

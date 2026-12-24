@@ -1,34 +1,45 @@
-# Role: Main screen (beta): resource bar, tabs for ship / crew / expedition / summon / shop, popups (docs/MODULE_SPECS.md section 9)
+# Role: Main screen (beta): ship grid, side panel tabs (room / decoration / crew), expedition / summon / shop pages, popups (docs/MODULE_SPECS.md section 9)
 # Usage: root script of scenes/main.tscn; binds Game.state in _ready, or call bind(state) directly (tests)
 # Author: YeonJu / Version : 1.0
 extends Control
 
 # Display and input only. Numbers and rules come from MainScreenModel / GameState.
-# Text is shown through tr() keys (data/i18n/ko.json); placeholder colored rooms until pixel assets exist.
+# Layout follows docs/art_design.md section 2-2 (480x270); rooms are placeholder tiles until sprites exist.
 
 const BattleViewScript := preload("res://scripts/ui/battle_view.gd")
 
 const REFRESH_SEC := 0.25
 const SLOW_REFRESH_SEC := 1.0
 const HINT_AFTER_SEC := 8.0
-const VIEW_W := 640
-const VIEW_H := 360
-const MARGIN := 4
-const TOP_H := 16
-const TAB_H := 22
-const STATUS_H := 14
-const PANEL_W := 250
-const MAX_CELL := 80
-const TABS := ["ship", "crew", "mission", "summon", "shop"]
+const VIEW_W := 480
+const VIEW_H := 270
+const CELL := 32
+const TOP_BAR := Rect2(0, 0, 480, 16)
+const SHIP_VIEW := Rect2(0, 16, 304, 222)
+const SIDE_PANEL := Rect2(304, 16, 176, 222)
+const DIALOGUE := Rect2(0, 238, 304, 16)
+const COIN_STRIP := Rect2(304, 238, 176, 16)
+const BOTTOM_MENU := Rect2(0, 254, 480, 16)
+const PAGE_RECT := Rect2(0, 16, 480, 222)
+const FONT_BODY := "res://assets/fonts/Galmuri9.ttf"
+const FONT_TITLE := "res://assets/fonts/Galmuri11.ttf"
+const FONT_BODY_SIZE := 10
+const FONT_TITLE_SIZE := 12
+const TABS := ["room", "deco", "crew"]
+const TAB_KEYS := ["ui.tab.room", "ui.tab.deco", "ui.tab.crew"]
+const MENU_KEYS := ["ui.menu.expedition", "ui.menu.summon", "ui.menu.exterior", "ui.menu.story", "ui.menu.warp"]
+const MENU_PAGES := ["mission", "summon", "", "", ""]  # "" = not in this beta (frame only)
+const PAGES := ["mission", "summon", "shop"]
+const PAGE_TITLE_KEYS := {"mission": "ui.page.mission", "summon": "ui.page.summon", "shop": "ui.page.shop"}
 
 var state: GameState
 var rng := RandomNumberGenerator.new()
 var now_override := -1  # tests set a fixed clock
-var tab := "ship"
+var panel_tab := "room"
+var page := ""            # "" = ship view; otherwise one of PAGES covers the ship view and panel
 var selected_cell := Vector2i(-1, -1)
 var selected_instance := 0
-var panel_mode := ""     # "" / "crew" (pick crew for the room) / "deco" (pick decoration for deco_spot)
-var deco_spot := -1
+var deco_spot := 0
 var selected_queue := -1
 var party: Array = []
 var last_summon := {}
@@ -37,19 +48,21 @@ var status_key := ""
 var _since_refresh := 0.0
 var _since_slow := 0.0
 var _since_status := 0.0
-var _res_label: Label
-var _right_label: Label
+var _palette_set := ""
+var _resource_label: Label
+var _ambience_label: Label
+var _coin_label: Label
 var _status_label: Label
-var _tab_buttons := {}
-var _roots := {}
+var _hull: Panel
 var _grid: Control
-var _ship_title: Label
-var _ship_list: VBoxContainer
-var _crew_list: VBoxContainer
-var _queue_list: VBoxContainer
+var _panel_title: Label
+var _panel_info: Label
+var _panel_list: VBoxContainer
+var _tab_buttons: Array = []
+var _menu_buttons: Array = []
+var _pages := {}        # page name -> Control
+var _page_lists := {}   # page name -> VBoxContainer (mission: left list)
 var _party_list: VBoxContainer
-var _summon_box: VBoxContainer
-var _shop_list: VBoxContainer
 var _cell_buttons: Array = []
 var _room_buttons: Array = []
 var _build_buttons: Array = []
@@ -62,6 +75,7 @@ var _battle: Control
 
 
 func _ready() -> void:
+	get_window().min_size = Vector2i(VIEW_W, VIEW_H)  # integer scaling clips windows smaller than the base size
 	rng.randomize()
 	if state != null:
 		return
@@ -93,42 +107,46 @@ func now() -> int:
 	return now_override if now_override >= 0 else int(Time.get_unix_time_from_system())
 
 
+# Call while this node is inside the scene tree (theme fonts size the 16px strips).
 func bind(p_state: GameState) -> void:
 	state = p_state
+	_palette_set = str(state.current_ship_class().get("palette_set", Palette.DEFAULT_SET))
+	UiKit.set_palette(_palette_set)
 	if _grid == null:
 		_build_ui()
-	show_tab(tab)
+	_rebuild_grid()
+	_rebuild_panel()
 	refresh()
 
 
-# Cheap update: resource bar, timers and enabled flags.
+# Cheap update: resource bar, coins, timers and enabled flags.
 func refresh() -> void:
 	var parts: PackedStringArray = []
 	for row in MainScreenModel.resource_rows(state):
 		if MissionRules.CURRENCY_IDS.has(row["id"]):
 			continue
 		parts.append("%s %s" % [tr("res." + str(row["id"])), row["text"]])
+	_resource_label.text = "  ".join(parts)
+	_ambience_label.text = "%s +%d%%" % [tr("ui.ambience"), MainScreenModel.ambience_percent(state)]
+	var coins: PackedStringArray = []
 	for row in MainScreenModel.coin_rows(state):
-		parts.append("%s %d" % [tr("res." + str(row["id"])), row["amount"]])
-	_res_label.text = "  ".join(parts)
-	_right_label.text = "%s +%d%%" % [tr("ui.ambience"), MainScreenModel.ambience_percent(state)]
-	if tab == "ship":
-		_refresh_ship_panel()
-	elif tab == "mission":
+		coins.append("%s %d" % [tr("res.short." + str(row["id"])), row["amount"]])
+	_coin_label.text = "  ".join(coins)
+	_coin_label.tooltip_text = tr("ui.coins_help")
+	if page == "":
+		_refresh_panel()
+	elif page == "mission":
 		_refresh_mission_times()
 
 
-# Once a second: mission queue, structural changes, Mochi hint.
+# Once a second: mission arrivals, structural changes, Mochi hint.
 func slow_refresh() -> void:
 	if state.refresh_missions(now(), rng) > 0:
 		say("msg.new_mission")
-	if tab == "mission":
-		if _mission_signature != _mission_sig():
-			_rebuild_missions()
-	elif tab == "summon":
-		_rebuild_summon()
-	elif tab == "crew":
-		_rebuild_crew()
+	if page == "mission" and _mission_signature != _mission_sig():
+		_rebuild_mission_page()
+	elif page == "summon":
+		_rebuild_summon_page()
 	if _since_status >= HINT_AFTER_SEC and _popups.is_empty() and _battle == null:
 		_status_label.text = "%s %s" % [tr("ui.mochi"), tr(HintModel.hint_key(state, now()))]
 
@@ -147,66 +165,52 @@ func say_code(code: int) -> int:
 	return code
 
 
-func show_tab(name: String) -> void:
-	tab = name
-	for t in TABS:
-		_roots[t].visible = t == name
-		_tab_buttons[t].button_pressed = t == name
-	match name:
-		"ship":
-			_rebuild_grid()
-			_rebuild_ship_panel()
-		"crew":
-			_rebuild_crew()
-		"mission":
-			_rebuild_missions()
-		"summon":
-			_rebuild_summon()
-		"shop":
-			_rebuild_shop()
-
-
 # ---------------------------------------------------------------- frame
 
 func _build_ui() -> void:
+	theme = _make_theme()
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = UiKit.BG_COLOR
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(bg)
-	_res_label = _place(UiKit.label(""), Vector2(MARGIN, 2), Vector2(VIEW_W - 100, TOP_H))
-	_res_label.clip_text = true
-	_right_label = _place(UiKit.label("", UiKit.DIM_COLOR), Vector2(VIEW_W - 96, 2), Vector2(92, TOP_H))
-	_right_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_right_label.clip_text = true
-	var content_y := TOP_H + MARGIN
-	var content_h := VIEW_H - content_y - STATUS_H - TAB_H - MARGIN * 2
-	for t in TABS:
-		var root := Control.new()
-		root.position = Vector2(MARGIN, content_y)
-		root.size = Vector2(VIEW_W - MARGIN * 2, content_h)
-		add_child(root)
-		_roots[t] = root
-	_build_ship_tab(_roots["ship"])
-	_crew_list = _single_list(_roots["crew"])
-	_build_mission_tab(_roots["mission"])
-	_summon_box = _single_list(_roots["summon"])
-	_shop_list = _single_list(_roots["shop"])
-	_status_label = _place(UiKit.label("", UiKit.SELECT_COLOR), Vector2(MARGIN, VIEW_H - TAB_H - STATUS_H - 2),
-		Vector2(VIEW_W - MARGIN * 2, STATUS_H))
-	_status_label.clip_text = true
-	var bar := HBoxContainer.new()
-	bar.position = Vector2(MARGIN, VIEW_H - TAB_H)
-	bar.size = Vector2(VIEW_W - MARGIN * 2, TAB_H - 2)
-	bar.add_theme_constant_override("separation", 2)
-	add_child(bar)
-	for t in TABS:
-		var b := UiKit.button(tr("tab." + t), show_tab.bind(t))
-		b.toggle_mode = true
-		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		bar.add_child(b)
-		_tab_buttons[t] = b
+	_rect(Rect2(0, 0, VIEW_W, VIEW_H), UiKit.c(Palette.VOID))
+	_rect(TOP_BAR, UiKit.c(Palette.BG_DEEP))
+	_resource_label = _label(Rect2(4, 0, 380, 16))
+	_ambience_label = _label(Rect2(384, 0, 92, 16))
+	_ambience_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ambience_label.add_theme_color_override("font_color", UiKit.c(Palette.GLOW))
+	_hull = Panel.new()
+	_hull.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hull.add_theme_stylebox_override("panel", UiKit.box(Palette.HULL_MID, Palette.OUTLINE))
+	add_child(_hull)
+	_grid = Control.new()
+	add_child(_grid)
+	_build_side_panel()
+	_rect(DIALOGUE, UiKit.c(Palette.BG_DEEP))
+	_status_label = _label(DIALOGUE)
+	_status_label.position.x += 3
+	_status_label.size.x -= 3
+	_status_label.add_theme_color_override("font_color", UiKit.c(Palette.GLOW))
+	_rect(COIN_STRIP, UiKit.c(Palette.BG_DEEP))
+	_coin_label = _label(COIN_STRIP)
+	_coin_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	_coin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_coin_label.size.x -= 3
+	_rect(BOTTOM_MENU, UiKit.c(Palette.BG_MID))
+	for i in MENU_KEYS.size():
+		var mb := Button.new()
+		mb.focus_mode = Control.FOCUS_NONE
+		mb.toggle_mode = true
+		add_child(mb)
+		mb.notification(NOTIFICATION_THEME_CHANGED)  # use the 10px theme font before text and size
+		mb.text = tr(MENU_KEYS[i])
+		mb.position = Vector2(4 + i * 95, BOTTOM_MENU.position.y + 1)
+		mb.size = Vector2(92, 14)
+		mb.disabled = MENU_PAGES[i] == ""
+		if mb.disabled:
+			mb.tooltip_text = tr("ui.later")
+		else:
+			mb.pressed.connect(toggle_page.bind(MENU_PAGES[i]))
+		_menu_buttons.append(mb)
+	for p in PAGES:
+		_build_page(p)
 	_overlay = Control.new()
 	_overlay.size = Vector2(VIEW_W, VIEW_H)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -214,342 +218,564 @@ func _build_ui() -> void:
 	say("hint.welcome")
 
 
-func _place(c: Control, pos: Vector2, size_px: Vector2) -> Control:
-	c.position = pos
-	c.size = size_px
-	add_child(c)
-	return c
-
-
-func _single_list(root: Control) -> VBoxContainer:
-	var p := UiKit.panel()
-	p.size = root.size
-	root.add_child(p)
-	var sl := UiKit.scroll_list()
-	p.add_child(sl[0])
-	return sl[1]
-
-
-# ---------------------------------------------------------------- ship tab
-
-func _build_ship_tab(root: Control) -> void:
-	_grid = Control.new()
-	_grid.position = Vector2(2, 2)
-	_grid.size = Vector2(root.size.x - PANEL_W - MARGIN - 4, root.size.y - 4)
-	root.add_child(_grid)
-	var p := UiKit.panel()
-	p.position = Vector2(root.size.x - PANEL_W, 0)
-	p.size = Vector2(PANEL_W, root.size.y)
-	root.add_child(p)
-	var box := UiKit.vlist()
-	p.add_child(box)
-	_ship_title = UiKit.label("", UiKit.SELECT_COLOR)
-	box.add_child(_ship_title)
+func _build_side_panel() -> void:
+	var panel := PanelContainer.new()
+	panel.position = SIDE_PANEL.position
+	panel.size = SIDE_PANEL.size
+	panel.add_theme_stylebox_override("panel", UiKit.box(Palette.BG_MID, Palette.OUTLINE, 4))
+	add_child(panel)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	panel.add_child(box)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 2)
+	box.add_child(tabs)
+	for i in TAB_KEYS.size():
+		var tb := UiKit.button(tr(TAB_KEYS[i]), set_panel_tab.bind(TABS[i]))
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tabs.add_child(tb)
+		_tab_buttons.append(tb)
+	_panel_title = Label.new()
+	_panel_title.add_theme_font_override("font", _font(FONT_TITLE))
+	_panel_title.add_theme_font_size_override("font_size", FONT_TITLE_SIZE)
+	_panel_title.add_theme_color_override("font_color", UiKit.c(Palette.SELECT))
+	_panel_title.clip_text = true
+	box.add_child(_panel_title)
+	_panel_info = Label.new()
+	_panel_info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_panel_info.custom_minimum_size = Vector2(40, 0)
+	_panel_info.add_theme_color_override("font_color", UiKit.c(Palette.TEXT_DIM))
+	box.add_child(_panel_info)
 	var sl := UiKit.scroll_list()
 	box.add_child(sl[0])
-	_ship_list = sl[1]
+	_panel_list = sl[1]
 
 
-func _cell_size() -> int:
-	var w := int(_grid.size.x) / maxi(1, state.layout.cols)
-	var h := int(_grid.size.y) / maxi(1, state.layout.rows)
-	return mini(MAX_CELL, mini(w, h))
+func _build_page(name: String) -> void:
+	var root := PanelContainer.new()
+	root.position = PAGE_RECT.position
+	root.size = PAGE_RECT.size
+	root.add_theme_stylebox_override("panel", UiKit.box(Palette.BG_MID, Palette.OUTLINE, 4))
+	root.visible = false
+	add_child(root)
+	_pages[name] = root
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	root.add_child(box)
+	var head := UiKit.hrow()
+	box.add_child(head)
+	var title := Label.new()
+	title.text = tr(PAGE_TITLE_KEYS[name])
+	title.add_theme_font_override("font", _font(FONT_TITLE))
+	title.add_theme_font_size_override("font_size", FONT_TITLE_SIZE)
+	title.add_theme_color_override("font_color", UiKit.c(Palette.SELECT))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var close := UiKit.button(tr("ui.close"), close_page)
+	close.custom_minimum_size = Vector2(60, 0)
+	head.add_child(close)
+	if name == "mission":
+		var cols := UiKit.hrow()
+		cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		box.add_child(cols)
+		var left := UiKit.scroll_list()
+		left[0].custom_minimum_size = Vector2(276, 0)
+		left[0].size_flags_horizontal = Control.SIZE_FILL
+		cols.add_child(left[0])
+		_page_lists[name] = left[1]
+		cols.add_child(VSeparator.new())
+		var right := UiKit.scroll_list()
+		cols.add_child(right[0])
+		_party_list = right[1]
+	else:
+		var sl := UiKit.scroll_list()
+		box.add_child(sl[0])
+		_page_lists[name] = sl[1]
+
+
+func _make_theme() -> Theme:
+	var t := Theme.new()
+	t.default_font = _font(FONT_BODY)
+	t.default_font_size = FONT_BODY_SIZE
+	t.set_color("font_color", "Label", UiKit.c(Palette.TEXT))
+	t.set_constant("line_spacing", "Label", 0)  # keep one line within a 16px strip
+	t.set_stylebox("normal", "Label", StyleBoxEmpty.new())
+	for state_name in ["normal", "hover", "focus"]:
+		t.set_stylebox(state_name, "Button", _button_box(Palette.HULL_MID, Palette.OUTLINE))
+	t.set_stylebox("pressed", "Button", _button_box(Palette.HULL_MID, Palette.SELECT))
+	t.set_stylebox("hover_pressed", "Button", _button_box(Palette.HULL_MID, Palette.SELECT))
+	t.set_stylebox("disabled", "Button", _button_box(Palette.HULL_DARK, Palette.OUTLINE))
+	t.set_color("font_color", "Button", UiKit.c(Palette.TEXT))
+	t.set_color("font_hover_color", "Button", UiKit.c(Palette.SELECT))
+	t.set_color("font_pressed_color", "Button", UiKit.c(Palette.SELECT))
+	t.set_color("font_hover_pressed_color", "Button", UiKit.c(Palette.SELECT))
+	t.set_color("font_disabled_color", "Button", UiKit.c(Palette.TEXT_DIM))
+	t.set_color("font_color", "TooltipLabel", UiKit.c(Palette.TEXT))
+	t.set_stylebox("panel", "TooltipPanel", UiKit.box(Palette.BG_DEEP, Palette.HULL_LIGHT, 2))
+	t.set_stylebox("separator", "HSeparator", UiKit.box(Palette.HULL_DARK, Palette.HULL_DARK))
+	return t
+
+
+# Pixel font without smoothing (shared FontFile resource).
+func _font(path: String) -> FontFile:
+	var f: FontFile = load(path)
+	f.antialiasing = TextServer.FONT_ANTIALIASING_NONE
+	f.hinting = TextServer.HINTING_NONE
+	f.subpixel_positioning = TextServer.SUBPIXEL_POSITIONING_DISABLED
+	return f
+
+
+# 1px vertical padding keeps a 10px-font button within 14px.
+func _button_box(bg_index: int, border_index: int) -> StyleBoxFlat:
+	var s := UiKit.box(bg_index, border_index, 3)
+	s.content_margin_top = 1
+	s.content_margin_bottom = 1
+	return s
+
+
+func _rect(r: Rect2, color: Color) -> ColorRect:
+	var cr := ColorRect.new()
+	cr.position = r.position
+	cr.size = r.size
+	cr.color = color
+	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(cr)
+	return cr
+
+
+func _label(r: Rect2) -> Label:
+	var l := Label.new()
+	l.clip_text = true
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	add_child(l)
+	l.notification(NOTIFICATION_THEME_CHANGED)  # theme cache updates a frame later; refresh now so the 16px size holds
+	l.position = r.position
+	l.size = r.size
+	return l
+
+
+# ---------------------------------------------------------------- pages
+
+func toggle_page(name: String) -> void:
+	if page == name:
+		close_page()
+	else:
+		open_page(name)
+
+
+func open_page(name: String) -> void:
+	page = name
+	for p in PAGES:
+		_pages[p].visible = p == name
+	for i in _menu_buttons.size():
+		_menu_buttons[i].set_pressed_no_signal(MENU_PAGES[i] == name)
+	match name:
+		"mission":
+			_rebuild_mission_page()
+		"summon":
+			_rebuild_summon_page()
+		"shop":
+			_rebuild_shop_page()
+
+
+func close_page() -> void:
+	page = ""
+	for p in PAGES:
+		_pages[p].visible = false
+	for b in _menu_buttons:
+		b.set_pressed_no_signal(false)
+	_rebuild_grid()
+	_rebuild_panel()
+
+
+# ---------------------------------------------------------------- ship view
+
+# Top-left of the ship grid, centered in SHIP_VIEW (whole pixels).
+func grid_origin() -> Vector2:
+	var w := state.layout.cols * CELL
+	var h := state.layout.rows * CELL
+	return SHIP_VIEW.position + Vector2(int(SHIP_VIEW.size.x - w) / 2, int(SHIP_VIEW.size.y - h) / 2)
 
 
 func _rebuild_grid() -> void:
-	UiKit.clear(_grid)
+	for ch in _grid.get_children():
+		_grid.remove_child(ch)
+		ch.free()
 	_cell_buttons.clear()
 	_room_buttons.clear()
-	var cell := _cell_size()
-	var hull := Panel.new()
-	hull.position = Vector2(-2, -2)
-	hull.size = Vector2(state.layout.cols * cell + 3, state.layout.rows * cell + 3)
-	hull.add_theme_stylebox_override("panel", UiKit.box(Color(0.12, 0.1, 0.09), Color(0.5, 0.42, 0.3), 2))
-	hull.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_grid.add_child(hull)
+	var origin := grid_origin()
+	_grid.position = origin
+	var w := state.layout.cols * CELL
+	var h := state.layout.rows * CELL
+	_hull.position = origin - Vector2(14, 8)
+	_hull.size = Vector2(w + 28, h + 16)
 	for row in state.layout.rows:
 		for col in state.layout.cols:
 			if MainScreenModel.cell_owner(state, col, row) != 0:
 				continue
 			var b := Button.new()
 			b.focus_mode = Control.FOCUS_NONE
-			b.position = Vector2(col * cell, row * cell)
-			b.size = Vector2(cell - 1, cell - 1)
-			b.text = "+"
-			b.add_theme_color_override("font_color", UiKit.DIM_COLOR)
-			var sel := selected_cell == Vector2i(col, row)
-			b.add_theme_stylebox_override("normal", UiKit.box(UiKit.EMPTY_COLOR,
-				UiKit.SELECT_COLOR if sel else UiKit.EMPTY_COLOR.lightened(0.15)))
-			b.add_theme_stylebox_override("hover", UiKit.box(UiKit.EMPTY_COLOR.lightened(0.1), UiKit.SELECT_COLOR))
+			b.position = Vector2(col * CELL, row * CELL)
+			b.size = Vector2(CELL, CELL)
+			var border := Palette.SELECT if selected_cell == Vector2i(col, row) else Palette.BG_MID
+			for s in ["normal", "focus", "pressed"]:
+				b.add_theme_stylebox_override(s, UiKit.box(Palette.BG_DEEP, border))
+			b.add_theme_stylebox_override("hover", UiKit.box(Palette.BG_MID, Palette.HULL_LIGHT))
+			b.tooltip_text = tr("ui.empty_cell")
 			b.pressed.connect(select_cell.bind(col, row))
 			_grid.add_child(b)
 			_cell_buttons.append(b)
 	for r in MainScreenModel.rooms(state):
-		var b := Button.new()
-		b.focus_mode = Control.FOCUS_NONE
-		b.position = Vector2(r["col"] * cell, r["row"] * cell)
-		b.size = Vector2(r["w"] * cell - 1, r["h"] * cell - 1)
-		b.clip_text = true
-		var crew_n: int = state.layout.room_crew(r["instance_id"]).size()
-		var deco_n: int = state.layout.room_decorations(r["instance_id"]).size()
-		b.text = "%s Lv%d\n%s %d  %s %d" % [tr(r["name_key"]), r["level"], tr("ui.crew_short"), crew_n,
-			tr("ui.deco_short"), deco_n]
-		if int(r["w"]) == 1:
-			b.text = "%s\nLv%d" % [tr(r["name_key"]), r["level"]]  # 1-cell rooms: name and level only
-		var category: String = str(state.module_defs.get(r["module_id"], {}).get("category", ""))
-		var color: Color = UiKit.CATEGORY_COLORS.get(category, UiKit.OTHER_COLOR)
-		var sel: bool = selected_instance == r["instance_id"]
-		b.add_theme_stylebox_override("normal", UiKit.box(color, UiKit.SELECT_COLOR if sel else color.lightened(0.25),
-			2 if sel else 1))
-		b.add_theme_stylebox_override("hover", UiKit.box(color.lightened(0.1), UiKit.SELECT_COLOR))
-		b.pressed.connect(select_cell.bind(r["col"], r["row"]))
-		_grid.add_child(b)
-		_room_buttons.append(b)
+		_grid.add_child(_room_tile(r))
+
+
+# Room tile per art_design.md 2-3: body, 1px outline, 3px ceiling band in category color, 4px floor.
+# Crew stand on the floor (race color, 3x6) and decorations sit at their spot x (style color, 4x4).
+func _room_tile(r: Dictionary) -> Button:
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.position = Vector2(r["col"] * CELL, r["row"] * CELL)
+	b.size = Vector2(r["w"] * CELL, r["h"] * CELL)
+	b.tooltip_text = "%s Lv%d" % [tr(r["name_key"]), r["level"]]
+	var border := Palette.SELECT if selected_instance == r["instance_id"] else Palette.OUTLINE
+	for s in ["normal", "focus", "pressed"]:
+		b.add_theme_stylebox_override(s, UiKit.box(Palette.HULL_DARK, border))
+	b.add_theme_stylebox_override("hover", UiKit.box(Palette.HULL_DARK, Palette.HULL_LIGHT))
+	var category: String = str(state.module_defs.get(r["module_id"], {}).get("category", ""))
+	_tile_rect(b, Vector2(1, 1), Vector2(b.size.x - 2, 3), UiKit.c(UiKit.CATEGORY_INDEX.get(category, Palette.ACC_CMD)))
+	_tile_rect(b, Vector2(1, b.size.y - 5), Vector2(b.size.x - 2, 4), UiKit.c(Palette.HULL_MID))
+	var spots := state.room_spots(r["instance_id"])
+	for i in spots.size():
+		var x := int((i + 1) * b.size.x / (spots.size() + 1)) - 2
+		if str(spots[i]).is_empty():
+			_tile_rect(b, Vector2(x + 1, b.size.y - 7), Vector2(2, 2), UiKit.c(Palette.HULL_LIGHT))
+		else:
+			var style := str(state.deco_defs.get(spots[i], {}).get("style", ""))
+			_tile_rect(b, Vector2(x, b.size.y - 9), Vector2(4, 4), UiKit.style_color(style))
+	var crew: Array = state.layout.room_crew(r["instance_id"])
+	for i in crew.size():
+		var race := str(state.crew_defs.get(crew[i], {}).get("race", ""))
+		_tile_rect(b, Vector2(4 + i * 6, b.size.y - 11), Vector2(3, 6), UiKit.RACE_COLORS.get(race, UiKit.c(Palette.TEXT)))
+	b.pressed.connect(select_cell.bind(r["col"], r["row"]))
+	_room_buttons.append(b)
+	return b
+
+
+func _tile_rect(parent: Control, pos: Vector2, size_px: Vector2, color: Color) -> void:
+	var cr := ColorRect.new()
+	cr.position = pos
+	cr.size = size_px
+	cr.color = color
+	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(cr)
 
 
 func select_cell(col: int, row: int) -> void:
 	var owner := MainScreenModel.cell_owner(state, col, row)
-	panel_mode = ""
 	if owner != 0:
+		if owner != selected_instance:
+			deco_spot = 0
 		selected_instance = owner
 		selected_cell = Vector2i(-1, -1)
 	elif col >= 0 and row >= 0 and col < state.layout.cols and row < state.layout.rows:
 		selected_instance = 0
 		selected_cell = Vector2i(col, row)
+		panel_tab = "room"
 	else:
 		selected_instance = 0
 		selected_cell = Vector2i(-1, -1)
 	_rebuild_grid()
-	_rebuild_ship_panel()
+	_rebuild_panel()
 
 
 func clear_selection() -> void:
 	selected_instance = 0
 	selected_cell = Vector2i(-1, -1)
-	panel_mode = ""
 	_rebuild_grid()
-	_rebuild_ship_panel()
+	_rebuild_panel()
+
+
+func set_panel_tab(name: String) -> void:
+	panel_tab = name
+	_rebuild_panel()
+
+
+func _structure_changed(msg_key: String) -> void:
+	_rebuild_grid()
+	_rebuild_panel()
+	refresh()
+	say(msg_key)
 
 
 func build(module_id: String) -> int:
 	if selected_cell.x < 0:
 		return say_code(ShipLayout.ERR_OUT_OF_GRID)
 	var r := state.build_module(module_id, selected_cell.x, selected_cell.y)
-	if r["error"] == GameState.OK:
-		selected_instance = int(r["instance_id"])
-		selected_cell = Vector2i(-1, -1)
-		_rebuild_grid()
-		_rebuild_ship_panel()
-		refresh()
-		say("msg.built")
-		return GameState.OK
-	_rebuild_ship_panel()
-	return say_code(int(r["error"]))
+	if r["error"] != GameState.OK:
+		_rebuild_panel()
+		return say_code(int(r["error"]))
+	selected_instance = int(r["instance_id"])
+	selected_cell = Vector2i(-1, -1)
+	deco_spot = 0
+	_structure_changed("msg.built")
+	return GameState.OK
 
 
 func level_up_selected() -> int:
 	var err := state.level_up(selected_instance)
-	if err == GameState.OK:
-		_rebuild_grid()
-		_rebuild_ship_panel()
-		refresh()
-		say("msg.level_up")
-		return err
-	return say_code(err)
-
-
-func assign_to_selected(crew_id: String) -> int:
-	var err := state.assign_crew(crew_id, selected_instance)
-	if err == GameState.OK:
-		panel_mode = ""
-		_rebuild_grid()
-		_rebuild_ship_panel()
-		say("msg.assigned")
-		return err
-	return say_code(err)
-
-
-func unassign(crew_id: String) -> int:
-	var err := state.unassign_crew(crew_id)
-	if tab == "ship":
-		_rebuild_grid()
-		_rebuild_ship_panel()
-	elif tab == "crew":
-		_rebuild_crew()
-	return say_code(err) if err != GameState.OK else err
-
-
-func place_deco_selected(deco_id: String) -> int:
-	var err := state.place_decoration(selected_instance, deco_spot, deco_id)
-	if err == GameState.OK:
-		panel_mode = ""
-		_rebuild_grid()
-		_rebuild_ship_panel()
-		say("msg.deco_placed")
-		return err
-	return say_code(err)
-
-
-func remove_deco_selected(spot: int) -> void:
-	state.remove_decoration(selected_instance, spot)
-	_rebuild_grid()
-	_rebuild_ship_panel()
+	if err != GameState.OK:
+		return say_code(err)
+	_structure_changed("msg.level_up")
+	return err
 
 
 func demolish_selected() -> int:
 	var err := state.demolish(selected_instance)
-	if err == GameState.OK:
-		clear_selection()
-		say("msg.demolished")
-		return err
-	return say_code(err)
+	if err != GameState.OK:
+		return say_code(err)
+	selected_instance = 0
+	_structure_changed("msg.demolished")
+	return err
+
+
+func assign_to_selected(crew_id: String) -> int:
+	var err := state.assign_crew(crew_id, selected_instance)
+	if err != GameState.OK:
+		return say_code(err)
+	_structure_changed("msg.assigned")
+	return err
+
+
+func unassign(crew_id: String) -> int:
+	var err := state.unassign_crew(crew_id)
+	if err != GameState.OK:
+		return say_code(err)
+	_structure_changed("msg.unassigned")
+	return err
+
+
+func select_spot(spot: int) -> void:
+	deco_spot = spot
+	_rebuild_panel()
+
+
+func place_deco_selected(deco_id: String) -> int:
+	var err := state.place_decoration(selected_instance, deco_spot, deco_id)
+	if err != GameState.OK:
+		return say_code(err)
+	var spots := state.room_spots(selected_instance)
+	for i in spots.size():  # move on to the next empty spot
+		if str(spots[i]).is_empty():
+			deco_spot = i
+			break
+	_structure_changed("msg.deco_placed")
+	return err
+
+
+func remove_deco(spot: int) -> void:
+	state.remove_decoration(selected_instance, spot)
+	deco_spot = spot
+	_structure_changed("msg.deco_removed")
 
 
 func upgrade_ship() -> int:
 	var err := state.upgrade_ship()
-	if err == GameState.OK:
-		clear_selection()
-		say("msg.ship_upgraded")
-		_queue_popup(tr("popup.chapter_title") % state.layout.chapter, [tr("story.chapter%d" % state.layout.chapter)])
-		return err
-	return say_code(err)
+	if err != GameState.OK:
+		return say_code(err)
+	var set_name := str(state.current_ship_class().get("palette_set", Palette.DEFAULT_SET))
+	if set_name != _palette_set:
+		say("msg.palette_later")  # palette swap of the whole screen comes with the shader card
+	selected_instance = 0
+	selected_cell = Vector2i(-1, -1)
+	_structure_changed("msg.ship_upgraded")
+	_queue_popup(tr("popup.chapter_title") % state.layout.chapter, [tr("story.chapter%d" % state.layout.chapter)])
+	return err
 
 
-func set_panel_mode(mode: String, spot: int = -1) -> void:
-	panel_mode = mode
-	deco_spot = spot
-	_rebuild_ship_panel()
+# ---------------------------------------------------------------- side panel
 
-
-func _rebuild_ship_panel() -> void:
-	UiKit.clear(_ship_list)
+func _rebuild_panel() -> void:
+	UiKit.clear(_panel_list)
 	_build_buttons.clear()
 	_level_up_button = null
-	if selected_instance != 0 and not state.layout.get_module(selected_instance).is_empty():
-		match panel_mode:
-			"crew":
-				_panel_pick_crew()
-			"deco":
-				_panel_pick_deco()
-			_:
+	for i in _tab_buttons.size():
+		_tab_buttons[i].add_theme_stylebox_override("normal",
+			_button_box(Palette.HULL_MID, Palette.SELECT if TABS[i] == panel_tab else Palette.OUTLINE))
+	_panel_info.text = ""
+	match panel_tab:
+		"deco":
+			_panel_deco()
+		"crew":
+			_panel_crew()
+		_:
+			if selected_instance != 0 and not state.layout.get_module(selected_instance).is_empty():
 				_panel_room()
-	elif selected_cell.x >= 0:
-		_panel_build()
-	else:
-		_panel_ship()
-	_refresh_ship_panel()
+			elif selected_cell.x >= 0:
+				_panel_build()
+			else:
+				_panel_ship()
+	_refresh_panel()
+
+
+func _add(node: Control) -> Control:
+	_panel_list.add_child(node)
+	return node
 
 
 func _panel_ship() -> void:
 	var cls := state.current_ship_class()
-	_ship_title.text = "%s (%s)" % [tr(str(cls.get("name_key", ""))), tr("ui.chapter") % state.layout.chapter]
-	_ship_list.add_child(UiKit.wrap_label(tr("ui.select_hint"), UiKit.DIM_COLOR))
+	_panel_title.text = "%s (%s)" % [tr(str(cls.get("name_key", ""))), tr("ui.chapter") % state.layout.chapter]
+	_panel_info.text = tr("ui.select_hint")
 	var info := state.ship_upgrade_info()
-	_ship_list.add_child(HSeparator.new())
-	_ship_list.add_child(UiKit.label(tr("ui.ship_upgrade"), UiKit.SELECT_COLOR))
+	_add(UiKit.label(tr("ui.ship_upgrade"), Palette.SELECT))
 	if info["error"] == GameState.ERR_MAX_CHAPTER or info["next"].is_empty():
-		_ship_list.add_child(UiKit.wrap_label(tr("ui.err.max_chapter"), UiKit.DIM_COLOR))
+		_add(UiKit.wrap_label(tr("ui.err.max_chapter"), Palette.TEXT_DIM))
 		return
 	var nxt: Dictionary = info["next"]
-	_ship_list.add_child(UiKit.wrap_label(tr("ui.upgrade_to") % [tr(str(nxt.get("name_key", ""))),
-		int(nxt.get("grid_cols", 0)), int(nxt.get("grid_rows", 0))]))
+	_add(UiKit.wrap_label(tr("ui.upgrade_to") % [tr(str(nxt.get("name_key", ""))), int(nxt.get("grid_cols", 0)),
+		int(nxt.get("grid_rows", 0))]))
 	var flag_ok := state.missions.has_story_flag(info["story_flag"])
-	_ship_list.add_child(UiKit.label("[%s] %s" % ["v" if flag_ok else " ", tr("ui.need_boss") % state.layout.chapter],
-		UiKit.GOOD_COLOR if flag_ok else UiKit.BAD_COLOR))
-	_ship_list.add_child(UiKit.label("%s %s" % [tr("ui.cost"), UiKit.cost_text(self, info["cost"])]))
-	_ship_list.add_child(UiKit.button(tr("ui.upgrade"), upgrade_ship, info["error"] != GameState.OK))
+	_add(UiKit.wrap_label("[%s] %s" % ["v" if flag_ok else " ", tr("ui.need_boss") % state.layout.chapter],
+		Palette.OK if flag_ok else Palette.WARN))
+	_add(UiKit.wrap_label("%s %s" % [tr("ui.cost"), UiKit.cost_text(self, info["cost"])]))
+	_add(UiKit.button(tr("ui.upgrade"), upgrade_ship, info["error"] != GameState.OK))
 
 
 func _panel_build() -> void:
-	_ship_title.text = tr("ui.build")
+	_panel_title.text = tr("ui.build")
 	for o in MainScreenModel.build_options(state, selected_cell.x, selected_cell.y):
 		var def: Dictionary = state.module_defs.get(o["module_id"], {})
-		var text := "%s\n%s" % [tr(o["name_key"]), UiKit.cost_text(self, o["cost"])]
+		var second := UiKit.cost_text(self, o["cost"])
 		if o["error"] == ShipLayout.ERR_LOCKED:
-			text = "%s\n%s" % [tr(o["name_key"]), tr("ui.unlock_chapter") % int(def.get("unlock_chapter", 1))]
-		var b := UiKit.button(text, build.bind(o["module_id"]), o["error"] != GameState.OK)
+			second = tr("ui.unlock_chapter") % int(def.get("unlock_chapter", 1))
+		var b := UiKit.wide(UiKit.button("%s\n%s" % [tr(o["name_key"]), second], build.bind(o["module_id"]),
+			o["error"] != GameState.OK))
 		b.set_meta("module_id", o["module_id"])
-		UiKit.wide(b)
 		b.tooltip_text = "%s\n%s" % [tr("desc." + str(o["module_id"])), tr(MainScreenModel.error_key(o["error"]))]
-		_ship_list.add_child(b)
+		_add(b)
 		_build_buttons.append(b)
 
 
 func _panel_room() -> void:
 	var p := MainScreenModel.room_panel(state, selected_instance)
-	_ship_title.text = "%s Lv%d" % [tr(p["name_key"]), p["level"]]
-	_ship_list.add_child(UiKit.wrap_label(tr("desc." + str(p["module_id"])), UiKit.DIM_COLOR))
+	_panel_title.text = "%s Lv%d" % [tr(p["name_key"]), p["level"]]
+	_panel_info.text = tr("desc." + str(p["module_id"]))
 	var rate := state.room_rate(selected_instance)
 	if not rate.is_empty():
-		_ship_list.add_child(UiKit.label("%s +%s/s" % [tr("res." + str(rate["resource"])), rate["rate"].format_rate()],
-			UiKit.GOOD_COLOR))
-	_level_up_button = UiKit.button("", level_up_selected)
-	_ship_list.add_child(_level_up_button)
-	var slots := int(p["slots"])
-	if slots > 0:
-		var working := MainScreenModel.room_crew_rows(state, selected_instance)
-		_ship_list.add_child(UiKit.label("%s %d/%d" % [tr("ui.slots"), working.size(), slots], UiKit.SELECT_COLOR))
-		for c in working:
-			var h := UiKit.hrow()
-			h.add_child(UiKit.label("%s Lv%d" % [tr(c["name_key"]), c["level"]], UiKit.grade_color(c["grade"])))
-			h.add_child(UiKit.button(tr("ui.remove"), unassign.bind(c["crew_id"])))
-			_ship_list.add_child(h)
-		if working.size() < slots:
-			_ship_list.add_child(UiKit.button(tr("ui.add_crew"), set_panel_mode.bind("crew", -1)))
+		_add(UiKit.label("%s +%s/s" % [tr("res." + str(rate["resource"])), rate["rate"].format_rate()], Palette.OK))
+	_level_up_button = UiKit.wide(UiKit.button(tr("ui.level_up"), level_up_selected))
+	_add(_level_up_button)
 	var spots := state.room_spots(selected_instance)
-	if not spots.is_empty():
-		_ship_list.add_child(UiKit.label(tr("ui.deco_spots"), UiKit.SELECT_COLOR))
+	var placed := 0
+	for s in spots:
+		if not str(s).is_empty():
+			placed += 1
+	_add(UiKit.label("%s %d/%d   %s %d/%d" % [tr("ui.slots"), state.layout.room_crew(selected_instance).size(),
+		int(p["slots"]), tr("ui.tab.deco"), placed, spots.size()], Palette.TEXT_DIM))
+	_add(UiKit.wrap_label(tr("ui.room_help"), Palette.TEXT_DIM))
+	_add(HSeparator.new())
+	_add(UiKit.wide(UiKit.button(tr("ui.demolish"), demolish_selected)))
+
+
+func _panel_deco() -> void:
+	_panel_title.text = tr("ui.tab.deco")
+	if selected_instance == 0 or state.layout.get_module(selected_instance).is_empty():
+		_panel_info.text = tr("ui.pick_room_first")
+	else:
+		var p := MainScreenModel.room_panel(state, selected_instance)
+		_panel_title.text = "%s - %s" % [tr(p["name_key"]), tr("ui.tab.deco")]
+		var spots := state.room_spots(selected_instance)
+		if spots.is_empty():
+			_panel_info.text = tr("ui.no_spots")
+		deco_spot = clampi(deco_spot, 0, maxi(spots.size() - 1, 0))
 		for i in spots.size():
 			var h := UiKit.hrow()
-			if str(spots[i]).is_empty():
-				h.add_child(UiKit.label("%d. %s" % [i + 1, tr("ui.empty")], UiKit.DIM_COLOR))
-				h.add_child(UiKit.button(tr("ui.place"), set_panel_mode.bind("deco", i)))
-			else:
-				var def: Dictionary = state.deco_defs.get(spots[i], {})
-				h.add_child(UiKit.label("%d. %s" % [i + 1, tr(str(def.get("name_key", spots[i])))]))
-				h.add_child(UiKit.button(tr("ui.change"), set_panel_mode.bind("deco", i)))
-				h.add_child(UiKit.button(tr("ui.remove"), remove_deco_selected.bind(i)))
-			_ship_list.add_child(h)
-	_ship_list.add_child(HSeparator.new())
-	_ship_list.add_child(UiKit.button(tr("ui.demolish"), demolish_selected))
+			var name := tr("ui.empty")
+			if not str(spots[i]).is_empty():
+				name = tr(str(state.deco_defs.get(spots[i], {}).get("name_key", spots[i])))
+			var sb := UiKit.wide(UiKit.button("%s%d. %s" % [">" if i == deco_spot else " ", i + 1, name],
+				select_spot.bind(i)))
+			sb.set_meta("spot", i)
+			h.add_child(sb)
+			if not str(spots[i]).is_empty():
+				h.add_child(UiKit.button(tr("ui.remove"), remove_deco.bind(i)))
+			_add(h)
+		if not spots.is_empty():
+			_add(UiKit.label(tr("ui.pick_deco") % (deco_spot + 1), Palette.SELECT))
+			var rows := MainScreenModel.deco_choices(state)
+			if rows.is_empty():
+				_add(UiKit.wrap_label(tr("ui.no_deco"), Palette.TEXT_DIM))
+			for d in rows:
+				var b := UiKit.wide(UiKit.button("%s x%d +%d" % [tr(d["name_key"]), d["available"], d["points"]],
+					place_deco_selected.bind(d["deco_id"])))
+				b.add_theme_color_override("font_color", UiKit.style_color(d["style"]))
+				b.tooltip_text = "%s %s, %s +%d" % [tr("ui.style"), tr("style." + str(d["style"])), tr("ui.ambience"),
+					d["points"]]
+				b.set_meta("deco_id", d["deco_id"])
+				_add(b)
+	_add(HSeparator.new())
+	_add(UiKit.wide(UiKit.button(tr("ui.open_shop"), open_page.bind("shop"))))
 
 
-func _panel_pick_crew() -> void:
-	_ship_title.text = tr("ui.pick_crew")
-	_ship_list.add_child(UiKit.button(tr("ui.back"), set_panel_mode.bind("", -1)))
-	var rows := MainScreenModel.assignable_crew(state, selected_instance)
-	if rows.is_empty():
-		_ship_list.add_child(UiKit.wrap_label(tr("ui.no_crew_to_assign"), UiKit.DIM_COLOR))
-	for c in rows:
-		var text := "%s %s Lv%d %s" % [UiKit.stars(c["grade"]), tr(c["name_key"]), c["level"], tr("role." + str(c["role"]))]
-		if c["match"]:
-			text += " [%s]" % tr("ui.role_match")
-		if c["status"] == "room":
-			text += " (%s)" % tr("status.room")
-		var b := UiKit.button(text, assign_to_selected.bind(c["crew_id"]))
-		UiKit.wide(b)
-		b.add_theme_color_override("font_color", UiKit.grade_color(c["grade"]))
-		b.set_meta("crew_id", c["crew_id"])
-		_ship_list.add_child(b)
-
-
-func _panel_pick_deco() -> void:
-	_ship_title.text = tr("ui.pick_deco") % (deco_spot + 1)
-	_ship_list.add_child(UiKit.button(tr("ui.back"), set_panel_mode.bind("", -1)))
-	var rows := MainScreenModel.deco_choices(state)
-	if rows.is_empty():
-		_ship_list.add_child(UiKit.wrap_label(tr("ui.no_deco"), UiKit.DIM_COLOR))
-	for d in rows:
-		var b := UiKit.button("%s x%d (%s, %s +%d)" % [tr(d["name_key"]), d["available"], tr("style." + str(d["style"])),
-			tr("ui.ambience"), d["points"]], place_deco_selected.bind(d["deco_id"]))
-		UiKit.wide(b)
-		b.set_meta("deco_id", d["deco_id"])
-		_ship_list.add_child(b)
+func _panel_crew() -> void:
+	_panel_title.text = tr("ui.tab.crew")
+	var room_ok := selected_instance != 0 and not state.layout.get_module(selected_instance).is_empty()
+	if room_ok:
+		var p := MainScreenModel.room_panel(state, selected_instance)
+		_panel_title.text = "%s - %s" % [tr(p["name_key"]), tr("ui.tab.crew")]
+		var slots := int(p["slots"])
+		if slots <= 0:
+			_panel_info.text = tr("ui.no_slots")
+		else:
+			var working := MainScreenModel.room_crew_rows(state, selected_instance)
+			_add(UiKit.label("%s %d/%d" % [tr("ui.slots"), working.size(), slots], Palette.SELECT))
+			for c in working:
+				var h := UiKit.hrow()
+				var l := UiKit.label("%s Lv%d" % [tr(c["name_key"]), c["level"]])
+				l.add_theme_color_override("font_color", UiKit.grade_color(c["grade"]))
+				l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				l.clip_text = true
+				h.add_child(l)
+				var out := UiKit.button(tr("ui.remove"), unassign.bind(c["crew_id"]))
+				out.set_meta("unassign", c["crew_id"])
+				h.add_child(out)
+				_add(h)
+			_add(UiKit.label(tr("ui.pick_crew"), Palette.SELECT))
+			var rows := MainScreenModel.assignable_crew(state, selected_instance)
+			if rows.is_empty():
+				_add(UiKit.wrap_label(tr("ui.no_crew_to_assign"), Palette.TEXT_DIM))
+			for c in rows:
+				var text := "%s %s Lv%d %s" % [UiKit.stars(c["grade"]), tr(c["name_key"]), c["level"],
+					tr("role." + str(c["role"]))]
+				if c["match"]:
+					text += "*"
+				var b := UiKit.wide(UiKit.button(text, assign_to_selected.bind(c["crew_id"]),
+					working.size() >= slots and c["status"] != "room"))
+				b.add_theme_color_override("font_color", UiKit.grade_color(c["grade"]))
+				b.tooltip_text = "%s / %s%s" % [tr("race." + str(c["race"])), tr("status." + str(c["status"])),
+					"\n" + tr("ui.role_match") if c["match"] else ""]
+				b.set_meta("crew_id", c["crew_id"])
+				_add(b)
+			return
+	if not room_ok:
+		_panel_info.text = tr("ui.pick_room_for_crew")
+	_add(UiKit.label(tr("ui.crew_count") % state.crew_roster.size(), Palette.SELECT))
+	for c in MainScreenModel.crew_rows(state):
+		var l := UiKit.label("%s %s Lv%d %s" % [UiKit.stars(c["grade"]), tr(c["name_key"]), c["level"],
+			tr("status." + str(c["status"]))])
+		l.add_theme_color_override("font_color", UiKit.grade_color(c["grade"]))
+		l.clip_text = true
+		l.tooltip_text = "%s / %s / %d/%d exp" % [tr("race." + str(c["race"])), tr("role." + str(c["role"])), c["exp"],
+			c["exp_next"]]
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
+		_add(l)
 
 
 # Text and enabled flags only (no node changes), safe every REFRESH_SEC.
-func _refresh_ship_panel() -> void:
-	if selected_instance != 0 and panel_mode == "" and _level_up_button != null:
+func _refresh_panel() -> void:
+	if panel_tab != "room":
+		return
+	if selected_instance != 0 and _level_up_button != null:
 		var p := MainScreenModel.room_panel(state, selected_instance)
 		if p.is_empty():
 			clear_selection()
@@ -565,94 +791,7 @@ func _refresh_ship_panel() -> void:
 			b.disabled = o.is_empty() or o["error"] != GameState.OK
 
 
-func get_resource_text() -> String:
-	return _res_label.text
-
-
-func get_status_text() -> String:
-	return _status_label.text
-
-
-func get_cell_buttons() -> Array:
-	return _cell_buttons
-
-
-func get_room_buttons() -> Array:
-	return _room_buttons
-
-
-func get_build_buttons() -> Array:
-	return _build_buttons
-
-
-func get_level_up_button() -> Button:
-	return _level_up_button
-
-
-# Every button inside the given tab root (or the whole screen for "").
-func buttons_in(tab_name: String = "") -> Array:
-	var result: Array = []
-	_collect_buttons(_roots[tab_name] if tab_name != "" else self, result)
-	return result
-
-
-func _collect_buttons(node: Node, out: Array) -> void:
-	for c in node.get_children():
-		if c.is_queued_for_deletion():
-			continue
-		if c is Button:
-			out.append(c)
-		_collect_buttons(c, out)
-
-
-# ---------------------------------------------------------------- crew tab
-
-func _rebuild_crew() -> void:
-	UiKit.clear(_crew_list)
-	var rows := MainScreenModel.crew_rows(state)
-	_crew_list.add_child(UiKit.label(tr("ui.crew_count") % rows.size(), UiKit.SELECT_COLOR))
-	for c in rows:
-		var h := UiKit.hrow()
-		var dot := ColorRect.new()
-		dot.color = UiKit.RACE_COLORS.get(c["race"], UiKit.OTHER_COLOR)
-		dot.custom_minimum_size = Vector2(10, 10)
-		h.add_child(dot)
-		var name_l := UiKit.label("%s %s" % [UiKit.stars(c["grade"]), tr(c["name_key"])], UiKit.grade_color(c["grade"]))
-		name_l.custom_minimum_size = Vector2(150, 0)
-		h.add_child(name_l)
-		var info := UiKit.label("%s / %s / Lv%d (%d/%d)" % [tr("race." + str(c["race"])), tr("role." + str(c["role"])),
-			c["level"], c["exp"], c["exp_next"]])
-		info.custom_minimum_size = Vector2(230, 0)
-		h.add_child(info)
-		var where := tr("status." + str(c["status"]))
-		if c["status"] == "room":
-			var m := state.layout.get_module(int(c["location"]))
-			if not m.is_empty():
-				where = tr(str(m["def"].get("name_key", "")))
-		h.add_child(UiKit.label(where, UiKit.DIM_COLOR))
-		if c["status"] == "room":
-			h.add_child(UiKit.button(tr("ui.remove"), unassign.bind(c["crew_id"])))
-		_crew_list.add_child(h)
-	_crew_list.add_child(UiKit.wrap_label(tr("ui.crew_help"), UiKit.DIM_COLOR))
-
-
-# ---------------------------------------------------------------- mission tab
-
-func _build_mission_tab(root: Control) -> void:
-	var left := UiKit.panel()
-	left.size = Vector2(root.size.x - PANEL_W - MARGIN, root.size.y)
-	root.add_child(left)
-	var sl := UiKit.scroll_list()
-	left.add_child(sl[0])
-	_queue_list = sl[1]
-	var right := UiKit.panel()
-	right.position = Vector2(root.size.x - PANEL_W, 0)
-	right.size = Vector2(PANEL_W, root.size.y)
-	root.add_child(right)
-	var sr := UiKit.scroll_list()
-	right.add_child(sr[0])
-	_party_list = sr[1]
-
+# ---------------------------------------------------------------- mission page
 
 func _mission_sig() -> String:
 	var parts: PackedStringArray = [str(state.missions.queue), str(state.next_mission_in(now()) > 0)]
@@ -661,51 +800,55 @@ func _mission_sig() -> String:
 	return "|".join(parts)
 
 
-func _rebuild_missions() -> void:
+func _rebuild_mission_page() -> void:
+	var list: VBoxContainer = _page_lists["mission"]
 	_mission_signature = _mission_sig()
 	_time_labels.clear()
-	UiKit.clear(_queue_list)
+	UiKit.clear(list)
 	var t := now()
-	_queue_list.add_child(UiKit.label(tr("ui.active_missions"), UiKit.SELECT_COLOR))
+	list.add_child(UiKit.label(tr("ui.active_missions"), Palette.SELECT))
 	var active := MainScreenModel.active_rows(state, t)
 	if active.is_empty():
-		_queue_list.add_child(UiKit.label(tr("ui.none"), UiKit.DIM_COLOR))
+		list.add_child(UiKit.label(tr("ui.none"), Palette.TEXT_DIM))
 	for a in active:
 		var h := UiKit.hrow()
+		var l := UiKit.label(tr(a["name_key"]))
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.clip_text = true
 		var names: PackedStringArray = []
 		for crew_id in a["crew"]:
 			names.append(tr(str(state.crew_defs.get(crew_id, {}).get("name_key", crew_id))))
-		var l := UiKit.label("%s (%s)" % [tr(a["name_key"]), ", ".join(names)])
-		l.custom_minimum_size = Vector2(250, 0)
-		l.clip_text = true
+		l.tooltip_text = ", ".join(names)
+		l.mouse_filter = Control.MOUSE_FILTER_PASS
 		h.add_child(l)
 		if a["ready"]:
-			h.add_child(UiKit.button(tr("ui.claim"), claim.bind(a["index"])))
+			var cb := UiKit.button(tr("ui.claim"), claim.bind(a["index"]))
+			cb.set_meta("claim", a["index"])
+			h.add_child(cb)
 		else:
-			var tl := UiKit.label(MainScreenModel.format_duration(a["left_sec"]), UiKit.DIM_COLOR)
+			var tl := UiKit.label(MainScreenModel.format_duration(a["left_sec"]), Palette.TEXT_DIM)
 			_time_labels[a["index"]] = tl
 			h.add_child(tl)
-		_queue_list.add_child(h)
-	_queue_list.add_child(HSeparator.new())
-	_queue_list.add_child(UiKit.label(tr("ui.mission_board") % [state.missions.queue.size(), MissionRules.QUEUE_MAX],
-		UiKit.SELECT_COLOR))
+		list.add_child(h)
+	list.add_child(HSeparator.new())
+	list.add_child(UiKit.label(tr("ui.mission_board") % [state.missions.queue.size(), MissionRules.QUEUE_MAX],
+		Palette.SELECT))
 	var queue := MainScreenModel.queue_rows(state)
 	if queue.is_empty():
-		_queue_list.add_child(UiKit.label(tr("ui.no_mission"), UiKit.DIM_COLOR))
+		list.add_child(UiKit.label(tr("ui.no_mission"), Palette.TEXT_DIM))
 	for q in queue:
-		var text := "%s  [%s] %s %d  %s" % [tr(q["name_key"]), tr("mtype." + str(q["type"])), tr("ui.difficulty"),
-			int(q["difficulty"]), MainScreenModel.format_duration(q["duration_sec"])]
-		var b := UiKit.button(text, select_mission.bind(q["index"]))
-		UiKit.wide(b)
+		var text := "%s [%s] %d  %s" % [tr(q["name_key"]), tr("mtype." + str(q["type"])), int(q["difficulty"]),
+			MainScreenModel.format_duration(q["duration_sec"])]
+		var b := UiKit.wide(UiKit.button(text, select_mission.bind(q["index"])))
 		b.toggle_mode = true
 		b.button_pressed = q["index"] == selected_queue
 		b.set_meta("queue_index", q["index"])
-		_queue_list.add_child(b)
+		list.add_child(b)
 	if state.next_mission_in(t) > 0:
 		var wl := UiKit.label(tr("ui.next_mission_in") % MainScreenModel.format_duration(state.next_mission_in(t)),
-			UiKit.DIM_COLOR)
+			Palette.TEXT_DIM)
 		_time_labels[-1] = wl
-		_queue_list.add_child(wl)
+		list.add_child(wl)
 	if selected_queue >= state.missions.queue.size():
 		selected_queue = -1
 		party.clear()
@@ -724,7 +867,7 @@ func _refresh_mission_times() -> void:
 func select_mission(index: int) -> void:
 	selected_queue = index
 	party.clear()
-	_rebuild_missions()
+	_rebuild_mission_page()
 
 
 func toggle_party(crew_id: String) -> void:
@@ -740,33 +883,30 @@ func toggle_party(crew_id: String) -> void:
 func _rebuild_party() -> void:
 	UiKit.clear(_party_list)
 	if selected_queue < 0 or selected_queue >= state.missions.queue.size():
-		_party_list.add_child(UiKit.wrap_label(tr("ui.pick_mission"), UiKit.DIM_COLOR))
+		_party_list.add_child(UiKit.wrap_label(tr("ui.pick_mission"), Palette.TEXT_DIM))
 		return
 	var q: Dictionary = MainScreenModel.queue_rows(state)[selected_queue]
-	_party_list.add_child(UiKit.label(tr(q["name_key"]), UiKit.SELECT_COLOR))
-	_party_list.add_child(UiKit.wrap_label(tr("desc." + str(q["mission_id"])), UiKit.DIM_COLOR))
+	_party_list.add_child(UiKit.wrap_label(tr("desc." + str(q["mission_id"])), Palette.TEXT_DIM))
 	_party_list.add_child(UiKit.wrap_label("%s %s" % [tr("ui.reward"), UiKit.reward_text(self, q["rewards"])]))
-	_party_list.add_child(UiKit.label(tr("ui.good_role") % tr("role." + str(MissionRules.ROLE_FOR_TYPE.get(q["type"], ""))),
-		UiKit.DIM_COLOR))
+	_party_list.add_child(UiKit.wrap_label(tr("ui.good_role") % tr("role." + str(MissionRules.ROLE_FOR_TYPE.get(q["type"],
+		""))), Palette.TEXT_DIM))
 	var pv := state.mission_preview(selected_queue, party)
-	_party_list.add_child(UiKit.label(tr("ui.party") % [party.size(), MissionRules.PARTY_MAX]))
 	_party_list.add_child(UiKit.label(tr("ui.power") % [int(pv["power"]), int(pv["difficulty"])]))
 	_party_list.add_child(UiKit.label(tr("ui.chance") % int(round(float(pv["chance"]) * 100.0)),
-		UiKit.GOOD_COLOR if float(pv["chance"]) >= 0.7 else UiKit.SELECT_COLOR))
-	_party_list.add_child(UiKit.button(tr("ui.dispatch"), dispatch_selected, party.is_empty()))
-	_party_list.add_child(HSeparator.new())
+		Palette.OK if float(pv["chance"]) >= 0.7 else Palette.GLOW))
+	var go := UiKit.wide(UiKit.button(tr("ui.dispatch") + " (%d/%d)" % [party.size(), MissionRules.PARTY_MAX],
+		dispatch_selected, party.is_empty()))
+	go.set_meta("dispatch", true)
+	_party_list.add_child(go)
 	for c in MainScreenModel.party_candidates(state):
 		var picked := party.has(c["crew_id"])
-		var text := "%s %s %s Lv%d %s" % ["[v]" if picked else "[ ]", UiKit.stars(c["grade"]), tr(c["name_key"]),
-			c["level"], tr("role." + str(c["role"]))]
-		if c["status"] == "room":
-			text += " (%s)" % tr("status.room")
-		var b := UiKit.button(text, toggle_party.bind(c["crew_id"]))
-		UiKit.wide(b)
+		var text := "%s%s %s Lv%d" % ["[v]" if picked else "[ ]", UiKit.stars(c["grade"]), tr(c["name_key"]), c["level"]]
+		var b := UiKit.wide(UiKit.button(text, toggle_party.bind(c["crew_id"])))
 		b.add_theme_color_override("font_color", UiKit.grade_color(c["grade"]))
+		b.tooltip_text = "%s / %s" % [tr("role." + str(c["role"])), tr("status." + str(c["status"]))]
 		b.set_meta("crew_id", c["crew_id"])
 		_party_list.add_child(b)
-	_party_list.add_child(UiKit.wrap_label(tr("ui.dispatch_help"), UiKit.DIM_COLOR))
+	_party_list.add_child(UiKit.wrap_label(tr("ui.dispatch_help"), Palette.TEXT_DIM))
 
 
 func dispatch_selected() -> int:
@@ -776,7 +916,7 @@ func dispatch_selected() -> int:
 	selected_queue = -1
 	party.clear()
 	say("msg.dispatched")
-	_rebuild_missions()
+	_rebuild_mission_page()
 	return GameState.OK
 
 
@@ -788,7 +928,8 @@ func claim(index: int) -> int:
 		_play_battle(r)
 	else:
 		_queue_result_popup(r)
-	_rebuild_missions()
+	_rebuild_mission_page()
+	refresh()
 	return GameState.OK
 
 
@@ -807,7 +948,7 @@ func _play_battle(result: Dictionary) -> void:
 	_battle = BattleViewScript.new()
 	_overlay.add_child(_battle)
 	_battle.finished.connect(_on_battle_finished.bind(result))
-	_battle.play(result, state)
+	_battle.play(result, state, _font(FONT_TITLE))
 
 
 func _on_battle_finished(result: Dictionary) -> void:
@@ -819,8 +960,7 @@ func _on_battle_finished(result: Dictionary) -> void:
 
 func _queue_result_popup(r: Dictionary) -> void:
 	var def: Dictionary = state.mission_defs.get(r["mission_id"], {})
-	var lines: Array = []
-	lines.append(tr("outcome." + str(r["outcome"])))
+	var lines: Array = [tr("outcome." + str(r["outcome"]))]
 	var rw: Dictionary = r["rewards"]
 	var parts: PackedStringArray = []
 	for text in [UiKit.reward_text(self, rw["resources"]), UiKit.reward_text(self, rw["currencies"])]:
@@ -837,42 +977,47 @@ func _queue_result_popup(r: Dictionary) -> void:
 	_queue_popup(tr(str(def.get("name_key", r["mission_id"]))), lines)
 
 
-# ---------------------------------------------------------------- summon tab
+# ---------------------------------------------------------------- summon page
 
-func _rebuild_summon() -> void:
-	UiKit.clear(_summon_box)
+func _rebuild_summon_page() -> void:
+	var list: VBoxContainer = _page_lists["summon"]
+	UiKit.clear(list)
 	var info := MainScreenModel.summon_info(state)
-	_summon_box.add_child(UiKit.label(tr("ui.summon_title"), UiKit.SELECT_COLOR))
-	_summon_box.add_child(UiKit.wrap_label(tr("ui.summon_help"), UiKit.DIM_COLOR))
+	list.add_child(UiKit.wrap_label(tr("ui.summon_help"), Palette.TEXT_DIM))
 	for kind in [Summon.NORMAL, Summon.ADVANCED]:
-		var h := UiKit.hrow()
 		var cost: Dictionary = info[kind]["cost"]
 		var cost_parts: PackedStringArray = []
 		for cur in cost:
 			cost_parts.append("%s %d" % [tr("res." + str(cur)), int(cost[cur])])
 		var b := UiKit.button("%s (%s)" % [tr("summon." + kind), ", ".join(cost_parts)], do_summon.bind(kind),
 			not info[kind]["can"])
-		b.custom_minimum_size = Vector2(200, 0)
 		b.set_meta("kind", kind)
+		var h := UiKit.hrow()
+		b.custom_minimum_size = Vector2(170, 0)
 		h.add_child(b)
-		_summon_box.add_child(h)
 		var rates: PackedStringArray = []
 		var table: Array = Summon.RATES[kind]
 		for g in table.size():
 			if float(table[g]) > 0.0:
-				rates.append("%s %s%%" % [UiKit.stars(g + 1), str(snappedf(float(table[g]) * 100.0, 0.1))])
-		_summon_box.add_child(UiKit.label("    " + "  ".join(rates), UiKit.DIM_COLOR))
-	_summon_box.add_child(UiKit.label(tr("ui.pity") % [info["pity_hero_left"], info["pity_legend_left"]], UiKit.DIM_COLOR))
-	_summon_box.add_child(HSeparator.new())
+				rates.append("%d:%s%%" % [g + 1, str(snappedf(float(table[g]) * 100.0, 0.1))])
+		var rl := UiKit.label(" ".join(rates), Palette.TEXT_DIM)
+		rl.clip_text = true
+		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(rl)
+		list.add_child(h)
+	list.add_child(UiKit.label(tr("ui.pity") % [info["pity_hero_left"], info["pity_legend_left"]], Palette.TEXT_DIM))
+	list.add_child(HSeparator.new())
 	if not last_summon.is_empty():
 		var def: Dictionary = state.crew_defs.get(last_summon["crew_id"], {})
-		_summon_box.add_child(UiKit.label(tr("ui.signal_received"), UiKit.SELECT_COLOR))
-		_summon_box.add_child(UiKit.label("%s %s  (%s / %s)" % [UiKit.stars(last_summon["grade"]),
+		list.add_child(UiKit.label(tr("ui.signal_received"), Palette.GLOW))
+		var name_l := UiKit.label("%s %s  (%s / %s)" % [UiKit.stars(last_summon["grade"]),
 			tr(str(def.get("name_key", last_summon["crew_id"]))), tr("race." + str(def.get("race", ""))),
-			tr("role." + str(def.get("role", "")))], UiKit.grade_color(last_summon["grade"])))
-		_summon_box.add_child(UiKit.wrap_label(tr("racedesc." + str(def.get("race", ""))), UiKit.DIM_COLOR))
+			tr("role." + str(def.get("role", "")))])
+		name_l.add_theme_color_override("font_color", UiKit.grade_color(last_summon["grade"]))
+		list.add_child(name_l)
+		list.add_child(UiKit.wrap_label(tr("racedesc." + str(def.get("race", ""))), Palette.TEXT_DIM))
 		if last_summon["duplicate"]:
-			_summon_box.add_child(UiKit.label(tr("ui.duplicate") % last_summon["shards"], UiKit.DIM_COLOR))
+			list.add_child(UiKit.label(tr("ui.duplicate") % last_summon["shards"], Palette.TEXT_DIM))
 
 
 func do_summon(kind: String) -> int:
@@ -881,43 +1026,51 @@ func do_summon(kind: String) -> int:
 		return say_code(int(r["error"]))
 	last_summon = r
 	say("msg.summoned")
-	_rebuild_summon()
+	_rebuild_summon_page()
+	refresh()
 	return GameState.OK
 
 
-# ---------------------------------------------------------------- shop tab
+# ---------------------------------------------------------------- shop page
 
-func _rebuild_shop() -> void:
-	UiKit.clear(_shop_list)
-	_shop_list.add_child(UiKit.label(tr("ui.shop_title"), UiKit.SELECT_COLOR))
-	_shop_list.add_child(UiKit.wrap_label(tr("ui.shop_help"), UiKit.DIM_COLOR))
+func _rebuild_shop_page() -> void:
+	var list: VBoxContainer = _page_lists["shop"]
+	UiKit.clear(list)
+	list.add_child(UiKit.wrap_label(tr("ui.shop_help"), Palette.TEXT_DIM))
 	for d in MainScreenModel.shop_rows(state):
 		var h := UiKit.hrow()
-		var name_l := UiKit.label("%s %s" % [UiKit.stars(d["grade"]), tr(d["name_key"])], UiKit.grade_color(d["grade"]))
-		name_l.custom_minimum_size = Vector2(170, 0)
+		var name_l := UiKit.label("%s %s" % [UiKit.stars(d["grade"]), tr(d["name_key"])])
+		name_l.add_theme_color_override("font_color", UiKit.grade_color(d["grade"]))
+		name_l.custom_minimum_size = Vector2(150, 0)
+		name_l.clip_text = true
 		h.add_child(name_l)
-		var info := UiKit.label("%s / %s +%d / %s %d (%s %d)" % [tr("style." + str(d["style"])), tr("ui.ambience"),
-			d["points"], tr("ui.owned"), d["owned"], tr("ui.unplaced"), maxi(d["available"], 0)], UiKit.DIM_COLOR)
-		info.custom_minimum_size = Vector2(260, 0)
+		var info := UiKit.label("%s +%d  %s %d/%d" % [tr("style." + str(d["style"])), d["points"], tr("ui.owned"),
+			maxi(d["available"], 0), d["owned"]])
+		info.add_theme_color_override("font_color", UiKit.style_color(d["style"]))
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.clip_text = true
 		h.add_child(info)
 		if d["source"] == "shop":
 			var b := UiKit.button("%s %s" % [tr("ui.buy"), UiKit.cost_text(self, d["price"])], buy.bind(d["deco_id"]),
 				d["error"] != GameState.OK)
+			b.custom_minimum_size = Vector2(96, 0)
 			b.set_meta("deco_id", d["deco_id"])
 			h.add_child(b)
 		else:
-			h.add_child(UiKit.label(tr("source." + str(d["source"])), UiKit.DIM_COLOR))
-		_shop_list.add_child(h)
+			var src := UiKit.label(tr("source." + str(d["source"])), Palette.TEXT_DIM)
+			src.custom_minimum_size = Vector2(96, 0)
+			h.add_child(src)
+		list.add_child(h)
 
 
 func buy(deco_id: String) -> int:
 	var err := state.buy_decoration(deco_id)
-	_rebuild_shop()
+	_rebuild_shop_page()
 	refresh()
-	if err == GameState.OK:
-		say("msg.bought")
-		return err
-	return say_code(err)
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.bought")
+	return err
 
 
 # ---------------------------------------------------------------- popups
@@ -950,10 +1103,10 @@ func popup_title() -> String:
 
 
 func close_popup() -> void:
-	for c in _overlay.get_children():
-		if c.has_meta("popup"):
-			_overlay.remove_child(c)
-			c.queue_free()
+	for ch in _overlay.get_children():
+		if ch.has_meta("popup"):
+			_overlay.remove_child(ch)
+			ch.queue_free()
 	if not _popups.is_empty():
 		_popups.pop_front()
 	if not _popups.is_empty():
@@ -968,13 +1121,72 @@ func _show_next_popup() -> void:
 	shade.size = Vector2(VIEW_W, VIEW_H)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_overlay.add_child(shade)
-	var panel := UiKit.panel(Color(0.1, 0.1, 0.16))
-	panel.position = Vector2(VIEW_W / 2 - 170, 70)
-	panel.custom_minimum_size = Vector2(340, 0)
+	var panel := UiKit.panel(Palette.BG_DEEP)
+	panel.position = Vector2(VIEW_W / 2 - 140, 50)
+	panel.custom_minimum_size = Vector2(280, 0)
+	panel.size = Vector2(280, 0)
 	shade.add_child(panel)
 	var box := UiKit.vlist()
+	box.add_theme_constant_override("separation", 3)
 	panel.add_child(box)
-	box.add_child(UiKit.label(p["title"], UiKit.SELECT_COLOR))
+	var title := UiKit.label(p["title"], Palette.SELECT)
+	title.add_theme_font_override("font", _font(FONT_TITLE))
+	title.add_theme_font_size_override("font_size", FONT_TITLE_SIZE)
+	box.add_child(title)
 	for line in p["lines"]:
 		box.add_child(UiKit.wrap_label(str(line)))
-	box.add_child(UiKit.button(tr("ui.ok"), close_popup))
+	box.add_child(UiKit.button(tr("ui.confirm"), close_popup))
+
+
+# ---------------------------------------------------------------- test hooks
+
+func get_resource_text() -> String:
+	return _resource_label.text
+
+
+func get_status_text() -> String:
+	return _status_label.text
+
+
+func get_cell_buttons() -> Array:
+	return _cell_buttons
+
+
+func get_room_buttons() -> Array:
+	return _room_buttons
+
+
+func get_build_buttons() -> Array:
+	return _build_buttons
+
+
+func get_level_up_button() -> Button:
+	return _level_up_button
+
+
+func get_tab_buttons() -> Array:
+	return _tab_buttons
+
+
+func get_menu_buttons() -> Array:
+	return _menu_buttons
+
+
+func get_status_rect() -> Rect2:
+	return Rect2(_status_label.position - Vector2(3, 0), _status_label.size + Vector2(3, 0))
+
+
+# Buttons in the side panel ("panel") or in a page.
+func buttons_in(area: String) -> Array:
+	var result: Array = []
+	_collect_buttons(_panel_list if area == "panel" else _pages[area], result)
+	return result
+
+
+func _collect_buttons(node: Node, out: Array) -> void:
+	for ch in node.get_children():
+		if ch.is_queued_for_deletion():
+			continue
+		if ch is Button:
+			out.append(ch)
+		_collect_buttons(ch, out)

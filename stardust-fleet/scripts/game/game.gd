@@ -6,8 +6,7 @@ extends Node
 const AUTOSAVE_SEC := 30.0
 const DATA_DIR := "res://data/"
 const START_CHAPTER := 1
-const TEXT_FILE := "res://data/i18n/ko.json"
-const LOCALE := "ko"
+const DEFAULT_LOCALE := "ko"  # locale/strings.csv; a language setting comes later
 
 var state: GameState
 var load_source := ""  # "main" / "bak1" / "bak2" from SaveGame, or "new"
@@ -20,7 +19,7 @@ var _since_save := 0.0
 
 
 func _ready() -> void:
-	Locale.install(TEXT_FILE, LOCALE)
+	TranslationServer.set_locale(DEFAULT_LOCALE)
 	rng.randomize()
 	var save_dir := SaveGame.DEFAULT_DIR
 	for arg in OS.get_cmdline_user_args():
