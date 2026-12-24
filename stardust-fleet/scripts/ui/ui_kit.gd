@@ -50,8 +50,15 @@ static func button(text: String, on_pressed: Callable, disabled: bool = false) -
 	b.text = text
 	b.disabled = disabled
 	b.focus_mode = Control.FOCUS_NONE
-	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS  # long text never widens a panel
 	b.pressed.connect(on_pressed)
+	return b
+
+
+# Full-width list button whose long text is cut with "..." instead of widening the panel.
+static func wide(b: Button) -> Button:
+	b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	return b
 
 

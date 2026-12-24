@@ -18,7 +18,13 @@
 | GameState | `scripts/core/game_state.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
 | Game (autoload) | `scripts/game/game.gd` | 구현됨 (시작·저장 로직 테스트 통과, 헤드리스 실행 확인. 실제 플레이 중 30초 자동 저장·종료 시 저장은 미검증) |
 | MainScreenModel | `scripts/core/main_screen_model.gd` | 구현됨 (Godot 4.7.2 테스트 통과) |
-| 메인 화면 | `scenes/main.tscn`, `scripts/ui/main_screen.gd` | 구현됨 (주입 상태로 흐름 테스트 통과, 헤드리스 실행 확인. 실제 화면 클릭·글자 표시는 미검증) |
+| 메인 화면 | `scenes/main.tscn`, `scripts/ui/main_screen.gd` | 구현됨 (**베타: 탭 5개**, 흐름 테스트 + 내보낸 빌드 실제 클릭 확인) |
+| Summon | `scripts/core/summon.gd` | 구현됨 (§11, 베타 기본값) |
+| MissionRules | `scripts/core/mission_rules.gd` | 구현됨 (§12, 베타 기본값) |
+| BattleView | `scripts/ui/battle_view.gd` | 구현됨 (판정 결과를 보여 주는 연출만, 건너뛰기·배속) |
+| HintModel / Locale | `scripts/core/hint_model.gd`, `scripts/game/locale.gd` | 구현됨 (모치 안내, `data/i18n/ko.json` 한글 문구) |
+
+1차 베타 범위·기본값·실행 방법은 [BETA.md](BETA.md).
 
 ## 1. BigNum (`scripts/core/bignum.gd`)
 
@@ -171,6 +177,7 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | 9 | 메인 화면 (격자·자원 표시·건설/레벨업, §9) | Claude Code (완료) |
 | 10 | 반복 UI 바인딩 (메인 화면 이후) | **로컬 Llama** |
 | 11 | 세이브 version 2 (승무원·인벤토리·미션, §10) | Claude Code (완료) |
+| 12 | 1차 베타: 소환·원정·장식 상점·함급 업그레이드·세이브 v3·한글 화면 (§11~13) | Claude Code (완료) |
 
 ## 8. 게임 상태 (`GameState`, `Game` autoload)
 
@@ -182,7 +189,7 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | 건설 | `build_module(id, col, row)`: 배치 오류(ShipLayout 코드)를 먼저 확인하고 비용은 받지 않음 → `build_cost` 부족 시 `ERR_COST` → 차감 후 배치 |
 | 레벨업 | 비용 = `build_cost × 1.10^현재 레벨` (**확인 필요**: 설계서 범위 1.07~1.15). 레벨 상한 없음 (슬롯은 표의 마지막 값) |
 | 오프라인 | `apply_offline(saved, now)`: 자원별 `OfflineReward.calc` 적용 |
-| 새 게임 | 1챕터 함급(`class_scavenger` 4×2) 빈 격자, 고철 50, 보유 승무원·장식·재화·미션 없음 (**확인 필요**: 시작 승무원·장식) |
+| 새 게임 | 1챕터 함급(`class_scavenger` 4×2) 빈 격자, 고철 50. `apply_start_pack()`으로 시작 승무원·장식·항로코인 지급 (베타 기본값, BETA.md) |
 | 세이브 | `to_save()` / `from_save()` → `SaveGame` 형식 그대로 (version 2: `crew_roster`, `inventory`, `missions` 포함). `from_save`는 세 항목이 없으면 v1 변환 규칙으로 채움 |
 | 오류 코드 | `OK=0`, `ERR_COST=100` (배치 관련은 ShipLayout 코드 사용) |
 
@@ -196,14 +203,14 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 
 테스트: `tests/test_game_state.gd`, `tests/test_game.gd` (시작·오프라인·자동 저장 타이머·손상 세이브, 프레임 없이 실행).
 
-## 9. 메인 화면 (프로토타입, 카드 9)
+## 9. 메인 화면 (카드 9 → 1차 베타에서 탭 5개로 확장)
 
 범위: 카드 9의 **격자 표시·자원 표시·건설·레벨업**만. 승무원 배치·꾸미기 모드·원정·소환 탭은 이후 카드.
 
 | 항목 | 규칙 |
 |---|---|
 | 구성 | `scenes/main.tscn` (`run/main_scene`) + `scripts/ui/main_screen.gd`. 화면 계산은 `scripts/core/main_screen_model.gd`(`MainScreenModel`, static, 테스트 대상)에 두고 UI는 표시·입력만 |
-| 배치 (480×270) | 위: 자원 바 + 분위기 / 왼쪽: 함선 격자 / 오른쪽: 선택 패널 / 아래: 상태 메시지 (design.md §9-1 축약) |
+| 배치 (640×360, 베타) | 위: 자원·코인 바 + 분위기 / 가운데: 탭 내용 (함선 탭은 왼쪽 격자 + 오른쪽 패널) / 아래: 상태(모치) 줄 + 탭 버튼 [함선·승무원·원정·소환·상점] |
 | 자원 바 | `MainScreenModel.resource_rows(state)`: 보유량 > 0 이거나 초당 생산 > 0 인 자원 + 고철은 항상. 순서는 `RESOURCE_ORDER`(scrap, ore, fuel) 후 나머지 id 사전순. 표시 `보유량 (+초당/s)`, 수치는 `BigNum.format()` |
 | 분위기 | `GameState.ambience_bonus()` (§4-1, per_sec과 같은 값)를 정수 %로 표시 |
 | 격자 | `rooms(state)`: 방마다 `{instance_id, module_id, name_key, col, row, w, h, level}` (instance_id 순). 빈 셀은 버튼, `cell_owner(state, col, row)`로 클릭한 셀의 방을 찾음 (없으면 0) |
@@ -226,8 +233,8 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 |---|---|
 | 상태 | `crew_id → {level, exp}` |
 | 레벨 | 시작 1, 상한 50 (design.md §4-1). `set_progress`는 범위로 자름 |
-| 경험치 | 정수 카운터만 저장. **확인 필요**: 레벨별 필요 경험치(곡선) 미정이라 레벨 변환 없음 |
-| 중복 | `add`는 이미 보유하면 거부. **확인 필요**: 중복 → 각성 조각 변환(design.md §6-3) 미정 |
+| 경험치 | 현재 레벨 안의 진행도. `add_exp`: 필요량 `exp_to_next(L) = 20 × L`을 채울 때마다 레벨업 (베타 기본값, Lv50에서 exp 0) |
+| 중복 | `add`는 이미 보유하면 거부. 소환의 중복은 `Summon`이 각성조각으로 바꿈 (§11) |
 | 세이브 | `{crew: [{crew_id, level, exp}]}` (id 정렬). 빈 id·중복 id·레벨 범위 밖·정수 아님 → `ERR_INVALID_CREW` |
 
 ### 10-2. Inventory (`scripts/core/inventory.gd`)
@@ -236,7 +243,7 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 |---|---|
 | 장식 | `deco_id → 보유 수`. 배치된 장식도 보유에 포함, `available = 보유 − 배치` (방 철거 시 인벤토리 복귀와 일치) |
 | 재화 | `currency_id → 정수` (항로 코인 `route_coin`, 신호 코인 `signal_coin` 등, mission.json 보상과 같은 id). 생산 자원(고철·광석…)은 기존대로 `GameState.resources`(BigNum) |
-| 각성 조각 | **확인 필요**: 공용인지 승무원별인지 미정 → 저장 항목 없음 |
+| 각성 조각 | 베타 기본값: 공용 재화 `awakening_shard` (사용처는 이후) |
 | 세이브 | `{decorations: {id: 수}, currencies: {id: 수}}`. 0인 재화는 지움. 수가 1 이상 정수가 아니면 `ERR_INVALID_INVENTORY` |
 
 ### 10-3. MissionLog (`scripts/core/mission_log.gd`)
@@ -247,7 +254,40 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | 진행 중 | `{mission_id, crew: [ids], start_unix, end_unix, outcome}`. `end_unix`를 저장하므로 로드에 mission.json이 필요 없음. `outcome`은 `""`(미판정), `great`, `success`, `fail` (design.md §4-2 판정 먼저 확정) |
 | 기록 | 클리어 횟수 `mission_id → 수`, 스토리 플래그 목록(정렬) — 프레스티지 유지 대상(design.md §4-2) |
 | 배타 규칙 | 원정 승무원은 레이아웃에서 원정(0)에 배치돼 있어야 함. `start`는 큐·레이아웃을 바꾸지 않음 (호출 측 담당) |
-| 미적용 | **확인 필요**: 큐 최대 3개·편성 최대 4명(design.md 초기 안)은 아직 검사하지 않음, 판정 공식·보상 지급 미구현 |
+| 규칙 | 큐 최대 3개·편성 1~4명·판정·보상은 `GameState`(§12)가 적용. MissionLog는 저장 형식만 담당 |
 | 세이브 | `{queue, active, cleared, story_flags}`. 구역 누락·형식 오류 → `ERR_INVALID_MISSIONS` |
 
 테스트: `tests/test_crew_roster.gd`, `tests/test_inventory.gd`, `tests/test_mission_log.gd`, `tests/test_save_game.gd` (v2 왕복, v1 변환·디스크 로드, 필수 키 누락, 구역별 손상, 교차 검사, 잘못된 상태 저장 거부), `tests/test_game_state.gd` (승무원 레벨이 생산에 반영, v2 왕복, v1 상태 보완).
+
+
+## 11. 소환 (`Summon`, `GameState.summon`)
+
+| 항목 | 규칙 (베타 기본값, [BETA.md](BETA.md)) |
+|---|---|
+| 비용 | 일반 `route_coin` 10, 고급 `signal_coin` 5 (Inventory 재화) |
+| 등급 | `roll_grade(RATES[kind], randf)` → 고급만 천장 `apply_pity` (영웅 10회, 전설 50회) → `progress`에 카운터 저장 |
+| 승무원 선택 | `pick_crew`: 그 등급 승무원 중 id 정렬 후 균등. 없으면 낮은 등급, 그다음 높은 등급 |
+| 중복 | 각성조각 `awakening_shard` 등급별 1/2/5/10/25 |
+| 오류 | 코인 부족 `ERR_COST`, 승무원 데이터 없음 `ERR_NO_DATA` |
+
+## 12. 원정 (`MissionRules`, `GameState` 원정 함수)
+
+| 단계 | 규칙 |
+|---|---|
+| 도착 | `refresh_missions(now, rng)`: `progress.next_mission_unix`부터 120초마다 1개, 큐 최대 3 (오프라인 시간 포함, 가득 차면 타이머 재시작). 첫 원정은 가장 쉬운 것, 이후 해금 막(`chapter ≤ 현재`) 중 현재 막 3배 가중, 큐 중복 회피 |
+| 미리보기 | `mission_preview`: 전투력 합, 성공 확률 `clamp(0.25 + 0.5 × 전투력/난이도, 0.05, 0.95)` |
+| 출발 | `dispatch`: 편성 1~4명·보유·중복·원정 중 검사 → **결과를 즉시 판정**(대성공 = 확률의 1/4) → 방에서 빼고 원정(0) 배치 → 큐에서 제거 |
+| 귀환 | `ready_missions(now)` → `claim_mission`: 보상(결과 배수), 재화는 Inventory, 스토리 플래그(실패 제외), 클리어 기록, 경험치, 승무원 대기 상태로 복귀 |
+| 연출 | `use_battle_view`가 true면 `BattleView`가 결과에 맞춰 HP 막대를 움직임 (판정에 영향 없음) |
+| 데이터 | `mission.json`에 `name_key`, `chapter` 필수 추가 (스키마 갱신) |
+
+## 13. 장식 상점·함급·저장 v3
+
+| 항목 | 규칙 |
+|---|---|
+| 장식 구입 | `buy_decoration`: `source = shop`만, 고철 등급별 가격. 아니면 `ERR_NOT_FOR_SALE` |
+| 장식 배치 | `place_decoration`: 남은 수량(`available`) > 0 확인 → 같은 지점의 기존 장식은 인벤토리로 → 배치. **보유 수 확인은 여기서 적용** (§3 확인 필요 해소) |
+| 함급 | `ship_upgrade_info`/`upgrade_ship`: `ch{N}_clear` 플래그 + `SHIP_UPGRADE_COST[N]` → 다음 막 함선 격자로 확장. 베타 상한 2막(`ERR_MAX_CHAPTER`) |
+| 방 생산 표시 | `room_rate(instance)` (per_sec과 같은 계산) |
+| 저장 v3 | data에 `progress` 추가: `{summon_since_hero, summon_since_legend, summons, next_mission_unix}` (0 이상 정수). v1·v2는 기본값으로 채움, 형식 오류 `ERR_INVALID_PROGRESS=13` |
+| 새 게임 | `Game.start`가 `apply_start_pack()` + 첫 원정 도착. 불러오기 시 오프라인 보상·원정 도착 후 `offline_summary` (60초 이상이면 팝업) |

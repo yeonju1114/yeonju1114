@@ -294,6 +294,8 @@ func _rebuild_grid() -> void:
 		var deco_n: int = state.layout.room_decorations(r["instance_id"]).size()
 		b.text = "%s Lv%d\n%s %d  %s %d" % [tr(r["name_key"]), r["level"], tr("ui.crew_short"), crew_n,
 			tr("ui.deco_short"), deco_n]
+		if int(r["w"]) == 1:
+			b.text = "%s\nLv%d" % [tr(r["name_key"]), r["level"]]  # 1-cell rooms: name and level only
 		var category: String = str(state.module_defs.get(r["module_id"], {}).get("category", ""))
 		var color: Color = UiKit.CATEGORY_COLORS.get(category, UiKit.OTHER_COLOR)
 		var sel: bool = selected_instance == r["instance_id"]
@@ -467,7 +469,7 @@ func _panel_build() -> void:
 			text = "%s\n%s" % [tr(o["name_key"]), tr("ui.unlock_chapter") % int(def.get("unlock_chapter", 1))]
 		var b := UiKit.button(text, build.bind(o["module_id"]), o["error"] != GameState.OK)
 		b.set_meta("module_id", o["module_id"])
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiKit.wide(b)
 		b.tooltip_text = "%s\n%s" % [tr("desc." + str(o["module_id"])), tr(MainScreenModel.error_key(o["error"]))]
 		_ship_list.add_child(b)
 		_build_buttons.append(b)
@@ -525,7 +527,7 @@ func _panel_pick_crew() -> void:
 		if c["status"] == "room":
 			text += " (%s)" % tr("status.room")
 		var b := UiKit.button(text, assign_to_selected.bind(c["crew_id"]))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiKit.wide(b)
 		b.add_theme_color_override("font_color", UiKit.grade_color(c["grade"]))
 		b.set_meta("crew_id", c["crew_id"])
 		_ship_list.add_child(b)
@@ -540,7 +542,7 @@ func _panel_pick_deco() -> void:
 	for d in rows:
 		var b := UiKit.button("%s x%d (%s, %s +%d)" % [tr(d["name_key"]), d["available"], tr("style." + str(d["style"])),
 			tr("ui.ambience"), d["points"]], place_deco_selected.bind(d["deco_id"]))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiKit.wide(b)
 		b.set_meta("deco_id", d["deco_id"])
 		_ship_list.add_child(b)
 
@@ -694,7 +696,7 @@ func _rebuild_missions() -> void:
 		var text := "%s  [%s] %s %d  %s" % [tr(q["name_key"]), tr("mtype." + str(q["type"])), tr("ui.difficulty"),
 			int(q["difficulty"]), MainScreenModel.format_duration(q["duration_sec"])]
 		var b := UiKit.button(text, select_mission.bind(q["index"]))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiKit.wide(b)
 		b.toggle_mode = true
 		b.button_pressed = q["index"] == selected_queue
 		b.set_meta("queue_index", q["index"])
@@ -760,7 +762,7 @@ func _rebuild_party() -> void:
 		if c["status"] == "room":
 			text += " (%s)" % tr("status.room")
 		var b := UiKit.button(text, toggle_party.bind(c["crew_id"]))
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		UiKit.wide(b)
 		b.add_theme_color_override("font_color", UiKit.grade_color(c["grade"]))
 		b.set_meta("crew_id", c["crew_id"])
 		_party_list.add_child(b)

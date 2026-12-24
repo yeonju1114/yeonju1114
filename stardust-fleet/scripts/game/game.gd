@@ -31,6 +31,12 @@ func _ready() -> void:
 			cap.out_dir = arg.trim_prefix("--shot-dir=")
 			cap.demo = OS.get_cmdline_user_args().has("--shot-demo")
 			add_child(cap)
+		elif arg.begins_with("--auto-close="):
+			# Developer check of the quit-save path: same notification as the window close button.
+			var t := get_tree().create_timer(float(arg.trim_prefix("--auto-close=")))
+			t.timeout.connect(func():
+				get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+				get_tree().quit())
 	start(save_dir, int(Time.get_unix_time_from_system()))
 	if load_error != SaveGame.OK:
 		push_error("Save files could not be loaded (error %d); autosave disabled." % load_error)
