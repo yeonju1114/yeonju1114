@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "mission", "summon", "shop", "battle"]
+var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "mission", "summon", "shop", "voyage", "shipyard", "bigship", "zoom", "battle"]
 var _wait := 1.5
 var _count := 0
 
@@ -51,19 +51,26 @@ func _show(screen: Node, step: String) -> void:
 		"build":
 			screen.select_cell(3, 1)
 		"hull":
-			screen.select_cell(5, 0)
+			screen.select_cell(6, 0)
 		"room", "deco", "crew":
 			if first_room != 0:
 				var m: Dictionary = screen.state.layout.get_module(first_room)
 				screen.select_cell(int(m["col"]), int(m["row"]))
 			screen.set_panel_tab("room" if step == "room" else step)
-		"mission", "summon", "shop":
+		"mission", "summon", "shop", "voyage", "shipyard":
 			screen.open_page(step)
 			if step == "mission" and not screen.state.missions.queue.is_empty():
 				screen.select_mission(0)
 				if not screen.state.crew_roster.ids().is_empty():
 					screen.toggle_party(screen.state.crew_roster.ids()[0])
+		"bigship":
+			screen.close_page()
+			screen.buy_ship(2)
+			screen.clear_selection()
+		"zoom":
+			screen.zoom_camera(2.2, Vector2(130, 260))
 		"battle":
+			screen.reset_camera()
 			var r := {"mission_id": "mission_ch1_patrol", "outcome": "success", "crew": screen.state.crew_roster.ids()}
 			screen._play_battle(r)
 
@@ -75,9 +82,10 @@ func _setup_demo(screen: Node) -> void:
 	g.resources["ore"] = BigNum.from_float(200.0)
 	g.build_module("module_scrap_yard", 0, 0)
 	g.build_module("module_crew_quarters", 2, 0)
-	g.build_hull(4, 1)
-	g.build_hull(4, 0)
+	g.build_hull(5, 1)
+	g.build_hull(5, 0)
 	g.build_module("module_mining_bay", 0, 1)
+	g.build_module("module_crew_quarters", 3, 1)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	g.summon(Summon.NORMAL, rng)
@@ -92,3 +100,11 @@ func _setup_demo(screen: Node) -> void:
 	g.place_decoration(g.layout.instance_ids()[1], 0, "deco_plant_01")
 	g.buy_decoration("deco_lamp_01")
 	g.place_decoration(yard, 0, "deco_lamp_01")
+	g.resources["credit"] = BigNum.from_float(1200.0)
+	var now := int(Time.get_unix_time_from_system())
+	g.set_voyage_role(VoyageRules.TRADE)
+	g.progress["next_voyage_unix"] = now - VoyageRules.VOYAGE_SEC * 2
+	g.update_voyages(now, rng)
+	g.set_voyage_role(VoyageRules.RAID)
+	g.progress["next_voyage_unix"] = now - 1
+	g.update_voyages(now, rng)

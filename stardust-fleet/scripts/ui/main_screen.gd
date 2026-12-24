@@ -25,6 +25,9 @@ const PAGE_RECT := Rect2(0, 32, 1280, 624)
 const MENU_W := 246
 const SHIP_MARGIN := Vector2(160, 120)  # room for engines, nose and mast around the frame
 const ZOOM_MAX := 1.5
+const ZOOM_MIN := 0.3
+const FIT_MIN := 0.35
+const ZOOM_STEP := 1.15
 const FONT_BODY := "res://assets/fonts/Galmuri9.ttf"
 const FONT_TITLE := "res://assets/fonts/Galmuri11.ttf"
 const FONT_BODY_SIZE := 20  # Galmuri9 at 2x
@@ -32,10 +35,11 @@ const FONT_TITLE_SIZE := 24  # Galmuri11 at 2x
 const PORTRAIT := 32
 const TABS := ["room", "deco", "crew"]
 const TAB_KEYS := ["ui.tab.room", "ui.tab.deco", "ui.tab.crew"]
-const MENU_KEYS := ["ui.menu.expedition", "ui.menu.summon", "ui.menu.exterior", "ui.menu.story", "ui.menu.warp"]
-const MENU_PAGES := ["mission", "summon", "", "", ""]  # "" = not in this beta (frame only)
-const PAGES := ["mission", "summon", "shop"]
-const PAGE_TITLE_KEYS := {"mission": "ui.page.mission", "summon": "ui.page.summon", "shop": "ui.page.shop"}
+const MENU_KEYS := ["ui.menu.expedition", "ui.menu.summon", "ui.menu.voyage", "ui.menu.shipyard", "ui.menu.warp"]
+const MENU_PAGES := ["mission", "summon", "voyage", "shipyard", ""]  # "" = not in this beta (frame only)
+const PAGES := ["mission", "summon", "shop", "voyage", "shipyard"]
+const PAGE_TITLE_KEYS := {"mission": "ui.page.mission", "summon": "ui.page.summon", "shop": "ui.page.shop",
+	"voyage": "ui.page.voyage", "shipyard": "ui.page.shipyard"}
 
 var state: GameState
 var rng := RandomNumberGenerator.new()
@@ -59,6 +63,11 @@ var _ambience_label: Label
 var _coin_label: Label
 var _status_label: Label
 var _ship_view: ShipView
+var _ship_clip: Control
+var cam_zoom := 1.0      # multiplier on the fit zoom (mouse wheel)
+var cam_pan := Vector2.ZERO  # offset from the centered position (right drag)
+var _dragging := false
+var _voyage_timer: Label
 var _hull_button: Button
 var _grid: Control
 var _panel_title: Label
@@ -156,6 +165,15 @@ func refresh() -> void:
 func slow_refresh() -> void:
 	if state.refresh_missions(now(), rng) > 0:
 		say("msg.new_mission")
+	var voyages := state.update_voyages(now(), rng)
+	if not voyages.is_empty():
+		say("msg.voyage_done", [_voyage_line(voyages[voyages.size() - 1])])
+		if page == "voyage":
+			_rebuild_voyage_page()
+		elif page == "shipyard":
+			_rebuild_shipyard_page()
+	if page == "voyage" and _voyage_timer != null:
+		_voyage_timer.text = tr("ui.voyage_next") % MainScreenModel.format_duration(state.next_voyage_in(now()))
 	if page == "mission" and _mission_signature != _mission_sig():
 		_rebuild_mission_page()
 	elif page == "summon":
@@ -189,12 +207,17 @@ func _build_ui() -> void:
 	_ambience_label = _label(Rect2(1088, 0, 184, 32))
 	_ambience_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_ambience_label.add_theme_color_override("font_color", UiKit.c(Palette.GLOW))
+	_ship_clip = Control.new()  # camera window: the ship pans and zooms inside it (art_design.md 7-2)
+	_ship_clip.position = SHIP_VIEW.position
+	_ship_clip.size = SHIP_VIEW.size
+	_ship_clip.clip_contents = true
+	_ship_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_ship_clip)
 	_ship_view = ShipView.new()
-	_ship_view.position = SHIP_VIEW.position
 	_ship_view.size = SHIP_VIEW.size
-	add_child(_ship_view)
+	_ship_clip.add_child(_ship_view)
 	_grid = Control.new()
-	add_child(_grid)
+	_ship_clip.add_child(_grid)
 	_build_side_panel()
 	_rect(DIALOGUE, UiKit.c(Palette.BG_DEEP))
 	_status_label = _label(DIALOGUE)
@@ -389,6 +412,10 @@ func open_page(name: String) -> void:
 			_rebuild_summon_page()
 		"shop":
 			_rebuild_shop_page()
+		"voyage":
+			_rebuild_voyage_page()
+		"shipyard":
+			_rebuild_shipyard_page()
 
 
 func close_page() -> void:
@@ -404,10 +431,15 @@ func close_page() -> void:
 # ---------------------------------------------------------------- ship view
 
 # Ship zoom: small early frames are shown larger (up to ZOOM_MAX), the 12x5 flagship frame fits at 1.0.
-func grid_zoom() -> float:
+func fit_zoom() -> float:
 	var fit := minf((SHIP_VIEW.size.x - SHIP_MARGIN.x) / (state.layout.cols * CELL),
 		(SHIP_VIEW.size.y - SHIP_MARGIN.y) / (state.layout.rows * CELL))
-	return clampf(fit, 1.0, ZOOM_MAX)
+	return clampf(fit, FIT_MIN, ZOOM_MAX)
+
+
+# Fit zoom (whole frame visible, small ships up to 1.5x) times the player's wheel zoom.
+func grid_zoom() -> float:
+	return clampf(fit_zoom() * cam_zoom, ZOOM_MIN, ZOOM_MAX * 1.5)
 
 
 # Top-left of the ship grid, centered in SHIP_VIEW (whole pixels).
@@ -415,7 +447,58 @@ func grid_origin() -> Vector2:
 	var z := grid_zoom()
 	var w := state.layout.cols * CELL * z
 	var h := state.layout.rows * CELL * z
-	return SHIP_VIEW.position + Vector2(int(SHIP_VIEW.size.x - w) / 2, int(SHIP_VIEW.size.y - h) / 2)
+	return SHIP_VIEW.position + Vector2(int(SHIP_VIEW.size.x - w) / 2, int(SHIP_VIEW.size.y - h) / 2) + cam_pan
+
+
+# Moves and scales the ship without rebuilding the buttons.
+func _apply_camera() -> void:
+	var origin := grid_origin()
+	_grid.position = origin - SHIP_VIEW.position
+	_grid.scale = Vector2.ONE * grid_zoom()
+	_ship_view.bind(state, origin - SHIP_VIEW.position, selected_cell, grid_zoom())
+
+
+func reset_camera() -> void:
+	cam_zoom = 1.0
+	cam_pan = Vector2.ZERO
+	_apply_camera()
+
+
+# Wheel zoom keeps the point under the mouse in place; pan is limited so part of the ship stays in view.
+func zoom_camera(factor: float, at: Vector2) -> void:
+	var old_z := grid_zoom()
+	var old_origin := grid_origin()
+	cam_zoom = clampf(cam_zoom * factor, ZOOM_MIN / fit_zoom(), ZOOM_MAX * 1.5 / fit_zoom())
+	var new_z := grid_zoom()
+	var want := at - (at - old_origin) * (new_z / old_z)
+	cam_pan += want - grid_origin()
+	pan_camera(Vector2.ZERO)
+
+
+func pan_camera(delta: Vector2) -> void:
+	cam_pan += delta
+	var span := Vector2(state.layout.cols, state.layout.rows) * CELL * grid_zoom() * 0.5 + SHIP_VIEW.size * 0.3
+	cam_pan = cam_pan.clamp(-span, span)
+	_apply_camera()
+
+
+func _input(event: InputEvent) -> void:
+	if state == null or page != "" or not _popups.is_empty() or _battle != null:
+		return
+	var mouse := get_local_mouse_position()
+	if event is InputEventMouseButton:
+		if not SHIP_VIEW.has_point(mouse) and not _dragging:
+			return
+		if event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			zoom_camera(ZOOM_STEP, mouse)
+		elif event.pressed and event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			zoom_camera(1.0 / ZOOM_STEP, mouse)
+		elif event.button_index == MOUSE_BUTTON_RIGHT:
+			_dragging = event.pressed
+		elif event.pressed and event.button_index == MOUSE_BUTTON_MIDDLE:
+			reset_camera()
+	elif event is InputEventMouseMotion and _dragging:
+		pan_camera(event.relative / maxf(get_viewport().get_final_transform().get_scale().x, 0.01))
 
 
 func _rebuild_grid() -> void:
@@ -424,12 +507,7 @@ func _rebuild_grid() -> void:
 		ch.free()
 	_cell_buttons.clear()
 	_room_buttons.clear()
-	var origin := grid_origin()
-	_grid.position = origin
-	_grid.scale = Vector2.ONE * grid_zoom()
-	var w := state.layout.cols * CELL
-	var h := state.layout.rows * CELL
-	_ship_view.bind(state, origin - SHIP_VIEW.position, selected_cell, grid_zoom())
+	_apply_camera()
 	for row in state.layout.rows:
 		for col in state.layout.cols:
 			if MainScreenModel.cell_owner(state, col, row) != 0:
@@ -628,6 +706,8 @@ func upgrade_ship() -> int:
 		say("msg.palette_later")  # palette swap of the whole screen comes with the shader card
 	selected_instance = 0
 	selected_cell = Vector2i(-1, -1)
+	cam_zoom = 1.0
+	cam_pan = Vector2.ZERO
 	_structure_changed("msg.ship_upgraded")
 	_queue_popup(tr("popup.chapter_title") % state.layout.chapter, [tr("story.chapter%d" % state.layout.chapter)])
 	return err
@@ -669,7 +749,7 @@ func _add(node: Control) -> Control:
 func _panel_ship() -> void:
 	var cls := state.current_ship_class()
 	_panel_title.text = "%s (%s)" % [tr(str(cls.get("name_key", ""))), tr("ui.chapter") % state.layout.chapter]
-	_panel_info.text = tr("ui.select_hint")
+	_panel_info.text = "%s\n%s" % [tr("ui.select_hint"), tr("ui.camera_help")]
 	_add(UiKit.label(tr("ui.hull_count") % [state.layout.hull_count(), state.layout.cols * state.layout.rows], Palette.TEXT_DIM))
 	var info := state.ship_upgrade_info()
 	_add(UiKit.label(tr("ui.ship_upgrade"), Palette.SELECT))
@@ -1101,6 +1181,101 @@ func do_summon(kind: String) -> int:
 	say("msg.summoned")
 	_rebuild_summon_page()
 	refresh()
+	return GameState.OK
+
+
+# ---------------------------------------------------------------- voyage page (design.md 3-6)
+
+func _rebuild_voyage_page() -> void:
+	var list: VBoxContainer = _page_lists["voyage"]
+	UiKit.clear(list)
+	list.add_child(UiKit.wrap_label(tr("ui.voyage_help"), Palette.TEXT_DIM))
+	var current := state.voyage_role()
+	for role in VoyageRules.ROLES:
+		var h := UiKit.hrow()
+		var b := UiKit.button("%s %s" % [tr("voyage.role." + role), tr("ui.current") if role == current else ""],
+			choose_voyage_role.bind(role))
+		b.custom_minimum_size = Vector2(300, 0)
+		b.set_meta("voyage_role", role)
+		if role == current:
+			b.add_theme_color_override("font_color", UiKit.c(Palette.SELECT))
+		h.add_child(b)
+		h.add_child(UiKit.wrap_label(tr("voyage.desc." + role), Palette.TEXT_DIM))
+		list.add_child(h)
+	list.add_child(HSeparator.new())
+	var ctx := state.voyage_context()
+	list.add_child(UiKit.label(tr("ui.voyage_stats") % [int(ctx["cargo"]), int(ctx["power"]), int(ctx["notoriety"])]))
+	var chance := MissionRules.success_chance(float(ctx["power"]), VoyageRules.raid_threat(int(ctx["chapter"])))
+	list.add_child(UiKit.label("%s   %s" % [tr("ui.voyage_chance") % int(round(chance * 100.0)),
+		tr("ui.voyage_price") % str(snappedf(VoyageRules.price_factor(ctx), 0.01))], Palette.TEXT_DIM))
+	_voyage_timer = UiKit.label(tr("ui.voyage_next") % MainScreenModel.format_duration(state.next_voyage_in(now())),
+		Palette.GLOW)
+	list.add_child(_voyage_timer)
+	list.add_child(HSeparator.new())
+	list.add_child(UiKit.label(tr("ui.voyage_log"), Palette.SELECT))
+	if state.voyage_log.is_empty():
+		list.add_child(UiKit.label(tr("ui.voyage_none"), Palette.TEXT_DIM))
+	for r in state.voyage_log:
+		list.add_child(UiKit.label(_voyage_line(r), Palette.OK if r["outcome"] in ["great", "success"] else Palette.WARN))
+
+
+func _voyage_line(r: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	for id in r["gain"]:
+		if float(r["gain"][id]) >= 1.0:
+			parts.append("%s +%d" % [tr("res." + str(id)), int(r["gain"][id])])
+	for id in r["spend"]:
+		parts.append("%s -%d" % [tr("res." + str(id)), int(r["spend"][id])])
+	return "%s: %s  %s" % [tr("voyage.role." + str(r["role"])), tr("voyage.out.%s.%s" % [r["role"], r["outcome"]]),
+		", ".join(parts)]
+
+
+func choose_voyage_role(role: String) -> int:
+	var err := state.set_voyage_role(role)
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.role_set")
+	_rebuild_voyage_page()
+	return GameState.OK
+
+
+# ---------------------------------------------------------------- shipyard page (design.md 3-5)
+
+func _rebuild_shipyard_page() -> void:
+	var list: VBoxContainer = _page_lists["shipyard"]
+	UiKit.clear(list)
+	var cur := state.current_ship_class()
+	list.add_child(UiKit.label(tr("ui.owned_ship") % [tr(str(cur.get("name_key", ""))), state.ship_tier()], Palette.SELECT))
+	list.add_child(UiKit.wrap_label(tr("ui.shipyard_help"), Palette.TEXT_DIM))
+	for row in state.shipyard_rows():
+		var c: Dictionary = row["class"]
+		var start: Dictionary = c.get("start_hull", {})
+		var h := UiKit.hrow()
+		var name_l := UiKit.label("%d. %s" % [GameState.class_tier(c), tr(str(c.get("name_key", "")))])
+		name_l.custom_minimum_size = Vector2(260, 0)
+		h.add_child(name_l)
+		var spec := UiKit.label(tr("ui.ship_spec") % [int(c["grid_cols"]), int(c["grid_rows"]), int(start.get("cols", 0)),
+			int(start.get("rows", 0))], Palette.TEXT_DIM)
+		spec.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(spec)
+		var b := UiKit.button("%s %s" % [tr("ui.buy_ship"), UiKit.cost_text(self, row["price"])],
+			buy_ship.bind(GameState.class_tier(c)), row["error"] != GameState.OK)
+		b.custom_minimum_size = Vector2(280, 0)
+		b.tooltip_text = tr(MainScreenModel.error_key(row["error"]))
+		b.set_meta("ship_tier", GameState.class_tier(c))
+		h.add_child(b)
+		list.add_child(h)
+
+
+func buy_ship(tier: int) -> int:
+	var err := state.buy_ship(tier)
+	if err != GameState.OK:
+		_rebuild_shipyard_page()
+		return say_code(err)
+	cam_zoom = 1.0
+	cam_pan = Vector2.ZERO
+	_rebuild_shipyard_page()
+	_structure_changed("msg.ship_bought")
 	return GameState.OK
 
 

@@ -18,6 +18,8 @@ const ERR_NOT_FOR_SALE := 106    # decoration source is not "shop"
 const ERR_NO_DATA := 107         # no crew / ship class data to use
 const ERR_LOCKED_STORY := 108    # ship upgrade needs the chapter boss cleared
 const ERR_MAX_CHAPTER := 109     # last chapter of this build
+const ERR_SHIP_LOCKED := 110     # ship class not sold yet in this chapter
+const ERR_SHIP_OWNED := 111      # same or bigger ship class already owned
 
 # NEEDS CONFIRMATION: initial proposals, tune in prototype.
 const LEVEL_COST_GROWTH := 1.10  # level-up cost = build_cost * growth^level (design.md: 1.07 ~ 1.15)
@@ -44,6 +46,8 @@ var deco_defs: Dictionary
 var mission_defs := {}   # id -> mission.json entry (set by the caller)
 var ship_classes := []   # ship_class.json entries (set by the caller)
 var _work_seconds := 0.0
+var voyage_log: Array = []   # last VOYAGE_LOG_MAX voyage results (not saved)
+const VOYAGE_LOG_MAX := 8
 
 
 func _init(p_layout: ShipLayout, p_module_defs: Dictionary, p_crew_defs: Dictionary, p_deco_defs: Dictionary) -> void:
@@ -608,15 +612,80 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 # ---------------------------------------------------------------- ship class
 
 
+static func class_tier(c: Dictionary) -> int:
+	return int(c.get("tier", c.get("chapter", 0)))
+
+
+# Story ship of a chapter: the lowest tier whose chapter matches (the one the chapter upgrade gives).
 func _class_for(chapter: int) -> Dictionary:
+	var best := {}
 	for c in ship_classes:
-		if int(c.get("chapter", 0)) == chapter:
+		if int(c.get("chapter", 0)) == chapter and (best.is_empty() or class_tier(c) < class_tier(best)):
+			best = c
+	return best
+
+
+func _class_by_tier(tier: int) -> Dictionary:
+	for c in ship_classes:
+		if class_tier(c) == tier:
 			return c
 	return {}
 
 
+# Owned ship tier: bought or story ship (progress.ship_tier), else the chapter's story ship.
+func ship_tier() -> int:
+	var t := int(progress.get("ship_tier", 0))
+	return t if t > 0 else class_tier(_class_for(layout.chapter))
+
+
 func current_ship_class() -> Dictionary:
-	return _class_for(layout.chapter)
+	var c := _class_by_tier(ship_tier())
+	return c if not c.is_empty() else _class_for(layout.chapter)
+
+
+# Bigger frame and the class start hull added to the current hull; rooms keep their cells.
+func _adopt_class(c: Dictionary) -> void:
+	progress["ship_tier"] = class_tier(c)
+	layout.resize_grid(maxi(layout.cols, int(c.get("grid_cols", 0))), maxi(layout.rows, int(c.get("grid_rows", 0))),
+		layout.chapter)
+	var start: Dictionary = c.get("start_hull", {}) if c.get("start_hull") is Dictionary else {}
+	if not start.is_empty():
+		layout.add_hull_rect(0, 0, int(start.get("cols", 0)), int(start.get("rows", 0)))
+
+
+# ---------------------------------------------------------------- shipyard (design.md 3-5)
+
+# Ship classes above the owned tier, by tier: {class, price: {credit: BigNum}, error}.
+func shipyard_rows() -> Array:
+	var classes: Array = ship_classes.duplicate()
+	classes.sort_custom(func(a, b): return class_tier(a) < class_tier(b))
+	var rows: Array = []
+	for c in classes:
+		if class_tier(c) <= ship_tier():
+			continue
+		var price := _scaled_cost({"build_cost": c.get("buy_price", {})}, 1.0)
+		var err := OK
+		if int(c.get("chapter", 99)) > layout.chapter:
+			err = ERR_SHIP_LOCKED
+		elif price.is_empty():
+			err = ERR_NO_DATA
+		elif not can_afford(price):
+			err = ERR_COST
+		rows.append({"class": c, "price": price, "error": err})
+	return rows
+
+
+func buy_ship(tier: int) -> int:
+	if tier <= ship_tier():
+		return ERR_SHIP_OWNED
+	for row in shipyard_rows():
+		if class_tier(row["class"]) == tier:
+			if row["error"] != OK:
+				return int(row["error"])
+			_spend(row["price"])
+			_adopt_class(row["class"])
+			return OK
+	return ERR_NO_DATA
 
 
 # {next: ship class or {}, cost, story_flag, error} for the upgrade to the next chapter.
@@ -643,8 +712,88 @@ func upgrade_ship() -> int:
 	if info["error"] != OK:
 		return int(info["error"])
 	var nxt: Dictionary = info["next"]
-	var err := layout.resize_grid(int(nxt["grid_cols"]), int(nxt["grid_rows"]), int(nxt["chapter"]))
+	progress["ship_tier"] = ship_tier()  # keep the owned ship before the chapter changes
+	var err := layout.resize_grid(layout.cols, layout.rows, int(nxt["chapter"]))
 	if err != ShipLayout.OK:
 		return err
 	_spend(info["cost"])
+	if ship_tier() < class_tier(nxt):
+		_adopt_class(nxt)
 	return OK
+
+
+# ---------------------------------------------------------------- voyages (design.md 3-6)
+
+func voyage_role() -> String:
+	return VoyageRules.role_at(int(progress.get("voyage_role", 0)))
+
+
+func set_voyage_role(role: String) -> int:
+	if not VoyageRules.ROLES.has(role):
+		return ERR_NO_DATA
+	progress["voyage_role"] = VoyageRules.role_index(role)
+	return OK
+
+
+# Crew aboard (in a room or idle, not on an expedition) as [{def, level}].
+func onboard_party() -> Array:
+	var party: Array = []
+	for crew_id in crew_roster.ids():
+		if crew_status(crew_id) != "mission":
+			party.append({"def": crew_defs.get(crew_id, {}), "level": crew_roster.level(crew_id)})
+	return party
+
+
+func voyage_context() -> Dictionary:
+	var party := onboard_party()
+	var trade_crew := 0
+	for m in party:
+		if str(m["def"].get("role", "")) == "trade":
+			trade_crew += 1
+	var hubs := 0
+	for id in layout.instance_ids():
+		if str(layout.get_module(id)["def"].get("main_role", "")) == "trade":
+			hubs += 1
+	var stock := {}
+	for id in VoyageRules.PRICE:
+		stock[id] = get_amount(id).to_float()
+	return VoyageRules.context(layout.hull_count(), MissionRules.party_power(party, "defense"), layout.chapter,
+		int(progress.get("notoriety", 0)), trade_crew, hubs, stock)
+
+
+# Resolves every voyage that is due (offline time counts, at most MAX_CATCH_UP). Returns the results.
+func update_voyages(now_unix: int, rng: RandomNumberGenerator) -> Array:
+	var done: Array = []
+	if int(progress.get("next_voyage_unix", 0)) <= 0:
+		progress["next_voyage_unix"] = now_unix + VoyageRules.VOYAGE_SEC
+		return done
+	while int(progress["next_voyage_unix"]) <= now_unix and done.size() < VoyageRules.MAX_CATCH_UP:
+		var r := VoyageRules.resolve(voyage_role(), voyage_context(), rng)
+		_apply_voyage(r)
+		r["unix"] = int(progress["next_voyage_unix"])
+		done.append(r)
+		progress["next_voyage_unix"] = int(progress["next_voyage_unix"]) + VoyageRules.VOYAGE_SEC
+	if int(progress["next_voyage_unix"]) <= now_unix:
+		progress["next_voyage_unix"] = now_unix + VoyageRules.VOYAGE_SEC
+	return done
+
+
+func next_voyage_in(now_unix: int) -> int:
+	return maxi(int(progress.get("next_voyage_unix", 0)) - now_unix, 0)
+
+
+func _apply_voyage(r: Dictionary) -> void:
+	for id in r["spend"]:
+		var amount := BigNum.from_float(float(r["spend"][id]))
+		resources[id] = get_amount(id).sub(amount) if get_amount(id).gte(amount) else BigNum.from_float(0.0)
+	for id in r["gain"]:
+		if MissionRules.CURRENCY_IDS.has(id):
+			inventory.add_currency(id, int(r["gain"][id]))
+		else:
+			resources[id] = get_amount(id).add(BigNum.from_float(float(r["gain"][id])))
+	progress["notoriety"] = clampi(int(progress.get("notoriety", 0)) + int(r["notoriety_delta"]), 0,
+		VoyageRules.NOTORIETY_MAX)
+	progress["voyages"] = int(progress.get("voyages", 0)) + 1
+	voyage_log.push_front(r)
+	if voyage_log.size() > VOYAGE_LOG_MAX:
+		voyage_log.resize(VOYAGE_LOG_MAX)

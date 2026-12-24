@@ -7,7 +7,7 @@ extends RefCounted
 # Pure helpers: read a GameState, never change it. UI scripts only display these values.
 
 # NEEDS CONFIRMATION: display order of known resources; other ids follow in alphabetical order.
-const RESOURCE_ORDER := ["scrap", "ore", "fuel"]
+const RESOURCE_ORDER := ["credit", "scrap", "ore", "fuel"]
 const ALWAYS_SHOWN := ["scrap"]
 
 const ERROR_KEYS := {
@@ -20,6 +20,8 @@ const ERROR_KEYS := {
 	ShipLayout.ERR_SLOTS_FULL: "ui.err.slots_full",
 	ShipLayout.ERR_BAD_SPOT: "ui.err.bad_spot",
 	ShipLayout.ERR_NO_HULL: "ui.err.no_hull",
+	GameState.ERR_SHIP_LOCKED: "ui.err.ship_locked",
+	GameState.ERR_SHIP_OWNED: "ui.err.ship_owned",
 	ShipLayout.ERR_HULL_EXISTS: "ui.err.hull_exists",
 	ShipLayout.ERR_NOT_ADJACENT: "ui.err.not_adjacent",
 	GameState.ERR_NOT_OWNED: "ui.err.not_owned",

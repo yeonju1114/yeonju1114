@@ -26,7 +26,10 @@
 | ShipLayout 선체 | `scripts/core/ship_layout.gd` | 구현됨 (**v2.1**: 선체 칸 `set_hull_rect`·`can_build_hull`·`build_hull`, 방은 선체 위만(`ERR_NO_HULL`), 저장 `hull`. 테스트 통과) |
 | GameState 건축 | `scripts/core/game_state.gd` | 구현됨 (`hull_cost`·`build_hull`·`fit_frame`, design.md §3-5) |
 | ShipArt / ShipView / RoomView | `scripts/ui/ship_art.gd`, `ship_view.gd`, `room_view.gd` | 구현됨 (art_design.md §6-3. 그리기는 화면·시안으로 눈 확인) |
-| CrewArt / CrewSprite | `scripts/ui/crew_art.gd`, `scripts/ui/crew_sprite.gd` | 구현됨 (**아트 방향 v2.0 시안**: 6종족 캐릭터 그리기·초상화·방 안 걷기, art_design.md §5. 그리기는 시안 이미지로 눈 확인, 데이터·걷기는 테스트) |
+| CrewArt / CrewSprite | `scripts/ui/crew_art.gd`, `scripts/ui/crew_sprite.gd` | 구현됨 (**아트 방향 v2.2 시안**: 자연스러운 체형·걷기 동작, art_design.md §7. 그리기는 시안 이미지로 눈 확인, 데이터·걷기는 테스트) |
+| VoyageRules | `scripts/core/voyage_rules.gd` | 구현됨 (**v2.2**: 중립·상인·해적 항해 판정, design.md §3-6. 테스트 통과) |
+| 함선 등급·조선소 | `data/ship_class.json`, `GameState.buy_ship`·`shipyard_rows` | 구현됨 (**v2.2**: 등급 1~8, 크레딧 구매, design.md §3-5. 테스트 통과) |
+| 함선 카메라 | `scripts/ui/main_screen.gd` (`zoom_camera`·`pan_camera`·`reset_camera`) | 구현됨 (휠 확대, 오른쪽 드래그 이동, 가운데 클릭 맞춤. 테스트 통과) |
 
 1차 베타 범위·기본값·실행 방법은 [BETA.md](BETA.md).
 
@@ -159,7 +162,7 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | 파일 | 스키마 | 교차 검증 (`tools/validate_data.py`) |
 |---|---|---|
 | `crew.json` | `schema/crew.schema.json` | id 중복 금지, `base_efficiency`=등급 표 값, `portrait_parts.base`=race, 특성 수 ≤ 등급 슬롯, id의 종족 표기=race |
-| `ship_class.json` | `schema/ship_class.schema.json` | 챕터 중복 금지, 챕터가 오를수록 격자 면적 감소 금지 |
+| `ship_class.json` | `schema/ship_class.schema.json` | 등급 중복 금지, 막은 1부터 빈틈없이, 등급이 오를수록 막·골조 감소 금지, `start_hull`은 골조 안, 1등급 외에는 `buy_price` 필수 |
 | `module.json` | `schema/module.schema.json` | 생산 방은 자원·직무·기본 생산 필수, 슬롯 2 이상 / 비생산 방은 자원 없음·생산 0 / 해금 챕터 함선에 들어가는 크기 |
 | `decoration.json` | `schema/decoration.schema.json` | id 중복 금지 |
 | `mission.json` | `schema/mission.schema.json` | id 중복 금지 |
@@ -216,7 +219,7 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | 구성 | `scenes/main.tscn` (`run/main_scene`) + `scripts/ui/main_screen.gd`. 화면 계산은 `scripts/core/main_screen_model.gd`(`MainScreenModel`, static, 테스트 대상)에 두고 UI는 표시·입력만 |
 | 배치 (1280×720, art_design.md §6-2) | 자원 바 `(0,0,1280,32)` / 함선 뷰 `(0,32,928,624)` / 선택 패널 `(928,32,352,624)` + 탭 3개(방·장식·승무원, 베타에서 모두 동작) / 대사 줄 `(0,656,928,32)` = 상태 메시지 / 코인 줄 `(928,656,352,32)` / 하단 메뉴 `(0,688,1280,32)` 버튼 5개: 원정 지도·소환은 페이지 `(0,32,1280,624)`를 열고 외관·스토리·워프는 틀만. 장식 상점 페이지는 장식 탭에서 연다 |
 | 방 타일 표시 (베타) | 바닥 위에 근무 승무원 3×6(종족 색), 장식 지점 x = `(i+1) × 방 너비 / (지점 수+1)`에 장식 4×4(스타일 색), 빈 지점은 2×2 점 (art_design.md §2-4 임시 표현) |
-| 격자 | 셀 **64×64 고정**, `grid_zoom()`(1.0~1.5)배로 확대해 함선 뷰 가운데 정렬. 배경·선체·빈 골조는 `ShipView`, 방 내부·장식은 `RoomView`가 그리고(`ShipArt`, art_design.md §6-3), 칸·방 버튼은 투명(선택 시 테두리 15, 올리면 밝게). 근무 승무원은 바닥 위에 `CrewSprite` 캐릭터로 서서 좌우로 걷는다. 빈 골조 칸을 누르면 패널에 **선체 증축** 버튼(meta `hull_build`, 비용 = 현재 함급 `hull_cost`) |
+| 격자 | 셀 **64×64 고정**, `grid_zoom()` = 맞춤 배율 × 카메라 배율(0.3~2.25)로 확대해 함선 뷰 가운데 정렬(오른쪽 드래그로 이동). 배경·선체·빈 골조는 `ShipView`, 방 내부·장식은 `RoomView`가 그리고(`ShipArt`, art_design.md §6-3), 칸·방 버튼은 투명(선택 시 테두리 15, 올리면 밝게). 근무 승무원은 바닥 위에 `CrewSprite` 캐릭터로 서서 좌우로 걷는다. 빈 골조 칸을 누르면 패널에 **선체 증축** 버튼(meta `hull_build`, 비용 = 현재 함급 `hull_cost`) |
 | 색 | `scripts/ui/palette.gd`(`Palette`)의 16색 세트 (art_design.md §2-5). 지금은 `warm_ruin` 고정, 챕터별 스왑은 셰이더 카드에서 |
 | 화면 기준 | 1280×720, `stretch/mode = canvas_items`, `aspect = keep`, 최소 창 크기 640×360 (`_ready`에서 설정), F11 전체 화면 |
 | 자원 바 | `MainScreenModel.resource_rows(state)`: 보유량 > 0 이거나 초당 생산 > 0 인 자원 + 고철은 항상. 순서는 `RESOURCE_ORDER`(scrap, ore, fuel) 후 나머지 id 사전순. 표시 `보유량 (+초당/s)`, 수치는 `BigNum.format()` |

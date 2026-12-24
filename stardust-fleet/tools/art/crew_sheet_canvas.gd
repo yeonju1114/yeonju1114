@@ -126,36 +126,43 @@ func _variants() -> void:
 func _ship() -> void:
 	_text(Vector2(24, 34), tx["ship_title"], ACCENT, 20)
 	var mods := _load_modules()
-	var a := ShipLayout.new(6, 3, 1)
-	a.set_hull_rect(0, 0, 4, 2)
+	var a := ShipLayout.new(10, 4, 1)
+	a.set_hull_rect(0, 0, 5, 2)
 	a.place_module(mods["module_scrap_yard"], 0, 0)
-	_stage(a, Vector2(40, 96), 0.72, tx["ship_a"])
-	var b := ShipLayout.new(6, 3, 1)
-	b.set_hull_rect(0, 0, 4, 2)
-	for cell in [Vector2i(4, 0), Vector2i(4, 1), Vector2i(5, 0), Vector2i(5, 1), Vector2i(0, 2), Vector2i(1, 2),
-			Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2)]:
+	_stage(a, Vector2(30, 92), 0.55, tx["ship_a"])
+	var b := ShipLayout.new(14, 5, 1)
+	b.set_hull_rect(0, 0, 5, 2)
+	b.add_hull_rect(0, 0, 7, 3)
+	for cell in [Vector2i(7, 1), Vector2i(8, 1), Vector2i(7, 2), Vector2i(8, 2), Vector2i(0, 3), Vector2i(1, 3)]:
 		b.build_hull(cell.x, cell.y)
-	b.place_module(mods["module_scrap_yard"], 0, 0)
-	b.place_module(mods["module_crew_quarters"], 2, 0)
-	b.place_module(mods["module_mining_bay"], 0, 1)
-	b.place_module(mods["module_mining_bay"], 2, 1)
-	b.place_module(mods["module_crew_quarters"], 3, 0)
-	for k in 2:
-		b.build_hull(k, 0)
-	_stage(b, Vector2(500, 96), 0.72, tx["ship_b"])
-	var cc := ShipLayout.new(12, 5, 6)
-	cc.set_hull_rect(0, 0, 11, 4)
-	for cell in [Vector2i(0, 4), Vector2i(1, 4), Vector2i(2, 4), Vector2i(11, 1), Vector2i(11, 2)]:
-		cc.build_hull(cell.x, cell.y)
-	var plan := [["module_trade_hub", 0, 0], ["module_garden", 2, 0], ["module_refinery", 4, 0], ["module_scrap_yard", 6, 0],
-		["module_crew_quarters", 8, 0], ["module_crew_quarters", 9, 0], ["module_mining_bay", 4, 1], ["module_mining_bay", 6, 1],
-		["module_refinery", 8, 1], ["module_trade_hub", 0, 2], ["module_garden", 2, 2], ["module_scrap_yard", 4, 2],
-		["module_refinery", 6, 2], ["module_mining_bay", 8, 2], ["module_crew_quarters", 10, 0], ["module_crew_quarters", 10, 1]]
-	for p in plan:
-		cc.place_module(mods[p[0]], p[1], p[2])
+	for p in [["module_scrap_yard", 0, 0], ["module_crew_quarters", 2, 0], ["module_mining_bay", 0, 1],
+			["module_mining_bay", 3, 1], ["module_crew_quarters", 3, 0], ["module_scrap_yard", 4, 0],
+			["module_refinery", 5, 1], ["module_crew_quarters", 6, 0], ["module_scrap_yard", 7, 1]]:
+		b.place_module(mods[p[0]], p[1], p[2])
+	_stage(b, Vector2(470, 92), 0.55, tx["ship_b"])
+	var cc := ShipLayout.new(30, 9, 6)
+	cc.set_hull_rect(0, 0, 18, 6)
+	for r in range(1, 5):
+		for c in range(18, 24):
+			cc.build_hull(c, r)
+	var col := 0
+	var row := 0
+	var plan := ["module_trade_hub", "module_garden", "module_refinery", "module_scrap_yard", "module_mining_bay"]
+	var k := 0
+	while row < 6:
+		var id: String = plan[k % plan.size()]
+		var w: int = int(mods[id]["size"]["w"])
+		var h: int = int(mods[id]["size"]["h"])
+		if cc.can_place(mods[id], col, row) == ShipLayout.OK:
+			cc.place_module(mods[id], col, row)
+		col += w
+		if col >= 24:
+			col = 0
+			row += 2 if h == 2 else 1
+		k += 1
 	for id in cc.instance_ids():
 		cc.set_module_level(id, 1 + id % 5)
-	_stage(cc, Vector2(150, 300), 0.62, tx["ship_c"])
+	_stage(cc, Vector2(40, 290), 0.42, tx["ship_c"])
 
 
 func _load_modules() -> Dictionary:

@@ -49,6 +49,13 @@ func set_hull_rect(col: int, row: int, w: int, h: int) -> void:
 			_hull[Vector2i(c, r)] = true
 
 
+# Adds a rectangle of hull (bought ship class start hull) to the existing hull. Clipped to the grid.
+func add_hull_rect(col: int, row: int, w: int, h: int) -> void:
+	for r in range(maxi(row, 0), mini(row + h, rows)):
+		for c in range(maxi(col, 0), mini(col + w, cols)):
+			_hull[Vector2i(c, r)] = true
+
+
 func is_hull(col: int, row: int) -> bool:
 	return _hull.has(Vector2i(col, row))
 

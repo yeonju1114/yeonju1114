@@ -6,7 +6,8 @@ extends RefCounted
 
 # state = {resources: {resource_id: BigNum}, layout: ShipLayout, crew_roster: CrewRoster,
 #          inventory: Inventory, missions: MissionLog, progress: Dictionary, saved_unix: int}
-# progress (version 3) = whole-number counters: summon pity, summon count, next mission time.
+# progress (version 3) = whole-number counters: summon pity, summon count, next mission time,
+# ship tier (0 = chapter default), voyage role index, next voyage time, notoriety, voyage count (missing keys = 0).
 # File  = {format, version, checksum, data_json}; checksum = sha256(data_json).
 # The checksum detects corruption only; it is not tamper-proof.
 # Version 1 files (resources + layout only) are converted on load: placed crew and
@@ -32,7 +33,8 @@ const CURRENT_VERSION := 3
 const DATA_KEYS_V2 := ["saved_unix", "resources", "layout", "crew_roster", "inventory", "missions"]
 const DATA_KEYS_V3 := DATA_KEYS_V2 + ["progress"]
 const PROGRESS_DEFAULTS := {"summon_since_hero": 0, "summon_since_legend": 0, "summons": 0,
-	"next_mission_unix": 0}
+	"next_mission_unix": 0, "ship_tier": 0, "voyage_role": 0, "next_voyage_unix": 0, "notoriety": 0, "voyages": 0}
+const PROGRESS_REQUIRED := ["summon_since_hero", "summon_since_legend", "summons", "next_mission_unix"]
 const DEFAULT_DIR := "user://save/"
 const MAIN_FILE := "save.json"
 const BACKUP_FILES := ["save.bak1.json", "save.bak2.json"]
@@ -164,6 +166,9 @@ static func _parse_progress(p):
 		return null
 	var out := {}
 	for key in PROGRESS_DEFAULTS:
+		if not p.has(key) and not PROGRESS_REQUIRED.has(key):
+			out[key] = int(PROGRESS_DEFAULTS[key])  # added after version 3 shipped (ship tier, voyages)
+			continue
 		if not JsonCheck.whole(p.get(key), 0):
 			return null
 		out[key] = int(p[key])

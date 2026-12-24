@@ -66,8 +66,9 @@ func start(save_dir: String, now_unix: int) -> void:
 		var saved := int(r["state"]["saved_unix"])
 		var gained := state.apply_offline(saved, now_unix)
 		state.refresh_missions(now_unix, rng)
+		var voyages := state.update_voyages(now_unix, rng)
 		offline_summary = {"seconds": clampi(now_unix - saved, 0, OfflineReward.MAX_OFFLINE_SEC), "gained": gained,
-			"ready_missions": state.ready_missions(now_unix).size()}
+			"ready_missions": state.ready_missions(now_unix).size(), "voyages": voyages.size()}
 		load_source = str(r["source"])
 		save_enabled = true
 		load_error = SaveGame.OK
@@ -78,6 +79,7 @@ func start(save_dir: String, now_unix: int) -> void:
 	_attach_defs()
 	state.apply_start_pack()
 	state.refresh_missions(now_unix, rng)
+	state.update_voyages(now_unix, rng)
 	load_source = "new"
 
 

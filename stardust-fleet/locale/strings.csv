@@ -271,3 +271,41 @@ ui.build_hull,선체 증축,Build hull,button; cost follows in brackets
 ui.hull_count,선체 %d칸 / 골조 %d칸,Hull %d / frame %d,room tab summary
 msg.hull_built,선체를 한 칸 늘렸어요!,Hull expanded!,status line
 hint.build_hull,"선장님, 빈 골조를 눌러 선체를 늘려 보세요. 고철로 함선이 커져요.","Captain, tap an empty frame to grow the hull with scrap.",Mochi hint
+res.credit,크레딧,Credits,voyage / shipyard money
+class.freighter,개조 화물선,Refit freighter,ship tier 2
+class.trader,무장 상선,Armed trader,ship tier 4
+ui.menu.voyage,항해,Voyage,bottom menu
+ui.menu.shipyard,조선소,Shipyard,bottom menu
+ui.page.voyage,항해 역할,Voyage role,page title
+ui.page.shipyard,조선소,Shipyard,page title
+voyage.role.neutral,중립 (탐사·회수),Neutral (survey),role button
+voyage.role.trade,상인 (교역),Merchant (trade),role button
+voyage.role.raid,해적 (약탈),Pirate (raid),role button
+voyage.desc.neutral,"잔해를 줍고 탐사해요. 안전하지만 수입이 적고, 악명이 1씩 내려가요.","Salvage and survey. Safe, small income, notoriety -1.",role help
+voyage.desc.trade,화물칸에 실린 고철·광석·연료를 팔아 크레딧을 벌어요. 해적을 만나면 수익 일부를 잃어요.,"Sell scrap, ore and fuel for credits. Pirates may rob you.",role help
+voyage.desc.raid,"호송선을 습격해 자원과 크레딧을 빼앗아요. 전투력이 낮으면 실패하고, 악명이 올라 교역 가격이 내려가요.",Raid convoys for loot. Weak ships fail; notoriety lowers trade prices.,role help
+ui.voyage_help,함선은 역할에 따라 90초마다 자동으로 항해해요. 게임을 꺼 둔 동안에도 진행돼요. 선체가 클수록 화물칸이 커져요.,"The ship sails every 90 s by its role, offline too. More hull = more cargo.",page help
+ui.voyage_stats,화물칸 %d · 전투력 %d · 악명 %d,Cargo %d · Power %d · Notoriety %d,stats line
+ui.voyage_next,다음 항해까지 %s,Next voyage in %s,timer
+ui.voyage_chance,약탈 성공 확률 %d%%,Raid success %d%%,raid odds
+ui.voyage_price,교역 가격 ×%s,Trade price x%s,trade price factor
+ui.voyage_log,최근 항해,Recent voyages,log title
+ui.voyage_none,아직 항해 기록이 없어요.,No voyages yet.,log empty
+ui.current,(지금),(current),marks the chosen role
+voyage.out.neutral.success,탐사 완료,Survey done,log
+voyage.out.trade.success,교역 완료,Trade done,log
+voyage.out.trade.empty,팔 물건이 없어 빈 배로 돌아왔어요,Nothing to sell,log
+voyage.out.trade.robbed,해적에게 털려 수익 일부를 잃었어요,Robbed by pirates,log
+voyage.out.raid.great,대약탈 성공!,Great raid!,log
+voyage.out.raid.success,약탈 성공,Raid success,log
+voyage.out.raid.fail,"약탈 실패, 조금만 건졌어요",Raid failed,log
+ui.shipyard_help,"크레딧으로 더 큰 함선을 사요. 지금 방·선체는 그대로 옮겨지고, 새 함선의 기본 선체가 더해져요. 크레딧은 상인·해적 항해로 벌어요.",Buy bigger ships with credits. Rooms and hull move over.,page help
+ui.owned_ship,보유 함선: %s (%d등급),Your ship: %s (tier %d),shipyard
+ui.ship_spec,골조 %d×%d · 기본 선체 %d×%d,Frame %d×%d · base hull %d×%d,shipyard row
+ui.buy_ship,구매,Buy,shipyard button
+ui.err.ship_locked,이번 막에서는 아직 팔지 않는 함선이에요.,Not sold in this chapter yet.,error
+ui.err.ship_owned,이미 같거나 더 큰 함선이에요.,You already own an equal or bigger ship.,error
+msg.ship_bought,새 함선을 샀어요! 골조와 선체가 넓어졌어요.,New ship bought!,status
+msg.role_set,항해 역할을 바꿨어요. 다음 항해부터 적용돼요.,Voyage role changed.,status
+msg.voyage_done,항해 결과: %s,Voyage: %s,status line
+ui.camera_help,휠: 확대·축소 · 오른쪽 드래그: 이동 · 가운데 클릭: 맞춤,Wheel zoom · right drag pan · middle click fit,ship view hint

@@ -285,11 +285,20 @@ func test_save_refuses_invalid_state() -> void:
 func test_v3_progress_roundtrip() -> void:
 	var state := _state_v2()
 	state["progress"] = {"summon_since_hero": 4, "summon_since_legend": 17, "summons": 30,
-		"next_mission_unix": 1234}
+		"next_mission_unix": 1234, "ship_tier": 2, "voyage_role": 2, "next_voyage_unix": 999, "notoriety": 5, "voyages": 7}
 	var r := SaveGame.decode(SaveGame.encode(state, 1000), _defs())
 	assert_eq(r["error"], SaveGame.OK, "error")
 	if r["error"] == SaveGame.OK:
 		assert_eq(r["state"]["progress"], state["progress"], "progress kept")
+
+
+func test_progress_without_voyage_keys_gets_defaults() -> void:
+	var state := _state_v2()
+	state["progress"] = {"summon_since_hero": 1, "summon_since_legend": 2, "summons": 3, "next_mission_unix": 4}
+	var r := SaveGame.decode(SaveGame.encode(state, 1000), _defs())
+	assert_eq(r["error"], SaveGame.OK, "older progress still loads")
+	if r["error"] == SaveGame.OK:
+		assert_eq([r["state"]["progress"]["ship_tier"], r["state"]["progress"]["voyage_role"]], [0, 0], "defaults")
 
 
 func test_v2_file_gets_default_progress() -> void:

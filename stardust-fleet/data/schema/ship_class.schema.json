@@ -23,7 +23,9 @@
           "grid_cols",
           "grid_rows",
           "palette_set",
-          "hull_cost"
+          "hull_cost",
+          "tier",
+          "start_hull"
         ],
         "additionalProperties": false,
         "properties": {
@@ -43,12 +45,12 @@
           "grid_cols": {
             "type": "integer",
             "minimum": 2,
-            "maximum": 12
+            "maximum": 32
           },
           "grid_rows": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 6
+            "maximum": 10
           },
           "palette_set": {
             "enum": [
@@ -84,6 +86,22 @@
                 "type": "integer",
                 "minimum": 1
               }
+            }
+          },
+          "tier": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "buy_price": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "propertyNames": {
+              "pattern": "^[a-z_]+$"
             }
           }
         }

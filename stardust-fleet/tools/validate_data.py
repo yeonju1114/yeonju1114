@@ -68,21 +68,28 @@ def check_crew_rules(root: Path) -> list:
 def check_ship_class_rules(root: Path) -> list:
     errors = []
     classes = load(root / "data" / "ship_class.json").get("ship_classes", [])
-    chapters = [c["chapter"] for c in classes]
-    if len(set(chapters)) != len(chapters):
-        errors.append("ship_class.json: duplicate chapter")
-    ordered = sorted(classes, key=lambda c: c["chapter"])
-    prev_area = 0
+    tiers = [c["tier"] for c in classes]
+    if len(set(tiers)) != len(tiers):
+        errors.append("ship_class.json: duplicate tier")
+    chapters = {c["chapter"] for c in classes}
+    if chapters != set(range(1, len(chapters) + 1)):
+        errors.append("ship_class.json: every chapter from 1 needs at least one ship class")
+    ordered = sorted(classes, key=lambda c: c["tier"])
+    prev = (0, 0, 0)
     for c in ordered:
-        area = c["grid_cols"] * c["grid_rows"]
-        if area < prev_area:
-            errors.append(f"ship_class.json: {c['id']} grid area must not shrink as chapter increases")
-        prev_area = area
+        if c["chapter"] < prev[2]:
+            errors.append(f"ship_class.json: {c['id']} chapter must not drop as tier increases")
+        if c["grid_cols"] < prev[0] or c["grid_rows"] < prev[1]:
+            errors.append(f"ship_class.json: {c['id']} frame must not shrink as tier increases")
+        prev = (c["grid_cols"], c["grid_rows"], c["chapter"])
         start = c.get("start_hull")
         if start and (start["cols"] > c["grid_cols"] or start["rows"] > c["grid_rows"]):
             errors.append(f"ship_class.json: {c['id']} start_hull must fit inside the grid")
-    if ordered and not ordered[0].get("start_hull"):
-        errors.append("ship_class.json: the first chapter needs start_hull")
+    if ordered and ordered[0].get("buy_price"):
+        errors.append("ship_class.json: the first ship is not sold")
+    for c in ordered[1:]:
+        if not c.get("buy_price"):
+            errors.append(f"ship_class.json: {c['id']} needs buy_price (shipyard)")
     return errors
 
 

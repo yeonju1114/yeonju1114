@@ -10,6 +10,7 @@ extends Control
 const WALK_SPEED := 9.0   # units per second
 const WAIT_MIN := 1.5
 const WAIT_MAX := 4.0
+const WALK_CYCLE := 9.0    # walk phase radians per second
 
 var look: Dictionary = {}
 var mode := "figure"      # "figure" or "portrait"
@@ -18,6 +19,7 @@ var walk := true
 var t := 0.0
 var x := 0.0              # feet x inside the rect
 var facing := 1
+var moving := false        # true while walking (legs step, arms swing)
 var _target := 0.0
 var _wait := 0.0
 var _rng := RandomNumberGenerator.new()
@@ -61,7 +63,8 @@ func _process(delta: float) -> void:
 # Walk toward a random spot, wait, repeat. Kept public so tests can drive it.
 func step(delta: float) -> void:
 	var margin := 14.0 * art_scale
-	if absf(_target - x) < 0.5:
+	moving = absf(_target - x) >= 0.5
+	if not moving:
 		_wait -= delta
 		if _wait <= 0.0:
 			_target = _rng.randf_range(margin, maxf(margin, size.x - margin))
@@ -80,4 +83,4 @@ func _draw() -> void:
 	if mode == "portrait":
 		CrewArt.draw_portrait(self, Rect2(Vector2.ZERO, size), look, t)
 	else:
-		CrewArt.draw_figure(self, Vector2(x, size.y), art_scale, look, t, facing)
+		CrewArt.draw_figure(self, Vector2(x, size.y), art_scale, look, t, facing, t * WALK_CYCLE if moving else -1.0)
