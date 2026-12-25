@@ -1,0 +1,170 @@
+{
+  "top": "크레딧 12,400   고철 1,342   광석 836   연료 145",
+  "tabs": [
+    "승무원",
+    "원정 지도",
+    "소환",
+    "항해",
+    "조선소",
+    "창고",
+    "외형",
+    "워프"
+  ],
+  "tab_badge": {
+    "1": "2",
+    "3": "NEW",
+    "5": "13"
+  },
+  "crew_title": "승무원",
+  "crew_count": "6 / 30",
+  "sort": "등급순",
+  "filter": "전체",
+  "status": {
+    "work": "근무 중",
+    "idle": "대기",
+    "mission": "원정 중",
+    "hurt": "부상",
+    "rest": "휴식"
+  },
+  "rows": [
+    [
+      "crew_human_001",
+      "work",
+      "채굴실 · 광석 167 / 167",
+      9
+    ],
+    [
+      "crew_android_001",
+      "idle",
+      "정비실에 배치할 수 있어요",
+      7
+    ],
+    [
+      "crew_demon_001",
+      "mission",
+      "궤도 순찰 · 02:14 남음",
+      8
+    ],
+    [
+      "crew_xeno_001",
+      "work",
+      "연구실 · 신호 12 / 40",
+      6
+    ],
+    [
+      "crew_cyborg_001",
+      "hurt",
+      "의무실 회복 · 05:00",
+      6
+    ],
+    [
+      "crew_ether_001",
+      "rest",
+      "휴게실 · 기분 회복 중",
+      11
+    ]
+  ],
+  "more": "···",
+  "collect_all": "모두 거두기",
+  "collect_sub": "광석 +167  신호 +12",
+  "recruit": "승무원 모집",
+  "detail_story": "이야기",
+  "detail_gear": "장비 바꾸기",
+  "stat_power": "전투력",
+  "stat_work": "작업 효율",
+  "stat_mood": "기분",
+  "summon_title": "신호 수신",
+  "summon_banner": "멀리서 별먼지호를 부르는 신호가 잡혔어요",
+  "summon_tab_normal": "일반 신호",
+  "summon_tab_high": "고급 신호",
+  "rates_title": "등급별 확률 (언제나 공개)",
+  "rates_normal": [
+    55.0,
+    30.0,
+    11.0,
+    3.5,
+    0.5
+  ],
+  "pity_title": "확정까지",
+  "pity_hero": "★4 영웅 확정",
+  "pity_legend": "★5 전설 확정",
+  "pull1": "1회 수신",
+  "pull10": "10회 수신",
+  "cost1": "신호 코인 5",
+  "cost10": "신호 코인 50",
+  "no_pay": "실제 결제 없음 · 신호 코인은 보스 원정과 유적에서 모아요",
+  "coins": "항로 코인 240   신호 코인 12",
+  "result_title": "새 승무원 합류!",
+  "result_new": "NEW",
+  "result_story": "이야기 보기",
+  "result_ok": "확인",
+  "ten_title": "10회 수신 결과",
+  "ten_ok": "모두 확인",
+  "ten_note": "새 승무원 3명 · 겹친 승무원은 조각으로 바뀌었어요",
+  "piece": "조각 +5",
+  "item_title": "아이템 획득",
+  "item_from": "항해 · 고철 지대",
+  "item_name": "합금",
+  "item_count": "×44",
+  "item_note": "44개를 창고에 넣었어요",
+  "item_ok": "확인",
+  "collect_title": "모두 거두기",
+  "collect_lines": [
+    [
+      "ore",
+      "광석",
+      "+167"
+    ],
+    [
+      "signal",
+      "신호",
+      "+12"
+    ],
+    [
+      "alloy",
+      "합금",
+      "+44"
+    ],
+    [
+      "circuit",
+      "회로",
+      "+3"
+    ]
+  ],
+  "gear_title": "장비",
+  "slot_names": {
+    "weapon": "무기",
+    "armor": "방어구",
+    "tool": "도구"
+  },
+  "gear_filters": [
+    "전체",
+    "무기",
+    "방어구",
+    "도구"
+  ],
+  "owned": "보유",
+  "equip": "장착",
+  "equipped": "장착 중",
+  "craft": "제작",
+  "gear_best": "가장 좋은 것으로",
+  "gear_apply": "장착하기",
+  "gear_before_after": "전투력 120 → 142",
+  "stat_weapon": "전투력",
+  "stat_tool": "생산",
+  "rates_high": [
+    0.0,
+    50.0,
+    35.0,
+    12.0,
+    3.0
+  ],
+  "pity_hero_n": [
+    7,
+    10
+  ],
+  "pity_legend_n": [
+    32,
+    50
+  ]
+}
