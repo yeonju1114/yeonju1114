@@ -46,9 +46,9 @@ func _ready() -> void:
 		modulate = Color(0.04, 0.03, 0.04)
 	else:
 		scale = Vector2.ONE * (get_viewport_rect().size.x / 960.0)
-		if sheet == "body_sil":
+		if sheet == "body_sil" or sheet == "hero_sil":
 			var layer: Control = get_script().new()
-			layer.sheet = "body_sil_layer"
+			layer.sheet = sheet + "_layer"
 			add_child(layer)
 	queue_redraw()
 
@@ -65,6 +65,9 @@ func _draw() -> void:
 	if sheet == "body_sil_layer":
 		_sil_figures()
 		return
+	if sheet == "hero_sil_layer":
+		_hero_sil_figures()
+		return
 	draw_rect(Rect2(Vector2.ZERO, size), BG)
 	match sheet:
 		"body_types":
@@ -75,6 +78,16 @@ func _draw() -> void:
 			_sheet_cast31()
 		"body_sil":
 			_sheet_body_sil()
+		"hero_lineup":
+			_sheet_hero_lineup()
+		"hero_leads":
+			_sheet_hero_cards(["nova", "sage", "raven"], "leads")
+		"hero_crew":
+			_sheet_hero_cards(["noa", "unit7", "bael", "curie", "steel", "lumen"], "crew")
+		"hero_faces":
+			_sheet_hero_faces()
+		"hero_sil":
+			_sheet_hero_sil()
 		"proportion":
 			_sheet_proportion()
 		"races":
@@ -150,7 +163,7 @@ func figure(pos: Vector2, s: float, c: Dictionary) -> void:
 			Vector2(0, 0), Vector2(-2, -6)]), col)
 		_ring(Vector2(0, knee_y), 13, 3, Color(skin.lightened(0.3), 0.7))
 	else:
-		var leg_col := PANTS
+		var leg_col: Color = c.get("pants", PANTS)
 		if race == "android":
 			leg_col = skin.darkened(0.08)
 		elif race == "xeno":
@@ -161,7 +174,7 @@ func figure(pos: Vector2, s: float, c: Dictionary) -> void:
 			var ankle := Vector2(side * hw * 0.4 * stance, -2.5)
 			var leg_mech: bool = mech_l and side < 0.0
 			_limb([hip, knee, ankle], STEEL if leg_mech else leg_col, lw + 1.2)
-			_rect(Rect2(ankle.x - 3 + side, -3.5, 6, 3.5), STEEL.darkened(0.2) if race == "android" else BOOTS)
+			_rect(Rect2(ankle.x - 3 + side, -3.5, 6, 3.5), STEEL.darkened(0.2) if race == "android" else c.get("boots", BOOTS))
 			if race == "android" or leg_mech:
 				draw_circle(knee, 1.6, STEEL.darkened(0.3))
 			if armor >= 2 and race != "ether":
@@ -170,6 +183,16 @@ func figure(pos: Vector2, s: float, c: Dictionary) -> void:
 			if armor >= 3 and race != "ether":
 				draw_line(hip + Vector2(side * 3.2, 0), ankle + Vector2(side * 3.2, -2), STEEL.lightened(0.2), 1.2)
 				draw_circle(knee + Vector2(side * 3.2, 0), 1.4, STEEL)
+	# --- v3.2 costume: coat body behind the torso
+	if c.has("coat"):
+		_coat_back(c, sw, hw, hx, belly, shoulder_y, crotch_y, knee_y)
+	if c.has("robe"):
+		var rb: Color = c["robe"]
+		var rp := PackedVector2Array([Vector2(-sw * 0.8 + hx * 0.5, waist_y), Vector2(sw * 0.8 + hx * 0.5, waist_y)])
+		for k in 9:
+			var f := k / 8.0
+			rp.append(Vector2(lerpf(sw * 1.3, -sw * 1.3, f), -6.0 + sin(f * 14.0 + t * 3.0) * 1.6))
+		draw_colored_polygon(rp, Color(rb, 0.7))
 	# --- neck, then torso
 	if race != "ether":
 		_rect(Rect2(-1.8 + hx, chin - 1.5 + slouch * 1.1, 3.6, shoulder_y - chin + 2.5), skin.darkened(0.12) if race != "android" else STEEL)
@@ -193,6 +216,7 @@ func figure(pos: Vector2, s: float, c: Dictionary) -> void:
 			draw_circle(Vector2(0, chest_y + 2), 1.4, Color("#7dff9a"))
 		if c.get("grade", 1) > 1:
 			draw_line(Vector2(-4, shoulder_y + 0.5), Vector2(4, shoulder_y + 0.5), CrewArt.grade_color(int(c["grade"])), 2.0)
+	_costume_front(c, sw, hw, hx, belly, shoulder_y, chest_y, waist_y, crotch_y, knee_y, chin)
 	# --- armor (layer 3)
 	if race == "ether" and armor > 0:
 		for k in armor * 2:
@@ -240,7 +264,19 @@ func figure(pos: Vector2, s: float, c: Dictionary) -> void:
 			var sleeve := job.darkened(0.06) if race != "android" else skin.darkened(0.04)
 			if race == "ether":
 				sleeve = Color(job, 0.5)
-			_limb([shoulder, elbow, hand], sleeve, lw + 0.4)
+			if c.get("rolled", false):
+				_limb([shoulder, elbow], sleeve, lw + 0.6)
+				_limb([elbow, hand], skin, lw)
+				draw_circle(elbow, (lw + 0.6) * 0.62, sleeve.darkened(0.1))
+			elif c.has("coat"):
+				_limb([shoulder, elbow, hand], Color(c["coat"]).darkened(0.05), lw + 1.2)
+				draw_circle(hand + Vector2(0, -1.6), (lw + 1.2) * 0.62, Color(c.get("coat_trim", c["coat"])))
+			else:
+				_limb([shoulder, elbow, hand], sleeve, lw + 0.4)
+			if c.get("bandage", false):
+				for q in 3:
+					var bp: Vector2 = elbow.lerp(hand, 0.25 + q * 0.22)
+					draw_line(bp + Vector2(-lw * 0.6, -0.4), bp + Vector2(lw * 0.6, 0.6), Color("#efe6d6"), 1.4)
 			if race == "android":
 				draw_circle(elbow, 1.5, STEEL.darkened(0.3))
 			if armor >= 3 and race != "ether":
@@ -260,6 +296,8 @@ func figure(pos: Vector2, s: float, c: Dictionary) -> void:
 			_weapon(rhand, weapon, sortie, race)
 	if tool > 0:
 		_tool(lhand, Vector2(-hw, waist_y + 5), Vector2(-sw - 8, shoulder_y - 10), tool)
+	if c.has("prop"):
+		_prop(str(c["prop"]), lhand, rhand, Vector2(-sw + hx, shoulder_y))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -290,7 +328,7 @@ func _head(c: Vector2, race: String, skin: Color, d: Dictionary, helmet: bool) -
 	var marks: Array = d.get("marks", [])
 	var eye := Color("#1c1418")
 	# hair behind
-	if style == "long" and not helmet:
+	if (style == "long" or style == "swept") and not helmet:
 		_poly([c + Vector2(-4.6, -2), c + Vector2(4.6, -2), c + Vector2(5, 9), c + Vector2(-5, 9)], hair)
 	if race == "xeno":
 		for k in 4:
@@ -310,7 +348,11 @@ func _head(c: Vector2, race: String, skin: Color, d: Dictionary, helmet: bool) -
 	match race:
 		"android":
 			_rect(Rect2(c.x - 3.4, c.y - 1.2, 6.8, 2.2), Color("#2a2f3a"))
-			draw_line(c + Vector2(-2.6, -0.1), c + Vector2(2.6, -0.1), Color("#4fe0ff"), 1.0)
+			if d.get("screen", "") == "happy":
+				draw_arc(c + Vector2(-1.6, 0.6), 0.9, PI, TAU, 6, Color("#4fe0ff"), 0.8)
+				draw_arc(c + Vector2(1.6, 0.6), 0.9, PI, TAU, 6, Color("#4fe0ff"), 0.8)
+			else:
+				draw_line(c + Vector2(-2.6, -0.1), c + Vector2(2.6, -0.1), Color("#4fe0ff"), 1.0)
 			draw_line(c + Vector2(0, -5), c + Vector2(0, -8), OUT, 0.8)
 			draw_circle(c + Vector2(0, -8.4), 0.8, Color("#ff6a5a"))
 		"xeno":
@@ -320,9 +362,12 @@ func _head(c: Vector2, race: String, skin: Color, d: Dictionary, helmet: bool) -
 			draw_circle(c + Vector2(-1.6, -0.6), 0.9, Color.WHITE)
 			draw_circle(c + Vector2(1.6, -0.6), 0.9, Color.WHITE)
 		_:
-			draw_circle(c + Vector2(-1.6, -0.4), 0.7, Color("#ff3a2a") if race == "demon" else eye)
-			draw_circle(c + Vector2(1.6, -0.4), 0.7, Color("#ff3a2a") if race == "demon" else eye)
-			draw_line(c + Vector2(-1, 2.4), c + Vector2(1, 2.4), OUT, 0.6)
+			if d.has("expr"):
+				_face(c, race, d)
+			else:
+				draw_circle(c + Vector2(-1.6, -0.4), 0.7, Color("#ff3a2a") if race == "demon" else eye)
+				draw_circle(c + Vector2(1.6, -0.4), 0.7, Color("#ff3a2a") if race == "demon" else eye)
+				draw_line(c + Vector2(-1, 2.4), c + Vector2(1, 2.4), OUT, 0.6)
 			if race == "cyborg":
 				_rect(Rect2(c.x + 0.4, c.y - 3, 3.6, 4.2), STEEL)
 				draw_circle(c + Vector2(1.8, -0.6), 0.9, Color("#ff5a4a"))
@@ -339,6 +384,8 @@ func _head(c: Vector2, race: String, skin: Color, d: Dictionary, helmet: bool) -
 				_poly([c + Vector2(-4.2, -1.5), c + Vector2(-3.6, -4.8), c + Vector2(0, -6), c + Vector2(3.6, -4.8),
 					c + Vector2(4.2, -1.5), c + Vector2(1.5, -3.4), c + Vector2(-1.8, -3.2)], hair)
 				draw_circle(c + Vector2(-4.6, -3.6), 1.6, hair)
+			"wild", "spiky", "mohawk", "undercut", "buns", "low_bun", "swept":
+				_hair_v32(c, style, hair)
 			"gray":
 				_poly([c + Vector2(-4.3, 0), c + Vector2(-3.8, -4.6), c + Vector2(0, -5.8), c + Vector2(3.8, -4.6),
 					c + Vector2(4.3, 0), c + Vector2(3, -3.6), c + Vector2(-3, -3.6)], Color("#b8b4ae"))
@@ -372,8 +419,13 @@ func _head(c: Vector2, race: String, skin: Color, d: Dictionary, helmet: bool) -
 		draw_circle(c + Vector2(-1.8, -3.9), 1.1, Color("#ffd23f"))
 		draw_circle(c + Vector2(1.8, -3.9), 1.1, Color("#ffd23f"))
 	if marks.has("scarf"):
-		_poly([c + Vector2(-4.4, 5), c + Vector2(4.4, 5), c + Vector2(4, 7.4), c + Vector2(-4, 7.4)], Color("#d0402f"))
-		_poly([c + Vector2(2, 7), c + Vector2(4.2, 7), c + Vector2(5.4, 13), c + Vector2(3.2, 13)], Color("#d0402f"))
+		var sc: Color = d.get("scarf_col", Color("#d0402f"))
+		if d.get("scarf_long", false):
+			var tail := PackedVector2Array([c + Vector2(3, 6.5), c + Vector2(9, 7 + sin(t * 4.0)), c + Vector2(15, 5 + sin(t * 4.0 + 1.0) * 2.0),
+				c + Vector2(15.5, 8 + sin(t * 4.0 + 1.0) * 2.0), c + Vector2(9, 10), c + Vector2(3, 9)])
+			_poly(tail, sc)
+		_poly([c + Vector2(-4.4, 5), c + Vector2(4.4, 5), c + Vector2(4, 7.4), c + Vector2(-4, 7.4)], sc)
+		_poly([c + Vector2(2, 7), c + Vector2(4.2, 7), c + Vector2(5.4, 13), c + Vector2(3.2, 13)], sc)
 	if marks.has("weld_mask") and not helmet:
 		_rect(Rect2(c.x - 4.2, c.y - 7.6, 8.4, 3), Color("#4a4f58"))
 		_rect(Rect2(c.x - 2.4, c.y - 7, 4.8, 1.4), Color("#2a5a3a"))
@@ -720,3 +772,356 @@ func _sil_figures() -> void:
 				d = _with(d, CAST31[id])
 			d.erase("gear")
 			figure(Vector2(80 + i * 100, 250 + row * 214), 2.0, d)
+
+
+# ------------------------------------------------------------------ v3.2 character identity layers (docs/character_design.md §3-4)
+
+func _coat_back(c: Dictionary, sw: float, hw: float, hx: float, belly: float, sy: float, cy: float, ky: float) -> void:
+	var col: Color = c["coat"]
+	var hem := ky + float(c.get("coat_len", 6.0))
+	var fl := float(c.get("coat_flare", 4.0))
+	var pts := PackedVector2Array([Vector2(-sw + hx, sy + 1), Vector2(sw + hx, sy + 1), Vector2(sw * 0.95 + belly + fl, hem)])
+	var n := 7
+	for k in n + 1:
+		var f := float(k) / n
+		var x := lerpf(sw * 0.95 + belly + fl, -sw * 0.95 - belly - fl, f)
+		var yy := hem
+		if c.get("coat_jag", false) and k % 2 == 1:
+			yy -= 4.0
+		pts.append(Vector2(x, yy + sin(f * 6.0 + t * 2.0) * 0.6))
+	_poly(pts, col)
+	if c.has("coat_trim"):
+		draw_line(Vector2(-sw * 0.95 - belly - fl, hem), Vector2(sw * 0.95 + belly + fl, hem), Color(c["coat_trim"]), 1.4)
+
+
+func _costume_front(c: Dictionary, sw: float, hw: float, hx: float, belly: float, sy: float, chy: float, wy: float, cy: float,
+		ky: float, chin: float) -> void:
+	if c.has("coat"):  # open lapels over the shirt
+		var col: Color = c["coat"]
+		for side in [-1.0, 1.0]:
+			_poly([Vector2(side * sw + hx, sy + 1), Vector2(side * sw * 0.25 + hx, sy + 1), Vector2(side * hw * 0.35 + hx * 0.5, cy + 2),
+				Vector2(side * (sw * 0.95 + belly + 1.0), cy + 6)], col.lightened(0.04))
+		if c.has("coat_trim"):
+			draw_line(Vector2(-sw * 0.25 + hx, sy + 1), Vector2(-hw * 0.35 + hx * 0.5, cy + 2), Color(c["coat_trim"]), 1.0)
+			draw_line(Vector2(sw * 0.25 + hx, sy + 1), Vector2(hw * 0.35 + hx * 0.5, cy + 2), Color(c["coat_trim"]), 1.0)
+	if c.has("apron"):
+		_poly([Vector2(-hw * 0.8 + hx * 0.5, chy), Vector2(hw * 0.8 + hx * 0.5, chy), Vector2(hw * 1.05 + belly, ky - 1),
+			Vector2(-hw * 1.05 - belly, ky - 1)], Color(c["apron"]))
+		draw_line(Vector2(-hw * 0.8 + hx * 0.5, chy), Vector2(-2 + hx, chin + 4), OUT, 0.8)
+		draw_line(Vector2(hw * 0.8 + hx * 0.5, chy), Vector2(2 + hx, chin + 4), OUT, 0.8)
+		_rect(Rect2(-3 + hx * 0.5, wy + 2, 6, 4), Color(c["apron"]).darkened(0.15))
+	if c.has("sash"):
+		var sc: Color = c["sash"]
+		draw_colored_polygon(PackedVector2Array([Vector2(-sw + 1 + hx, sy + 1), Vector2(-sw + 5 + hx, sy + 1), Vector2(hw + 1, cy - 1),
+			Vector2(hw - 3, cy)]), sc)
+	if c.has("stripes"):  # hazard stripes on the chest
+		for k in 4:
+			var x0 := -sw * 0.6 + k * sw * 0.32 + hx
+			draw_colored_polygon(PackedVector2Array([Vector2(x0, wy - 1), Vector2(x0 + 2, wy - 4), Vector2(x0 + 4, wy - 4), Vector2(x0 + 2, wy - 1)]),
+				Color(c["stripes"]))
+	if c.has("patches"):
+		for k in int(c["patches"]):
+			var pp := Vector2((-0.5 + _hh(k) ) * sw * 1.2 + hx, lerpf(chy, cy - 3, _hh(k + 5)))
+			_rect(Rect2(pp, Vector2(3.2, 2.6)), [Color("#c9a640"), Color("#6f7a5a"), Color("#5a7a9a")][k % 3])
+	if c.has("pouches"):
+		for k in int(c["pouches"]):
+			var px := lerpf(-hw * 0.95, hw * 0.95 - 3, float(k) / maxf(1, int(c["pouches"]) - 1))
+			_rect(Rect2(px, wy + 5, 3.2, 3.4), Color("#8a6a3a"))
+	if c.has("number"):
+		draw_string(font_small, Vector2(-3.5 + hx, chy + 3.5), str(c["number"]), HORIZONTAL_ALIGNMENT_LEFT, -1, 5, Color("#d0402f"))
+	if c.has("collar"):
+		var cc: Color = c["collar"]
+		var hgt := float(c.get("collar_h", 4.0))
+		for side in [-1.0, 1.0]:
+			_poly([Vector2(side * 1.8 + hx, sy + 2), Vector2(side * (sw * 0.55) + hx, sy + 1), Vector2(side * (sw * 0.5 + 1.5) + hx, chin - hgt + 3),
+				Vector2(side * 3.2 + hx, chin + 2)], cc)
+	if c.has("pack_big"):
+		pass
+
+
+func _hh(i: int) -> float:
+	var v := sin(float(i) * 12.9898 + 1.3) * 43758.5453
+	return v - floorf(v)
+
+
+func _hair_v32(c: Vector2, style: String, hair: Color) -> void:
+	match style:
+		"wild":  # big spiky mess
+			var pts := PackedVector2Array([c + Vector2(-4.6, 0)])
+			for k in 9:
+				var a := PI + k * PI / 8.0
+				var r := 6.2 + (2.4 if k % 2 == 0 else 0.0)
+				pts.append(c + Vector2(cos(a) * r, sin(a) * r - 1.2))
+			pts.append(c + Vector2(4.6, 0))
+			pts.append(c + Vector2(2.6, -3.0))
+			pts.append(c + Vector2(-0.5, -2.2))
+			pts.append(c + Vector2(-3.0, -3.2))
+			_poly(pts, hair)
+		"spiky":
+			_poly([c + Vector2(-4.2, -1), c + Vector2(-5.6, -5), c + Vector2(-2.6, -5.2), c + Vector2(-1.6, -8.4), c + Vector2(0.8, -5.8),
+				c + Vector2(3.2, -8), c + Vector2(3.6, -5), c + Vector2(5.8, -4.2), c + Vector2(4.2, -1), c + Vector2(0, -3.4)], hair)
+		"mohawk":
+			_poly([c + Vector2(-1.4, -4.6), c + Vector2(-2, -9), c + Vector2(0, -11), c + Vector2(2, -9.5), c + Vector2(1.6, -4.6)], hair)
+			draw_line(c + Vector2(-3.8, -3.2), c + Vector2(-4.2, 0), hair.darkened(0.3), 1.0)
+			draw_line(c + Vector2(3.8, -3.2), c + Vector2(4.2, 0), hair.darkened(0.3), 1.0)
+		"undercut":
+			_poly([c + Vector2(-4.2, -2.2), c + Vector2(-3.4, -5.4), c + Vector2(1, -6.6), c + Vector2(6, -5), c + Vector2(4.4, -2.6),
+				c + Vector2(0.6, -3.8)], hair)
+			draw_line(c + Vector2(-4.1, -2.2), c + Vector2(-4.1, 0.5), hair.darkened(0.45), 1.2)
+		"buns":
+			_poly([c + Vector2(-4.2, -1.5), c + Vector2(-3.6, -4.8), c + Vector2(0, -6), c + Vector2(3.6, -4.8),
+				c + Vector2(4.2, -1.5), c + Vector2(1.5, -3.4), c + Vector2(-1.8, -3.2)], hair)
+			draw_circle(c + Vector2(-3.6, -6.2), 2.3, OUT)
+			draw_circle(c + Vector2(-3.6, -6.2), 1.8, hair)
+			draw_circle(c + Vector2(3.6, -6.2), 2.3, OUT)
+			draw_circle(c + Vector2(3.6, -6.2), 1.8, hair)
+		"low_bun":
+			_poly([c + Vector2(-4.3, 0), c + Vector2(-3.8, -4.6), c + Vector2(0, -5.8), c + Vector2(3.8, -4.6),
+				c + Vector2(4.3, 0), c + Vector2(3, -3.6), c + Vector2(-3, -3.6)], hair)
+			draw_circle(c + Vector2(-4.8, 1.4), 2.0, OUT)
+			draw_circle(c + Vector2(-4.8, 1.4), 1.5, hair)
+			draw_line(c + Vector2(-6, 0.4), c + Vector2(-3.4, 2.6), Color("#c9a640"), 0.8)
+		"swept":  # long hair swept to one side, covering one eye
+			_poly([c + Vector2(-4.4, 1), c + Vector2(-4, -4.6), c + Vector2(0, -6), c + Vector2(4.4, -4.2), c + Vector2(4.6, 3),
+				c + Vector2(2.4, 1.6), c + Vector2(1.2, -2.8), c + Vector2(-2.6, -3.4)], hair)
+
+
+func _face(c: Vector2, race: String, d: Dictionary) -> void:
+	var eye := Color("#ff3a2a") if race == "demon" else Color("#1c1418")
+	var expr: String = d.get("expr", "calm")
+	var fm: Array = d.get("face_marks", [])
+	var brow := Color(d.get("hair", Color("#4a3426"))).darkened(0.2)
+	for side in [-1.0, 1.0]:
+		var ec := c + Vector2(side * 1.6, -0.4)
+		if side < 0 and fm.has("eyepatch"):
+			continue
+		if side > 0 and fm.has("hair_eye"):
+			continue
+		match expr:
+			"calm", "tired":
+				draw_arc(ec, 0.8, 0.2, PI - 0.2, 6, eye, 0.6)
+			_:
+				draw_circle(ec, 0.85, eye)
+				draw_circle(ec + Vector2(-0.25, -0.3), 0.28, Color(1, 1, 1, 0.9))
+		match expr:
+			"frown", "fierce":
+				draw_line(ec + Vector2(-side * 1.1, -1.8), ec + Vector2(side * 1.0, -1.1), brow, 0.7)
+			"tired":
+				draw_line(ec + Vector2(-1.0, -1.2), ec + Vector2(1.0, -1.6 if side < 0 else -1.6), brow, 0.6)
+			_:
+				draw_line(ec + Vector2(-1.0, -1.6), ec + Vector2(1.0, -1.7), brow, 0.6)
+	match expr:
+		"grin":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-1.6, 1.9), c + Vector2(1.6, 1.9), c + Vector2(0.8, 3.0), c + Vector2(-0.8, 3.0)]), OUT)
+			draw_line(c + Vector2(-1.2, 2.1), c + Vector2(1.2, 2.1), Color.WHITE, 0.5)
+		"smile", "calm":
+			draw_arc(c + Vector2(0, 1.6), 1.1, 0.4, PI - 0.4, 6, OUT, 0.6)
+		"smirk":
+			draw_line(c + Vector2(-1.0, 2.5), c + Vector2(1.2, 2.0), OUT, 0.6)
+		"frown", "fierce":
+			draw_arc(c + Vector2(0, 3.2), 1.0, PI + 0.5, TAU - 0.5, 6, OUT, 0.6)
+			if expr == "fierce":
+				draw_line(c + Vector2(0.9, 2.3), c + Vector2(1.1, 3.0), Color.WHITE, 0.5)
+		_:
+			draw_line(c + Vector2(-1, 2.4), c + Vector2(1, 2.4), OUT, 0.6)
+	if fm.has("freckles"):
+		for k in 3:
+			draw_circle(c + Vector2(-2.4 + k * 0.5, 0.9 + (k % 2) * 0.3), 0.22, Color("#a0603a"))
+			draw_circle(c + Vector2(1.6 + k * 0.5, 0.9 + (k % 2) * 0.3), 0.22, Color("#a0603a"))
+	if fm.has("bandage_cheek"):
+		_rect(Rect2(c.x + 2.0, c.y + 1.2, 1.8, 0.9), Color("#efe6d6"))
+		draw_line(c + Vector2(2.9, 1.2), c + Vector2(2.9, 2.1), Color("#c9b8a0"), 0.3)
+	if fm.has("scar_eye"):
+		draw_line(c + Vector2(-2.6, -2.8), c + Vector2(-0.8, 1.4), Color("#7a2a2a"), 0.6)
+	if fm.has("eyepatch"):
+		draw_colored_polygon(_ellipse(c + Vector2(-1.6, -0.4), 1.4, 1.2), Color("#1c1418"))
+		draw_line(c + Vector2(-4, -2.6), c + Vector2(4, -3.4), Color("#1c1418"), 0.5)
+	if fm.has("paint"):
+		draw_line(c + Vector2(-3.6, 0.4), c + Vector2(3.6, 0.4), Color(d.get("paint_col", Color("#ffd23f")), 0.85), 0.7)
+	if fm.has("blush"):
+		draw_circle(c + Vector2(-2.6, 1.2), 0.6, Color(1, 0.4, 0.4, 0.35))
+		draw_circle(c + Vector2(2.6, 1.2), 0.6, Color(1, 0.4, 0.4, 0.35))
+
+
+func _prop(kind: String, lh: Vector2, rh: Vector2, back: Vector2) -> void:
+	match kind:
+		"lantern":
+			draw_line(rh, rh + Vector2(0, 3), OUT, 0.8)
+			draw_circle(rh + Vector2(0, 7), 6.0, Color(1, 0.85, 0.4, 0.18))
+			_rect(Rect2(rh.x - 2.2, rh.y + 3, 4.4, 6), Color("#c9a640"))
+			_rect(Rect2(rh.x - 1.4, rh.y + 4, 2.8, 4), Color("#ffe8a0"))
+		"teacup":
+			_poly([lh + Vector2(-2.4, -1.5), lh + Vector2(2.4, -1.5), lh + Vector2(1.8, 1.8), lh + Vector2(-1.8, 1.8)], Color("#e8e0d0"))
+			for k in 2:
+				var sx := lh + Vector2(-0.8 + k * 1.6, -2.4)
+				draw_polyline(PackedVector2Array([sx, sx + Vector2(0.6, -1.6), sx + Vector2(-0.3, -3.2), sx + Vector2(0.4, -4.6)]),
+					Color(1, 1, 1, 0.5), 0.5)
+		"jar":
+			_poly([lh + Vector2(-2.6, -2), lh + Vector2(2.6, -2), lh + Vector2(2.8, 4), lh + Vector2(-2.8, 4)], Color(0.7, 0.9, 1.0, 0.55))
+			for k in 4:
+				draw_circle(lh + Vector2(-1.4 + (k % 2) * 2.4, 0.2 + int(k / 2.0) * 2.0), 0.7,
+					[Color("#ffd23f"), Color("#e0506a"), Color("#4fb3d9"), Color("#9affc8")][k])
+			_rect(Rect2(lh.x - 2.8, lh.y - 3, 5.6, 1.2), Color("#8a6a3a"))
+		"book":
+			_poly([lh + Vector2(-3.6, -1), lh + Vector2(0, 0), lh + Vector2(3.6, -1), lh + Vector2(3.6, 3), lh + Vector2(0, 4), lh + Vector2(-3.6, 3)],
+				Color("#e8dcff"))
+			draw_line(lh, lh + Vector2(0, 4), OUT, 0.5)
+			for k in 3:
+				draw_circle(lh + Vector2(-1 + k, -3 - k * 1.6), 0.5, Color(1, 0.9, 1, 0.8))
+		"wrench_big":
+			var a := back + Vector2(-2, -8)
+			var b := back + Vector2(10, 24)
+			draw_line(a, b, OUT, 3.4)
+			draw_line(a, b, Color("#9aa3b0"), 2.0)
+			draw_arc(a, 2.6, 0.5, 5.2, 10, OUT, 2.4)
+			draw_arc(a, 2.6, 0.5, 5.2, 10, Color("#9aa3b0"), 1.4)
+		"plant":
+			_poly([lh + Vector2(-2.2, 0), lh + Vector2(2.2, 0), lh + Vector2(1.6, 3.4), lh + Vector2(-1.6, 3.4)], Color("#c0703a"))
+			draw_line(lh, lh + Vector2(0, -3.6), Color("#3a8a3a"), 0.8)
+			draw_colored_polygon(_ellipse(lh + Vector2(-1.2, -3.6), 1.3, 0.7), Color("#6cc36a"))
+			draw_colored_polygon(_ellipse(lh + Vector2(1.2, -4.4), 1.3, 0.7), Color("#6cc36a"))
+		"banner":
+			var top := rh + Vector2(1, -40)
+			draw_line(rh + Vector2(1, 6), top, OUT, 1.8)
+			draw_line(rh + Vector2(1, 6), top, Color("#c9b27a"), 1.0)
+			var fl := PackedVector2Array([top, top + Vector2(12, 2 + sin(t * 3.0)), top + Vector2(10, 8), top + Vector2(14, 14 + sin(t * 3.0)),
+				top + Vector2(0, 12)])
+			_poly(fl, Color("#5a1f2a"))
+			draw_circle(top + Vector2(5, 6), 1.6, Color("#c9b27a"))
+
+
+# v3.2: identity per lead character (silhouette, hair and face, signature colors, prop, expression habit)
+const HERO32 := {
+	"nova": {"race": "human", "job": Color("#e8d8b0"), "coat": Color("#2f7f7a"), "coat_trim": Color("#e8743a"), "coat_len": -9.0,
+		"coat_flare": 1.0, "collar": Color("#e8d0a0"), "collar_h": 3.0, "hair_style": "wild", "hair": Color("#e8743a"), "expr": "grin",
+		"face_marks": ["bandage_cheek"], "marks": ["star_pin"], "prop": "lantern", "boots": Color("#6a3a20"), "grade": 3},
+	"sage": {"race": "cyborg", "mech_left": true, "job": Color("#5a6a5a"), "apron": Color("#8a6a3a"), "hair_style": "low_bun",
+		"hair": Color("#c8c4be"), "marks": ["glasses"], "expr": "tired", "prop": "teacup", "pouches": 3, "grade": 4},
+	"raven": {"race": "demon", "job": Color("#5a1f2a"), "coat": Color("#221a22"), "coat_trim": Color("#c9b27a"), "coat_len": 12.0,
+		"coat_flare": 7.0, "coat_jag": true, "collar": Color("#5a1f2a"), "collar_h": 7.0, "hair_style": "swept", "hair": Color("#ece8f4"),
+		"marks": ["broken_horn"], "face_marks": ["scar_eye", "hair_eye"], "expr": "smirk", "prop": "banner", "grade": 5},
+	"noa": {"race": "human", "job": Color("#e0b030"), "pants": Color("#c89a20"), "rolled": true, "patches": 3, "pouches": 2,
+		"hair_style": "buns", "hair": Color("#6b4426"), "marks": ["goggles", "backpack"], "face_marks": ["freckles"], "expr": "grin",
+		"gear": {"tool": 1}, "grade": 1},
+	"unit7": {"race": "android", "job": Color("#c9a640"), "number": "07", "marks": ["scarf"], "scarf_long": true,
+		"scarf_col": Color("#d0402f"), "screen": "happy", "prop": "plant", "grade": 3},
+	"bael": {"race": "demon", "job": Color("#6a2a20"), "hair_style": "mohawk", "hair": Color("#2a1418"), "marks": ["horn_ring", "greatsword", "scarf"],
+		"scarf_col": Color("#b8461f"), "bandage": true, "rolled": true, "expr": "fierce", "sash": Color("#3a2a22"), "gear": {"armor": 1}, "grade": 2},
+	"curie": {"race": "xeno", "job": Color("#2f6a8a"), "sash": Color("#e07a6a"), "pouches": 5, "marks": ["beads"], "prop": "jar", "grade": 2},
+	"steel": {"race": "cyborg", "job": Color("#5a5f68"), "stripes": Color("#e0b030"), "hair_style": "undercut", "hair": Color("#3a2a20"),
+		"marks": ["weld_mask"], "expr": "frown", "prop": "wrench_big", "rolled": true, "grade": 4},
+	"lumen": {"race": "ether", "job": Color("#6a4ab0"), "robe": Color("#d8c8ff"), "rings": 3, "prop": "book", "grade": 5},
+}
+const HERO_IDS := ["nova", "mochi", "sage", "raven", "noa", "unit7", "bael", "curie", "steel", "lumen"]
+
+
+func _hero(id: String) -> Dictionary:
+	return _with(HERO32[id], CAST31[id])
+
+
+func _chips(pos: Vector2, cols: Array) -> void:
+	for k in cols.size():
+		draw_rect(Rect2(pos + Vector2(k * 13, 0), Vector2(11, 8)), Color(cols[k]))
+		draw_rect(Rect2(pos + Vector2(k * 13, 0), Vector2(11, 8)), OUT, false, 1.0)
+
+
+func _sheet_hero_lineup() -> void:
+	_text(Vector2(24, 36), tx["hero_title"], ACCENT)
+	_text(Vector2(24, 58), tx["hero_sub"], DIM, 13, true)
+	for i in HERO_IDS.size():
+		var cx := 60.0 + (i % 5) * 190.0
+		var top := 70.0 + int(i / 5.0) * 236.0
+		draw_rect(Rect2(cx - 52, top, 164, 226), PANEL)
+		var fx := cx + 30
+		var id: String = HERO_IDS[i]
+		if id == "mochi":
+			mochi(Vector2(fx, top + 176), 2.6, 3)
+		else:
+			figure(Vector2(fx, top + 176), 1.9, _hero(id))
+		var info: Dictionary = tx["hero"][id]
+		_center(fx, top + 196, 160, info["name"], ACCENT, 14)
+		_center(fx, top + 210, 168, info["tag"], TEXT, 10)
+		_chips(Vector2(fx - 19, top + 214), info["colors"])
+
+
+func _sheet_hero_cards(ids: Array, key: String) -> void:
+	_text(Vector2(24, 36), tx["hero_" + key + "_title"], ACCENT)
+	_text(Vector2(24, 58), tx["hero_" + key + "_sub"], DIM, 13, true)
+	var cols := 3
+	var rows := int(ceil(ids.size() / 3.0))
+	var ch := 462.0 / rows
+	for i in ids.size():
+		var box := Rect2(14 + (i % cols) * 314, 70 + int(i / 3.0) * (ch + 4), 306, ch)
+		draw_rect(box, PANEL)
+		var id: String = ids[i]
+		var info: Dictionary = tx["hero"][id]
+		var sc := 3.0 if rows == 1 else 1.55
+		var fx := box.position.x + (76 if rows == 1 else 58)
+		var base_y := box.position.y + (360 if rows == 1 else 196)
+		figure(Vector2(fx, base_y), sc, _hero(id))
+		var tx0 := box.position.x + (150 if rows == 1 else 112)
+		var tw := box.end.x - tx0 - 8
+		_text(Vector2(box.position.x + 10, box.position.y + 22), info["name"], ACCENT, 15, true)
+		_chips(Vector2(box.position.x + 10, box.position.y + 30), info["colors"])
+		var lines: Array = info["points"]
+		var y := box.position.y + (60 if rows == 1 else 52)
+		for k in lines.size():
+			var ln: Array = lines[k]
+			_text(Vector2(tx0, y), ln[0], ACCENT, 11, true)
+			draw_multiline_string(font_small, Vector2(tx0, y + 14), ln[1], HORIZONTAL_ALIGNMENT_LEFT, tw, 10, 3, TEXT)
+			y += 16 + 13 * ceilf(font_small.get_string_size(ln[1], HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x / tw) + (8 if rows == 1 else 2)
+		if rows == 1:
+			draw_multiline_string(font_small, Vector2(box.position.x + 10, box.end.y - 70), info["story"], HORIZONTAL_ALIGNMENT_LEFT,
+				box.size.x - 20, 11, 2, DIM)
+			draw_multiline_string(font_small, Vector2(box.position.x + 10, box.end.y - 34), info["habit"], HORIZONTAL_ALIGNMENT_LEFT,
+				box.size.x - 20, 11, 2, DIM)
+
+
+func _sheet_hero_faces() -> void:
+	_text(Vector2(24, 36), tx["faces_title"], ACCENT)
+	_text(Vector2(24, 58), tx["faces_sub"], DIM, 13, true)
+	var ids := ["nova", "sage", "raven", "noa", "unit7", "bael", "curie", "steel", "lumen"]
+	for i in ids.size():
+		var col := i % 5
+		var row := int(i / 5.0)
+		var cx := 96.0 + col * 190.0 + row * 95.0
+		var cy := 170.0 + row * 226.0
+		draw_rect(Rect2(cx - 86, cy - 100, 172, 208), PANEL)
+		var d := _hero(ids[i])
+		d["rings"] = 0
+		d["scarf_long"] = false
+		var race: String = d["race"]
+		draw_set_transform(Vector2(cx, cy - 22), 0.0, Vector2.ONE * 5.5)
+		if race != "ether":
+			_poly([Vector2(-8, 8.5), Vector2(8, 8.5), Vector2(10, 13), Vector2(-10, 13)], Color(d.get("coat", d["job"])))
+			if d.has("collar"):
+				for side in [-1.0, 1.0]:
+					_poly([Vector2(side * 2, 8.5), Vector2(side * 7, 8.5), Vector2(side * 6.4, 8.5 - float(d.get("collar_h", 4.0))),
+						Vector2(side * 3.4, 6)], Color(d["collar"]))
+		_head(Vector2.ZERO, race, Color(d.get("skin", RACE_SKIN[race])), d, false)
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		var info: Dictionary = tx["hero"][ids[i]]
+		_center(cx, cy + 74, 170, info["name"], ACCENT, 14)
+		_center(cx, cy + 92, 170, info["face"], DIM, 10)
+
+
+func _sheet_hero_sil() -> void:
+	_text(Vector2(24, 36), tx["hsil_title"], ACCENT)
+	_text(Vector2(24, 58), tx["hsil_sub"], DIM, 13, true)
+	for row in 2:
+		draw_rect(Rect2(14, 74 + row * 214, 932, 196), Color("#d9ccb2"))
+		_text(Vector2(24, 94 + row * 214), tx["sil_new"] if row == 0 else tx["hsil_new"], Color("#4a3a2a"), 13, true)
+	var notes: Array = tx["hsil_notes"]
+	for i in notes.size():
+		_text(Vector2(24, 504 + i * 18), notes[i], DIM if i else TEXT, 12, true)
+
+
+func _hero_sil_figures() -> void:
+	var ids := ["nova", "sage", "raven", "noa", "unit7", "bael", "curie", "steel", "lumen"]
+	for row in 2:
+		for i in ids.size():
+			var id: String = ids[i]
+			var d := _with(_cast_def(id), CAST31[id]) if row == 0 else _hero(id)
+			if row == 0:
+				d.erase("gear")
+			figure(Vector2(80 + i * 100, 250 + row * 214), 1.9, d)
