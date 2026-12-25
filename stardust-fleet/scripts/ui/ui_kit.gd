@@ -12,15 +12,54 @@ const GRADE_INDEX := [Palette.TEXT_DIM, Palette.OK, Palette.ACC_CMD, Palette.ACC
 const STYLE_INDEX := {"ruin": 9, "cozy": 12, "tech": 11, "neon": 9, "organic": 10, "void": 5}  # art_design 2-4
 const CATEGORY_INDEX := {"production": Palette.ACC_PROD, "living": Palette.ACC_LIVE}
 
-static var pal: Array = Palette.colors(Palette.DEFAULT_SET)
+const UI_SET := "ui_navy"   # UI frame v3.5 (art_design.md 9-3 #3): panels stay navy, only ship art swaps palette
+const GOLD_FILL := Color("#d9b45e")
+const GOLD_EDGE := Color("#9c7a2c")
+const INK := Color("#1b1406")
+
+static var pal: Array = Palette.colors(UI_SET)
+static var art_pal: Array = Palette.colors(Palette.DEFAULT_SET)
 
 
+# Chapter palette for the ship, rooms and decorations (UI colors do not change).
 static func set_palette(set_name: String) -> void:
-	pal = Palette.colors(set_name)
+	art_pal = Palette.colors(set_name)
 
 
+# UI color (fixed navy set).
 static func c(index: int) -> Color:
 	return pal[index]
+
+
+# Ship / room art color (current chapter palette).
+static func art(index: int) -> Color:
+	return art_pal[index]
+
+
+static func art_style_color(style: String) -> Color:
+	return art_pal[STYLE_INDEX.get(style, Palette.TEXT_DIM)]
+
+
+# Main action of a screen: gold fill, dark text (one per screen).
+static func primary(b: Button) -> Button:
+	for st in ["normal", "hover", "focus", "pressed", "hover_pressed"]:
+		var s := StyleBoxFlat.new()
+		s.bg_color = GOLD_FILL.lightened(0.08) if st == "hover" else GOLD_FILL
+		s.border_width_bottom = 4
+		s.border_color = GOLD_EDGE
+		s.set_content_margin_all(6)
+		s.content_margin_top = 2
+		s.content_margin_bottom = 2
+		b.add_theme_stylebox_override(st, s)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
+		b.add_theme_color_override(k, INK)
+	return b
+
+
+# Gold-framed panel box (art_design.md 9-1).
+static func frame_box(bg_index: int = Palette.BG_MID, margin: int = 8) -> StyleBoxFlat:
+	var s := box(bg_index, Palette.SELECT, margin)
+	return s
 
 
 static func grade_color(grade: int) -> Color:
@@ -76,7 +115,7 @@ static func box(bg_index: int, border_index: int, margin: int = 0) -> StyleBoxFl
 
 static func panel(bg_index: int = Palette.BG_MID) -> PanelContainer:
 	var p := PanelContainer.new()
-	p.add_theme_stylebox_override("panel", box(bg_index, Palette.OUTLINE, 6))
+	p.add_theme_stylebox_override("panel", box(bg_index, Palette.SELECT, 6))
 	return p
 
 

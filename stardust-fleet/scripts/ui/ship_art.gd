@@ -14,7 +14,7 @@ const STAR_COUNT := 140
 
 
 static func c(index: int) -> Color:
-	return UiKit.c(index)
+	return UiKit.art(index)
 
 
 # ------------------------------------------------------------------ background

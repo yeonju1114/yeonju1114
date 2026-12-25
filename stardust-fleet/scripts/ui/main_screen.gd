@@ -16,13 +16,13 @@ const VIEW_W := 1280
 const VIEW_H := 720
 const CELL := 64
 const TOP_BAR := Rect2(0, 0, 1280, 32)
-const SHIP_VIEW := Rect2(0, 32, 928, 624)
-const SIDE_PANEL := Rect2(928, 32, 352, 624)
-const DIALOGUE := Rect2(0, 656, 928, 32)
-const COIN_STRIP := Rect2(928, 656, 352, 32)
-const BOTTOM_MENU := Rect2(0, 688, 1280, 32)
-const PAGE_RECT := Rect2(0, 32, 1280, 624)
-const MENU_W := 173
+const SHIP_VIEW := Rect2(0, 32, 928, 598)
+const SIDE_PANEL := Rect2(928, 32, 352, 598)
+const DIALOGUE := Rect2(0, 630, 928, 32)
+const COIN_STRIP := Rect2(928, 630, 352, 32)
+const BOTTOM_MENU := Rect2(0, 662, 1280, 58)   # tab bar with icons and count tags (art_design.md 9-1)
+const PAGE_RECT := Rect2(0, 32, 1280, 598)
+const MENU_W := 160
 const SHIP_MARGIN := Vector2(160, 120)  # room for engines, nose and mast around the frame
 const ZOOM_MAX := 1.5
 const ZOOM_MIN := 0.3
@@ -35,13 +35,15 @@ const FONT_TITLE_SIZE := 24  # Galmuri11 at 2x
 const PORTRAIT := 32
 const TABS := ["room", "deco", "crew"]
 const TAB_KEYS := ["ui.tab.room", "ui.tab.deco", "ui.tab.crew"]
-const MENU_KEYS := ["ui.menu.expedition", "ui.menu.summon", "ui.menu.voyage", "ui.menu.shipyard", "ui.menu.storage",
-	"ui.menu.exterior", "ui.menu.warp"]
-const MENU_PAGES := ["mission", "summon", "voyage", "shipyard", "storage", "exterior", ""]  # "" = frame only
-const PAGES := ["mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior"]
-const PAGE_TITLE_KEYS := {"mission": "ui.page.mission", "summon": "ui.page.summon", "shop": "ui.page.shop",
-	"voyage": "ui.page.voyage", "shipyard": "ui.page.shipyard", "storage": "ui.page.storage",
-	"exterior": "ui.page.exterior"}
+const MENU_KEYS := ["ui.menu.crew", "ui.menu.expedition", "ui.menu.summon", "ui.menu.voyage", "ui.menu.shipyard",
+	"ui.menu.storage", "ui.menu.exterior", "ui.menu.warp"]
+const MENU_PAGES := ["crew", "mission", "summon", "voyage", "shipyard", "storage", "exterior", ""]  # "" = frame only
+const MENU_ICONS := ["crew", "mission", "summon", "voyage", "shipyard", "storage", "exterior", "warp"]
+const PAGES := ["crew", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "gear"]
+const PAGE_TITLE_KEYS := {"crew": "ui.page.crew", "mission": "ui.page.mission", "summon": "ui.page.summon",
+	"shop": "ui.page.shop", "voyage": "ui.page.voyage", "shipyard": "ui.page.shipyard", "storage": "ui.page.storage",
+	"exterior": "ui.page.exterior", "gear": "ui.page.gear"}
+const TEN_PULL := 10
 
 var state: GameState
 var rng := RandomNumberGenerator.new()
@@ -95,6 +97,12 @@ var _encounter: NpcShipView   # voyage encounter strip (ship_design.md 10-4)
 var _encounter_left := 0.0
 var _encounter_ships: Array = []
 var _name_edit: LineEdit
+var crew_pick := ""          # crew shown on the crew page card
+var summon_kind := Summon.NORMAL
+var gear_slot := "weapon"    # slot listed on the gear page
+var gear_preview := {}       # {slot: item id} tried on before equipping
+var _voyages_seen := 0       # voyage count when the voyage page was last opened (tab count tag)
+var _summon_cards := 0       # cards in the open summon result popup
 
 
 func _ready() -> void:
@@ -188,6 +196,7 @@ func slow_refresh() -> void:
 		_rebuild_mission_page()
 	elif page == "summon":
 		_rebuild_summon_page()
+	_refresh_badges()
 	if _since_status >= HINT_AFTER_SEC and _popups.is_empty() and _battle == null:
 		_status_label.text = "%s %s" % [tr("ui.mochi"), tr(HintModel.hint_key(state, now()))]
 
@@ -244,16 +253,26 @@ func _build_ui() -> void:
 	_coin_label.mouse_filter = Control.MOUSE_FILTER_PASS
 	_coin_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_coin_label.size.x -= 6
-	_rect(BOTTOM_MENU, UiKit.c(Palette.BG_MID))
+	_rect(BOTTOM_MENU, UiKit.c(Palette.BG_DEEP))
+	_rect(Rect2(BOTTOM_MENU.position, Vector2(BOTTOM_MENU.size.x, 2)), UiKit.c(Palette.SELECT))
+	var tab_box := StyleBoxFlat.new()
+	tab_box.bg_color = UiKit.c(Palette.BG_DEEP)
+	var tab_on := StyleBoxFlat.new()
+	tab_on.bg_color = Color("#1d2648")
 	for i in MENU_KEYS.size():
-		var mb := Button.new()
+		var mb := UiFrame.TabButton.new()
 		mb.focus_mode = Control.FOCUS_NONE
 		mb.toggle_mode = true
+		for st in ["normal", "hover", "focus", "disabled"]:
+			mb.add_theme_stylebox_override(st, tab_box)
+		for st in ["pressed", "hover_pressed"]:
+			mb.add_theme_stylebox_override(st, tab_on)
 		add_child(mb)
-		mb.notification(NOTIFICATION_THEME_CHANGED)  # use the theme font before text and size
-		mb.text = tr(MENU_KEYS[i])
-		mb.position = Vector2(8 + i * (MENU_W + 8), BOTTOM_MENU.position.y + 2)
-		mb.size = Vector2(MENU_W, 28)
+		mb.label_text = tr(MENU_KEYS[i])
+		mb.icon_kind = MENU_ICONS[i]
+		mb.set_meta("page", MENU_PAGES[i])
+		mb.position = Vector2(i * MENU_W, BOTTOM_MENU.position.y + 2)
+		mb.size = Vector2(MENU_W, BOTTOM_MENU.size.y - 2)
 		mb.disabled = MENU_PAGES[i] == ""
 		if mb.disabled:
 			mb.tooltip_text = tr("ui.later")
@@ -273,8 +292,12 @@ func _build_side_panel() -> void:
 	var panel := PanelContainer.new()
 	panel.position = SIDE_PANEL.position
 	panel.size = SIDE_PANEL.size
-	panel.add_theme_stylebox_override("panel", UiKit.box(Palette.BG_MID, Palette.OUTLINE, 8))
+	panel.add_theme_stylebox_override("panel", UiKit.frame_box(Palette.BG_MID, 10))
 	add_child(panel)
+	var rv := UiFrame.Rivets.new()
+	rv.position = SIDE_PANEL.position
+	rv.size = SIDE_PANEL.size
+	add_child(rv)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
 	panel.add_child(box)
@@ -303,16 +326,22 @@ func _build_side_panel() -> void:
 
 
 func _build_page(name: String) -> void:
-	var root := PanelContainer.new()
+	var root := Control.new()
 	root.position = PAGE_RECT.position
 	root.size = PAGE_RECT.size
-	root.add_theme_stylebox_override("panel", UiKit.box(Palette.BG_MID, Palette.OUTLINE, 8))
 	root.visible = false
 	add_child(root)
 	_pages[name] = root
+	var frame := PanelContainer.new()
+	frame.set_anchors_preset(Control.PRESET_FULL_RECT)
+	frame.add_theme_stylebox_override("panel", UiKit.frame_box(Palette.BG_MID, 12))
+	root.add_child(frame)
+	var rv := UiFrame.Rivets.new()
+	root.add_child(rv)
+	rv.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 4)
-	root.add_child(box)
+	frame.add_child(box)
 	var head := UiKit.hrow()
 	box.add_child(head)
 	var title := Label.new()
@@ -325,7 +354,13 @@ func _build_page(name: String) -> void:
 	var close := UiKit.button(tr("ui.close"), close_page)
 	close.custom_minimum_size = Vector2(120, 0)
 	head.add_child(close)
-	if name == "mission":
+	if name == "crew" or name == "gear" or name == "summon":
+		var body := UiKit.hrow()
+		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		body.add_theme_constant_override("separation", 12)
+		box.add_child(body)
+		_page_lists[name] = body
+	elif name == "mission":
 		var cols := UiKit.hrow()
 		cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		box.add_child(cols)
@@ -421,6 +456,10 @@ func open_page(name: String) -> void:
 	for i in _menu_buttons.size():
 		_menu_buttons[i].set_pressed_no_signal(MENU_PAGES[i] == name)
 	match name:
+		"crew":
+			_rebuild_crew_page()
+		"gear":
+			_rebuild_gear_page()
 		"mission":
 			_rebuild_mission_page()
 		"summon":
@@ -428,6 +467,7 @@ func open_page(name: String) -> void:
 		"shop":
 			_rebuild_shop_page()
 		"voyage":
+			_voyages_seen = int(state.progress.get("voyages", 0))
 			_rebuild_voyage_page()
 		"shipyard":
 			_rebuild_shipyard_page()
@@ -435,6 +475,7 @@ func open_page(name: String) -> void:
 			_rebuild_storage_page()
 		"exterior":
 			_rebuild_exterior_page()
+	_refresh_badges()
 
 
 func close_page() -> void:
@@ -568,7 +609,7 @@ func _room_tile(r: Dictionary) -> Button:
 	for i in spots.size():
 		var d: Dictionary = state.deco_defs.get(spots[i], {})
 		decos.append({"x": float((i + 1) * b.size.x / (spots.size() + 1)), "empty": str(spots[i]).is_empty(),
-			"category": str(d.get("category", "")), "tint": UiKit.style_color(str(d.get("style", ""))),
+			"category": str(d.get("category", "")), "tint": UiKit.art_style_color(str(d.get("style", ""))),
 			"shape": str(d.get("shape", ""))})
 	var view := RoomView.new()
 	view.size = b.size
@@ -1211,57 +1252,137 @@ func _queue_result_popup(r: Dictionary) -> void:
 
 # ---------------------------------------------------------------- summon page
 
+func set_summon_kind(kind: String) -> void:
+	summon_kind = kind
+	_rebuild_summon_page()
+
+
+# Banner on the left; tabs, grade rates, pity bars and 1 / 10 pulls on the right (art_design.md 9-2 #2).
 func _rebuild_summon_page() -> void:
-	var list: VBoxContainer = _page_lists["summon"]
-	UiKit.clear(list)
+	var body: HBoxContainer = _page_lists["summon"]
+	UiKit.clear(body)
 	var info := MainScreenModel.summon_info(state)
-	list.add_child(UiKit.wrap_label(tr("ui.summon_help"), Palette.TEXT_DIM))
+	var banner := UiFrame.SummonBanner.new()
+	banner.custom_minimum_size = Vector2(780, 0)
+	banner.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var feat := "crew_ether_001" if state.crew_defs.has("crew_ether_001") else ""
+	if feat != "":
+		banner.look = CrewArt.look_for(state.crew_defs[feat])
+		for sid in ["crew_demon_001", "crew_xeno_001"]:
+			if state.crew_defs.has(sid):
+				banner.side.append(CrewArt.look_for(state.crew_defs[sid]))
+	body.add_child(banner)
+	var cap := UiKit.label(tr("ui.summon_banner"), Palette.TEXT)
+	cap.position = Vector2(16, 12)
+	banner.add_child(cap)
+	var right := UiKit.vlist()
+	right.add_theme_constant_override("separation", 6)
+	right.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(right)
+	var tabs := UiKit.hrow()
 	for kind in [Summon.NORMAL, Summon.ADVANCED]:
-		var cost: Dictionary = info[kind]["cost"]
-		var cost_parts: PackedStringArray = []
+		var tb := UiKit.button(tr("summon." + kind), set_summon_kind.bind(kind))
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.set_meta("summon_kind", kind)
+		if kind == summon_kind:
+			UiKit.primary(tb)
+		tabs.add_child(tb)
+	right.add_child(tabs)
+	right.add_child(UiKit.label(tr("ui.rates_title"), Palette.SELECT))
+	var table: Array = Summon.RATES[summon_kind]
+	for g in table.size():
+		var v := float(table[g]) * 100.0
+		var row := UiKit.hrow()
+		var st := UiKit.label(UiKit.stars(g + 1))
+		st.add_theme_color_override("font_color", UiKit.grade_color(g + 1))
+		st.custom_minimum_size = Vector2(120, 0)
+		row.add_child(st)
+		var pb := ProgressBar.new()
+		pb.show_percentage = false
+		pb.max_value = 1.0
+		pb.value = sqrt(v / 100.0)
+		pb.custom_minimum_size = Vector2(150, 12)
+		pb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		pb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_bar_style(pb, UiKit.grade_color(g + 1))
+		row.add_child(pb)
+		var pl := UiKit.label("-" if v <= 0.0 else "%s%%" % str(snappedf(v, 0.1)), Palette.TEXT if v > 0.0 else Palette.TEXT_DIM)
+		pl.custom_minimum_size = Vector2(80, 0)
+		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(pl)
+		right.add_child(row)
+	if summon_kind == Summon.ADVANCED:
+		right.add_child(UiKit.label(tr("ui.pity_title"), Palette.SELECT))
+		var pity := [[tr("ui.pity_hero_bar"), Summon.PITY_HERO - int(info["pity_hero_left"]), Summon.PITY_HERO, 4],
+			[tr("ui.pity_legend_bar"), Summon.PITY_LEGEND - int(info["pity_legend_left"]), Summon.PITY_LEGEND, 5]]
+		for pr in pity:
+			var row := UiKit.hrow()
+			var l := UiKit.label(str(pr[0]))
+			l.add_theme_color_override("font_color", UiKit.grade_color(pr[3]))
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(l)
+			row.add_child(UiKit.label("%d / %d" % [pr[1], pr[2]]))
+			right.add_child(row)
+			var pb := ProgressBar.new()
+			pb.show_percentage = false
+			pb.max_value = float(pr[2])
+			pb.value = float(pr[1])
+			pb.custom_minimum_size = Vector2(0, 8)
+			_bar_style(pb, UiKit.grade_color(pr[3]))
+			right.add_child(pb)
+	else:
+		right.add_child(UiKit.wrap_label(tr("ui.pity_only_advanced"), Palette.TEXT_DIM))
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right.add_child(spacer)
+	right.add_child(UiKit.wrap_label(tr("ui.summon_help"), Palette.TEXT_DIM))
+	var cost: Dictionary = Summon.COST[summon_kind]
+	var pulls := UiKit.hrow()
+	for count in [1, TEN_PULL]:
+		var parts: PackedStringArray = []
+		var ok := true
 		for cur in cost:
-			cost_parts.append("%s %d" % [tr("res." + str(cur)), int(cost[cur])])
-		var b := UiKit.button("%s (%s)" % [tr("summon." + kind), ", ".join(cost_parts)], do_summon.bind(kind),
-			not info[kind]["can"])
-		b.set_meta("kind", kind)
-		var h := UiKit.hrow()
-		b.custom_minimum_size = Vector2(340, 0)
-		h.add_child(b)
-		var rates: PackedStringArray = []
-		var table: Array = Summon.RATES[kind]
-		for g in table.size():
-			if float(table[g]) > 0.0:
-				rates.append("%d:%s%%" % [g + 1, str(snappedf(float(table[g]) * 100.0, 0.1))])
-		var rl := UiKit.label(" ".join(rates), Palette.TEXT_DIM)
-		rl.clip_text = true
-		rl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		h.add_child(rl)
-		list.add_child(h)
-	list.add_child(UiKit.label(tr("ui.pity") % [info["pity_hero_left"], info["pity_legend_left"]], Palette.TEXT_DIM))
-	list.add_child(HSeparator.new())
-	if not last_summon.is_empty():
-		var def: Dictionary = state.crew_defs.get(last_summon["crew_id"], {})
-		list.add_child(UiKit.label(tr("ui.signal_received"), Palette.GLOW))
-		list.add_child(CrewSprite.portrait(def, PORTRAIT * 3))
-		var name_l := UiKit.label("%s %s  (%s / %s)" % [UiKit.stars(last_summon["grade"]),
-			tr(str(def.get("name_key", last_summon["crew_id"]))), tr("race." + str(def.get("race", ""))),
-			tr("role." + str(def.get("role", "")))])
-		name_l.add_theme_color_override("font_color", UiKit.grade_color(last_summon["grade"]))
-		list.add_child(name_l)
-		list.add_child(UiKit.wrap_label(tr("racedesc." + str(def.get("race", ""))), Palette.TEXT_DIM))
-		if last_summon["duplicate"]:
-			list.add_child(UiKit.label(tr("ui.duplicate") % last_summon["shards"], Palette.TEXT_DIM))
+			parts.append("%s %d" % [tr("res." + str(cur)), int(cost[cur]) * count])
+			ok = ok and state.coin(cur) >= int(cost[cur]) * count
+		var b := UiKit.button("%s\n%s" % [tr("ui.pull_one") if count == 1 else tr("ui.pull_ten"), ", ".join(parts)],
+			do_summon.bind(summon_kind, count), not ok)
+		b.set_meta("kind", summon_kind)
+		b.set_meta("count", count)
+		b.custom_minimum_size = Vector2(0, 64)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if count == TEN_PULL:
+			UiKit.primary(b)
+		pulls.add_child(b)
+	right.add_child(pulls)
 
 
-func do_summon(kind: String) -> int:
-	var r := state.summon(kind, rng)
+func _bar_style(pb: ProgressBar, col: Color) -> void:
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("#0b0f1d")
+	var fg := StyleBoxFlat.new()
+	fg.bg_color = col
+	pb.add_theme_stylebox_override("background", bg)
+	pb.add_theme_stylebox_override("fill", fg)
+
+
+func do_summon(kind: String, count: int = 1) -> int:
+	var r := state.summon_many(kind, count, rng)
 	if r["error"] != GameState.OK:
 		return say_code(int(r["error"]))
-	last_summon = r
+	var results: Array = r["results"]
+	last_summon = results[results.size() - 1]
 	say("msg.summoned")
 	_rebuild_summon_page()
 	refresh()
+	_popups.append({"title": tr("ui.summon_result") if count == 1 else tr("ui.summon_ten_result"), "lines": [],
+		"kind": "summon", "data": results})
+	if _popups.size() == 1:
+		_show_next_popup()
 	return GameState.OK
+
+
+func summon_result_count() -> int:
+	return _summon_cards if has_popup() and str(_popups[0].get("kind", "")) == "summon" else 0
 
 
 # ---------------------------------------------------------------- voyage page (design.md 3-6)
@@ -1419,57 +1540,34 @@ func _rebuild_storage_page() -> void:
 		h.add_child(b)
 		list.add_child(h)
 	list.add_child(HSeparator.new())
-	list.add_child(UiKit.label(tr("ui.equip_title"), Palette.SELECT))
-	var ids: Array = state.crew_roster.ids()
-	if equip_crew.is_empty() or not state.crew_roster.has(equip_crew):
-		equip_crew = ids[0] if not ids.is_empty() else ""
-	var crew_row := UiKit.hrow()
-	for crew_id in ids:
-		var cb := UiKit.button(tr(str(state.crew_defs.get(crew_id, {}).get("name_key", crew_id))), pick_equip_crew.bind(crew_id))
-		cb.set_meta("equip_crew", crew_id)
-		if crew_id == equip_crew:
-			cb.add_theme_color_override("font_color", UiKit.c(Palette.SELECT))
-		crew_row.add_child(cb)
-	list.add_child(crew_row)
-	if equip_crew.is_empty():
-		return
-	var worn := state.outfit.equipped(equip_crew)
-	for slot in OutfitRules.SLOTS:
-		var h := UiKit.hrow()
-		var cur := str(worn.get(slot, ""))
-		var l := UiKit.label("%s: %s" % [tr("slot." + slot), _item_name(cur) if cur != "" else tr("ui.empty_slot")])
-		l.custom_minimum_size = Vector2(330, 0)
-		h.add_child(l)
-		if cur != "":
-			var ub := UiKit.button(tr("ui.unequip"), unequip_slot.bind(slot))
-			ub.set_meta("unequip_slot", slot)
-			h.add_child(ub)
-		for id in state.item_defs:
-			var def: Dictionary = state.item_defs[id]
-			if str(def.get("slot", "")) == slot and id != cur and state.outfit.available(id) > 0:
-				var eb := UiKit.button("%s %s" % [tr("ui.equip"), _item_name(id)], equip_slot.bind(slot, id))
-				eb.set_meta("equip_item", id)
-				h.add_child(eb)
-		list.add_child(h)
+	var gb := UiKit.primary(UiKit.button(tr("ui.gear_pick"), open_gear.bind("")))
+	gb.set_meta("open_gear", true)
+	list.add_child(gb)
 
 
 func craft_item(item_id: String) -> int:
 	var err := state.craft(item_id)
-	_rebuild_storage_page()
+	if page == "gear":
+		_rebuild_gear_page()
+	else:
+		_rebuild_storage_page()
 	if err != GameState.OK:
 		return say_code(err)
 	say("msg.crafted")
+	_queue_item_popup(item_id, 1, tr("ui.item_from_workshop"))
 	return GameState.OK
 
 
 func pick_equip_crew(crew_id: String) -> void:
 	equip_crew = crew_id
-	_rebuild_storage_page()
+	gear_preview = {}
+	_rebuild_gear_page()
 
 
 func equip_slot(slot: String, item_id: String) -> int:
 	var err := state.equip_item(equip_crew, slot, item_id)
-	_rebuild_storage_page()
+	gear_preview.erase(slot)
+	_rebuild_gear_page()
 	if err != GameState.OK:
 		return say_code(err)
 	_structure_changed("msg.equipped")
@@ -1478,7 +1576,7 @@ func equip_slot(slot: String, item_id: String) -> int:
 
 func unequip_slot(slot: String) -> int:
 	state.unequip_item(equip_crew, slot)
-	_rebuild_storage_page()
+	_rebuild_gear_page()
 	_structure_changed("msg.unequipped")
 	return GameState.OK
 
@@ -1749,29 +1847,557 @@ func close_popup() -> void:
 		_show_next_popup()
 
 
+# Framed popup (art_design.md 9-1): title row, body by kind, wide gold confirm bar.
 func _show_next_popup() -> void:
 	var p: Dictionary = _popups[0]
+	var kind := str(p.get("kind", "text"))
 	var shade := ColorRect.new()
 	shade.set_meta("popup", true)
-	shade.color = Color(0, 0, 0, 0.6)
+	shade.color = Color(0.01, 0.02, 0.05, 0.72)
 	shade.size = Vector2(VIEW_W, VIEW_H)
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	_overlay.add_child(shade)
-	var panel := UiKit.panel(Palette.BG_DEEP)
-	panel.position = Vector2(VIEW_W / 2 - 280, 100)
-	panel.custom_minimum_size = Vector2(560, 0)
-	panel.size = Vector2(560, 0)
-	shade.add_child(panel)
+	var w := 760.0 if kind == "summon" and (p["data"] as Array).size() > 1 else 560.0
+	var holder := Control.new()
+	holder.position = Vector2((VIEW_W - w) / 2.0, 70 if kind == "summon" else 110)
+	shade.add_child(holder)
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiKit.frame_box(Palette.BG_MID, 16))
+	panel.custom_minimum_size = Vector2(w, 0)
+	holder.add_child(panel)
 	var box := UiKit.vlist()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", 8)
 	panel.add_child(box)
+	var head := UiKit.hrow()
 	var title := UiKit.label(p["title"], Palette.SELECT)
 	title.add_theme_font_override("font", _font(FONT_TITLE))
 	title.add_theme_font_size_override("font_size", FONT_TITLE_SIZE)
-	box.add_child(title)
-	for line in p["lines"]:
-		box.add_child(UiKit.wrap_label(str(line)))
-	box.add_child(UiKit.button(tr("ui.confirm"), close_popup))
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(title)
+	var x := UiKit.button("X", close_popup)
+	x.custom_minimum_size = Vector2(36, 0)
+	head.add_child(x)
+	box.add_child(head)
+	box.add_child(HSeparator.new())
+	_summon_cards = 0
+	match kind:
+		"summon":
+			_popup_summon(box, p["data"])
+		"item":
+			_popup_item(box, p["data"])
+		"collect":
+			_popup_collect(box, p["data"])
+		_:
+			for line in p["lines"]:
+				box.add_child(UiKit.wrap_label(str(line)))
+	var ok := UiKit.primary(UiKit.button(tr("ui.confirm"), close_popup))
+	ok.custom_minimum_size = Vector2(0, 46)
+	box.add_child(ok)
+	var rv := UiFrame.Rivets.new()
+	holder.add_child(rv)
+	panel.resized.connect(func() -> void: rv.size = panel.size)
+	rv.size = panel.get_combined_minimum_size()
+
+
+func _popup_summon(box: VBoxContainer, results: Array) -> void:
+	_summon_cards = results.size()
+	var new_count := 0
+	if results.size() == 1:
+		var r: Dictionary = results[0]
+		var def: Dictionary = state.crew_defs.get(r["crew_id"], {})
+		var stage := UiFrame.Stage.new()
+		stage.look = CrewArt.look_for(def)
+		stage.art_scale = 4.4
+		stage.ray_color = UiKit.grade_color(int(r["grade"]))
+		stage.custom_minimum_size = Vector2(0, 280)
+		box.add_child(stage)
+		var nl := UiKit.label("%s  %s" % [UiKit.stars(int(r["grade"])), tr(str(def.get("name_key", r["crew_id"])))])
+		nl.add_theme_color_override("font_color", UiKit.grade_color(int(r["grade"])))
+		nl.add_theme_font_override("font", _font(FONT_TITLE))
+		nl.add_theme_font_size_override("font_size", FONT_TITLE_SIZE)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(nl)
+		var sub := "%s · %s" % [tr("race." + str(def.get("race", ""))), tr("role." + str(def.get("role", "")))]
+		sub += "   " + (tr("ui.summon_new") if not r["duplicate"] else tr("ui.summon_piece") % int(r["shards"]))
+		var sl := UiKit.label(sub, Palette.TEXT_DIM)
+		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(sl)
+		return
+	var grid := GridContainer.new()
+	grid.columns = 5
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	box.add_child(grid)
+	for r in results:
+		var def: Dictionary = state.crew_defs.get(r["crew_id"], {})
+		var g := int(r["grade"])
+		var card := PanelContainer.new()
+		var cs := UiKit.box(Palette.HULL_DARK, Palette.TEXT_DIM, 4)
+		cs.border_color = UiKit.grade_color(g)
+		card.add_theme_stylebox_override("panel", cs)
+		card.custom_minimum_size = Vector2(138, 0)
+		card.set_meta("summon_card", r["crew_id"])
+		var v := UiKit.vlist()
+		v.alignment = BoxContainer.ALIGNMENT_CENTER
+		card.add_child(v)
+		var port := UiFrame.Porthole.make(CrewArt.look_for(def), g, UiKit.c(Palette.HULL_DARK), 84)
+		port.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(port)
+		for text in [UiKit.stars(g), tr(str(def.get("name_key", r["crew_id"]))),
+				tr("ui.summon_new") if not r["duplicate"] else tr("ui.summon_piece") % int(r["shards"])]:
+			var l := UiKit.label(text)
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			l.clip_text = true
+			v.add_child(l)
+		(v.get_child(1) as Label).add_theme_color_override("font_color", UiKit.grade_color(g))
+		if not r["duplicate"]:
+			new_count += 1
+			(v.get_child(3) as Label).add_theme_color_override("font_color", Color("#ff6a5a"))
+		else:
+			(v.get_child(3) as Label).add_theme_color_override("font_color", UiKit.c(Palette.TEXT_DIM))
+		grid.add_child(card)
+	box.add_child(UiKit.label(tr("ui.summon_ten_note") % new_count, Palette.TEXT_DIM))
+
+
+# data: {id, count, from}
+func _popup_item(box: VBoxContainer, d: Dictionary) -> void:
+	if str(d.get("from", "")) != "":
+		box.add_child(UiKit.label(str(d["from"]), Palette.TEXT_DIM))
+	var tile := ItemTile.new()
+	tile.item = state.item_defs.get(str(d["id"]), {})
+	tile.count = int(d["count"])
+	tile.item_name = _item_name(str(d["id"]))
+	tile.custom_minimum_size = Vector2(150, 150)
+	tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	box.add_child(tile)
+	var note := UiKit.label(tr("ui.item_into_storage") % int(d["count"]), Palette.TEXT_DIM)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(note)
+
+
+# data: {id: BigNum or int}
+func _popup_collect(box: VBoxContainer, gains: Dictionary) -> void:
+	if gains.is_empty():
+		box.add_child(UiKit.label(tr("ui.collect_none"), Palette.TEXT_DIM))
+	for id in gains:
+		var row := PanelContainer.new()
+		row.add_theme_stylebox_override("panel", UiKit.box(Palette.HULL_MID, Palette.HULL_MID, 6))
+		var h := UiKit.hrow()
+		row.add_child(h)
+		var is_item: bool = state.item_defs.has(id)
+		var nl := UiKit.label(_item_name(id) if is_item else tr("res." + str(id)))
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(nl)
+		var v = gains[id]
+		h.add_child(UiKit.label("+" + (v.format() if v is BigNum else str(int(v))), Palette.OK))
+		box.add_child(row)
+
+
+func _queue_item_popup(item_id: String, count: int, from: String) -> void:
+	_popups.append({"title": tr("ui.item_get"), "lines": [], "kind": "item",
+		"data": {"id": item_id, "count": count, "from": from}})
+	if _popups.size() == 1:
+		_show_next_popup()
+
+
+func collect_all() -> int:
+	var gains := state.collect_all()
+	_popups.append({"title": tr("ui.collect_title"), "lines": [], "kind": "collect", "data": gains})
+	if _popups.size() == 1:
+		_show_next_popup()
+	refresh()
+	if page == "crew":
+		_rebuild_crew_page()
+	return GameState.OK
+
+
+# Framed item icon with count and name (item acquired popup, gear rows).
+class ItemTile extends Control:
+	var item: Dictionary = {}
+	var count := 0
+	var item_name := ""
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), UiFrame.NAVY_DEEP)
+		var g := int(item.get("grade", 1))
+		draw_rect(Rect2(Vector2.ZERO, size), UiKit.grade_color(g), false, 2)
+		UiFrame.rivets(self, Rect2(Vector2.ZERO, size))
+		var kind := str(item.get("slot", "material"))
+		var small := size.x < 100.0
+		UiFrame.icon(self, kind if kind != "" else "material", Vector2(size.x * 0.5, size.y * (0.42 if small else 0.34)),
+			size.x * (0.22 if small else 0.17), UiKit.grade_color(g))
+		if small:
+			UiFrame.text(self, Vector2(0, size.y - 6), "x%d" % count, 14, UiFrame.DIM, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 6)
+			return
+		UiFrame.text(self, Vector2(0, size.y * 0.72), "x%d" % count, 24, UiFrame.CREAM, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+		UiFrame.text(self, Vector2(0, size.y * 0.9), item_name, 16, UiFrame.DIM, HORIZONTAL_ALIGNMENT_CENTER, size.x)
+
+
+# ---------------------------------------------------------------- crew page (art_design.md 9-2 #1)
+
+func _rebuild_crew_page() -> void:
+	var body: HBoxContainer = _page_lists["crew"]
+	UiKit.clear(body)
+	var rows := MainScreenModel.crew_rows(state)
+	if crew_pick.is_empty() or not state.crew_roster.has(crew_pick):
+		crew_pick = str(rows[0]["crew_id"]) if not rows.is_empty() else ""
+	var left := UiKit.vlist()
+	left.add_theme_constant_override("separation", 6)
+	left.custom_minimum_size = Vector2(800, 0)
+	left.size_flags_horizontal = Control.SIZE_FILL
+	body.add_child(left)
+	left.add_child(UiKit.label(tr("ui.crew_count") % state.crew_roster.size(), Palette.SELECT))
+	var sl := UiKit.scroll_list()
+	sl[1].add_theme_constant_override("separation", 6)
+	left.add_child(sl[0])
+	for c in rows:
+		var r := UiFrame.CrewRow.new()
+		var def: Dictionary = state.crew_defs.get(c["crew_id"], {})
+		r.look = CrewArt.look_for(def)
+		r.look["gear"] = CrewArt.gear_look(state.outfit.equipped(c["crew_id"]), state.item_defs)
+		r.grade = int(c["grade"])
+		r.crew_name = tr(c["name_key"])
+		r.role_text = tr("role." + str(c["role"]))
+		r.role_color = CrewArt.role_color(str(c["role"]))
+		r.level = int(c["level"])
+		r.status_text = tr("status." + str(c["status"]))
+		r.status_color = UiFrame.STATUS_COLORS.get(str(c["status"]), UiFrame.GOLD)
+		r.detail = _crew_doing(c)
+		r.exp_ratio = float(c["exp"]) / maxf(float(c["exp_next"]), 1.0)
+		r.picked = c["crew_id"] == crew_pick
+		r.setup()
+		r.set_meta("crew_row", c["crew_id"])
+		r.pressed.connect(pick_crew.bind(c["crew_id"]))
+		sl[1].add_child(r)
+	var bottom := UiKit.hrow()
+	var tally := _tally_text()
+	var cb := UiKit.button(tr("ui.collect_all") + ("\n" + tally if tally != "" else ""), collect_all)
+	cb.set_meta("collect_all", true)
+	cb.custom_minimum_size = Vector2(0, 54)
+	cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom.add_child(cb)
+	var rb := UiKit.primary(UiKit.button(tr("ui.recruit"), open_page.bind("summon")))
+	rb.set_meta("recruit", true)
+	rb.custom_minimum_size = Vector2(0, 54)
+	rb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom.add_child(rb)
+	left.add_child(bottom)
+	body.add_child(_crew_card())
+
+
+func _crew_doing(c: Dictionary) -> String:
+	match str(c["status"]):
+		"room":
+			var m := state.layout.get_module(int(c["location"]))
+			return tr("ui.crew_doing_room") % tr(str(m["def"].get("name_key", ""))) if not m.is_empty() else ""
+		"mission":
+			return tr("ui.crew_doing_mission")
+	return tr("ui.crew_doing_idle")
+
+
+func _tally_text() -> String:
+	var parts: PackedStringArray = []
+	for id in state.gain_tally:
+		var v = state.gain_tally[id]
+		if v is BigNum and not v.is_zero() and parts.size() < 3:
+			parts.append("%s +%s" % [tr("res." + str(id)), v.format()])
+	return "  ".join(parts)
+
+
+func _crew_card() -> Control:
+	var card := UiKit.vlist()
+	card.add_theme_constant_override("separation", 6)
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if crew_pick.is_empty():
+		return card
+	var def: Dictionary = state.crew_defs.get(crew_pick, {})
+	var g := int(def.get("grade", 1))
+	var head := UiKit.hrow()
+	var nl := UiKit.label("%s  %s" % [tr(str(def.get("name_key", crew_pick))), UiKit.stars(g)])
+	nl.add_theme_color_override("font_color", UiKit.grade_color(g))
+	nl.add_theme_font_override("font", _font(FONT_TITLE))
+	nl.add_theme_font_size_override("font_size", FONT_TITLE_SIZE)
+	nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(nl)
+	head.add_child(UiKit.label(tr("status." + state.crew_status(crew_pick)), Palette.OK))
+	card.add_child(head)
+	var stage := UiFrame.Stage.new()
+	stage.look = CrewArt.look_for(def)
+	stage.look["gear"] = CrewArt.gear_look(state.outfit.equipped(crew_pick), state.item_defs)
+	stage.art_scale = 3.6
+	stage.ray_color = UiKit.grade_color(g)
+	stage.custom_minimum_size = Vector2(0, 230)
+	card.add_child(stage)
+	var bonus := OutfitRules.gear_bonus(state.outfit.equipped(crew_pick), state.item_defs)
+	var lvl := state.crew_roster.level(crew_pick)
+	var stats := [[tr("ui.stat_power"), str(int(round(state.crew_card_power(crew_pick))))],
+		[tr("ui.stat_work"), "+%d%%" % int(round(float(bonus["work"]) * 100.0))],
+		[tr("ui.stat_level"), "Lv.%d  %d / %d" % [lvl, state.crew_roster.get_exp(crew_pick), CrewRoster.exp_to_next(lvl)]]]
+	for st in stats:
+		var row := UiKit.hrow()
+		var l := UiKit.label(st[0], Palette.TEXT_DIM)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(l)
+		row.add_child(UiKit.label(st[1]))
+		card.add_child(row)
+	var worn := state.outfit.equipped(crew_pick)
+	var slots := UiKit.hrow()
+	for slot in OutfitRules.SLOTS:
+		var id := str(worn.get(slot, ""))
+		var sl := UiKit.label("%s\n%s" % [tr("slot." + slot), _item_name(id) if id != "" else tr("ui.empty_slot")],
+			Palette.TEXT if id != "" else Palette.TEXT_DIM)
+		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sl.clip_text = true
+		slots.add_child(sl)
+	card.add_child(slots)
+	var btns := UiKit.hrow()
+	var ib := UiKit.button(tr("ui.crew_info"), show_crew_info.bind(crew_pick))
+	ib.set_meta("crew_info", crew_pick)
+	ib.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ib.custom_minimum_size = Vector2(0, 54)
+	btns.add_child(ib)
+	var gb := UiKit.primary(UiKit.button(tr("ui.gear_pick"), open_gear.bind(crew_pick)))
+	gb.set_meta("open_gear", crew_pick)
+	gb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gb.custom_minimum_size = Vector2(0, 54)
+	btns.add_child(gb)
+	card.add_child(btns)
+	return card
+
+
+func pick_crew(crew_id: String) -> void:
+	crew_pick = crew_id
+	_rebuild_crew_page()
+
+
+# ---------------------------------------------------------------- gear page (art_design.md 9-2 #5)
+
+func open_gear(crew_id: String) -> void:
+	if crew_id != "":
+		equip_crew = crew_id
+	gear_preview = {}
+	open_page("gear")
+
+
+func _rebuild_gear_page() -> void:
+	if page != "gear":
+		return
+	var body: HBoxContainer = _page_lists["gear"]
+	UiKit.clear(body)
+	var ids: Array = state.crew_roster.ids()
+	if equip_crew.is_empty() or not state.crew_roster.has(equip_crew):
+		equip_crew = ids[0] if not ids.is_empty() else ""
+	if equip_crew.is_empty():
+		return
+	var left := UiKit.vlist()
+	left.add_theme_constant_override("separation", 6)
+	left.custom_minimum_size = Vector2(500, 0)
+	body.add_child(left)
+	var strip := UiKit.hrow()
+	for crew_id in ids:
+		var def: Dictionary = state.crew_defs.get(crew_id, {})
+		var b := Button.new()
+		b.flat = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(64, 64)
+		b.tooltip_text = tr(str(def.get("name_key", crew_id)))
+		b.set_meta("equip_crew", crew_id)
+		b.pressed.connect(pick_equip_crew.bind(crew_id))
+		var port := UiFrame.Porthole.make(CrewArt.look_for(def), int(def.get("grade", 1)), UiKit.c(Palette.BG_MID), 62,
+			crew_id == equip_crew)
+		b.add_child(port)
+		strip.add_child(b)
+	var sc := ScrollContainer.new()
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(0, 78)
+	sc.add_child(strip)
+	left.add_child(sc)
+	var mid := UiKit.hrow()
+	mid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(mid)
+	var slot_col := UiKit.vlist()
+	slot_col.custom_minimum_size = Vector2(120, 0)
+	mid.add_child(slot_col)
+	var worn := state.outfit.equipped(equip_crew)
+	var look_now := worn.duplicate()
+	for slot in gear_preview:
+		look_now[slot] = gear_preview[slot]
+	for slot in OutfitRules.SLOTS:
+		var id := str(look_now.get(slot, ""))
+		var sb := UiKit.button("%s\n%s" % [tr("slot." + slot), UiKit.stars(int(state.item_defs.get(id, {}).get("grade", 1))) if id != "" else "-"],
+			set_gear_slot.bind(slot))
+		sb.set_meta("gear_slot", slot)
+		sb.custom_minimum_size = Vector2(0, 90)
+		if slot == gear_slot:
+			sb.add_theme_color_override("font_color", UiKit.c(Palette.SELECT))
+		slot_col.add_child(sb)
+	var stage := UiFrame.Stage.new()
+	var def0: Dictionary = state.crew_defs.get(equip_crew, {})
+	stage.look = CrewArt.look_for(def0)
+	stage.look["gear"] = CrewArt.gear_look(look_now, state.item_defs)
+	stage.art_scale = 4.6
+	stage.ray_color = UiKit.grade_color(int(def0.get("grade", 1)))
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mid.add_child(stage)
+	var name_l := UiKit.label("%s  Lv.%d" % [tr(str(def0.get("name_key", equip_crew))), state.crew_roster.level(equip_crew)])
+	name_l.position = Vector2(10, 6)
+	stage.add_child(name_l)
+	var now_p := int(round(state.crew_card_power(equip_crew)))
+	var new_p := int(round(gear_preview_power()))
+	var pw := UiKit.hrow()
+	var pl := UiKit.label(tr("ui.gear_power_change") % [now_p, new_p])
+	pl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pw.add_child(pl)
+	var dp := new_p - now_p
+	pw.add_child(UiKit.label(("+%d" % dp) if dp > 0 else str(dp), Palette.OK if dp > 0 else (Palette.WARN if dp < 0 else Palette.TEXT_DIM)))
+	left.add_child(pw)
+	var best := UiKit.button(tr("ui.gear_best"), equip_best_gear)
+	best.set_meta("gear_best", true)
+	left.add_child(best)
+	# right: items of the picked slot
+	var right := UiKit.vlist()
+	right.add_theme_constant_override("separation", 6)
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_child(right)
+	var cur := str(worn.get(gear_slot, ""))
+	var cur_def: Dictionary = state.item_defs.get(cur, {})
+	var ws := state.workshop_level()
+	var sl := UiKit.scroll_list()
+	sl[1].add_theme_constant_override("separation", 6)
+	right.add_child(sl[0])
+	for id in state.item_defs:
+		var d: Dictionary = state.item_defs[id]
+		if str(d.get("kind", "")) != "equipment" or str(d.get("slot", "")) != gear_slot:
+			continue
+		var row := Button.new()
+		row.focus_mode = Control.FOCUS_NONE
+		row.custom_minimum_size = Vector2(0, 78)
+		var picked: bool = gear_preview.get(gear_slot, "") == id
+		var rs := UiKit.box(Palette.HULL_DARK, Palette.OUTLINE, 6)
+		if picked:
+			rs.bg_color = UiFrame.ROW_SEL
+			rs.border_color = UiKit.c(Palette.SELECT)
+		for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+			row.add_theme_stylebox_override(st, rs)
+		row.set_meta("preview_item", id)
+		row.pressed.connect(preview_item.bind(id))
+		var h := UiKit.hrow()
+		h.set_anchors_preset(Control.PRESET_FULL_RECT)
+		h.offset_left = 8
+		h.offset_right = -8
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(h)
+		var tile := ItemTile.new()
+		tile.item = d
+		tile.count = state.outfit.owned(id)
+		tile.custom_minimum_size = Vector2(62, 62)
+		tile.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tile.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(tile)
+		var nm := UiKit.label("%s\n%s" % [_item_name(id), UiKit.stars(int(d["grade"]))])
+		nm.add_theme_color_override("font_color", UiKit.grade_color(int(d["grade"])))
+		nm.custom_minimum_size = Vector2(220, 0)
+		h.add_child(nm)
+		var dv := float(d.get("power", 0.0)) + float(d.get("work", 0.0)) - float(cur_def.get("power", 0.0)) - float(cur_def.get("work", 0.0))
+		var diff := "=" if absf(dv) < 0.001 else ("\u25b2 +%d%%" % int(round(dv * 100.0)) if dv > 0.0 else "\u25bc %d%%" % int(round(dv * 100.0)))
+		var ef := UiKit.label("%s\n%s" % [_gear_effect(d), diff], Palette.OK if dv > 0.001 else (Palette.WARN if dv < -0.001 else Palette.TEXT_DIM))
+		ef.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(ef)
+		h.add_child(UiKit.label("%s %d" % [tr("ui.owned"), state.outfit.owned(id)], Palette.TEXT_DIM))
+		var act: Button
+		if id == cur:
+			act = UiKit.button(tr("ui.unequip"), unequip_slot.bind(gear_slot))
+			act.set_meta("unequip_slot", gear_slot)
+			h.add_child(UiKit.label(tr("ui.equipped_tag"), Palette.SELECT))
+		elif state.outfit.available(id) > 0:
+			act = UiKit.button(tr("ui.equip"), equip_slot.bind(gear_slot, id))
+			act.set_meta("equip_item", id)
+			if picked:
+				UiKit.primary(act)
+		else:
+			var need := int(d["craft"]["workshop_level"])
+			act = UiKit.button(tr("ui.craft"), craft_item.bind(id), ws < need)
+			act.tooltip_text = "%s\n%s" % [_mixed_cost_text(state.craft_cost(id)), tr("ui.need_workshop") % need]
+			act.set_meta("craft_item", id)
+		act.custom_minimum_size = Vector2(110, 46)
+		act.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(act)
+		sl[1].add_child(row)
+	var apply := UiKit.primary(UiKit.button(tr("ui.gear_apply"), apply_gear_preview, gear_preview.is_empty()))
+	apply.set_meta("apply_preview", true)
+	apply.custom_minimum_size = Vector2(0, 50)
+	right.add_child(apply)
+
+
+func set_gear_slot(slot: String) -> void:
+	gear_slot = slot
+	_rebuild_gear_page()
+
+
+func preview_item(item_id: String) -> void:
+	var slot := str(state.item_defs.get(item_id, {}).get("slot", ""))
+	if slot == "":
+		return
+	gear_preview[slot] = item_id
+	_rebuild_gear_page()
+
+
+func gear_preview_power() -> float:
+	return state.crew_card_power(equip_crew, gear_preview)
+
+
+func apply_gear_preview() -> int:
+	var err := GameState.OK
+	for slot in gear_preview.duplicate():
+		err = state.equip_item(equip_crew, slot, gear_preview[slot])
+		if err != GameState.OK:
+			break
+	gear_preview = {}
+	_rebuild_gear_page()
+	if err != GameState.OK:
+		return say_code(err)
+	_structure_changed("msg.equipped")
+	return GameState.OK
+
+
+func equip_best_gear() -> int:
+	var err := state.equip_best(equip_crew)
+	gear_preview = {}
+	_rebuild_gear_page()
+	if err != GameState.OK:
+		return say_code(err)
+	_structure_changed("msg.equipped")
+	return GameState.OK
+
+
+# ---------------------------------------------------------------- bottom tab count tags
+
+func menu_badge(page_name: String) -> int:
+	match page_name:
+		"crew":
+			var n := 0
+			for id in state.crew_roster.ids():
+				if state.crew_status(id) == "idle":
+					n += 1
+			return n
+		"mission":
+			var ready := 0
+			for r in MainScreenModel.active_rows(state, now()):
+				if r["ready"]:
+					ready += 1
+			return ready
+		"voyage":
+			return maxi(int(state.progress.get("voyages", 0)) - _voyages_seen, 0) if page != "voyage" else 0
+	return 0
+
+
+func _refresh_badges() -> void:
+	for b in _menu_buttons:
+		var n := menu_badge(str(b.get_meta("page", "")))
+		var txt := "" if n <= 0 else ("99+" if n > 99 else str(n))
+		if b.badge_text != txt:
+			b.badge_text = txt
+			b.queue_redraw()
 
 
 # ---------------------------------------------------------------- test hooks

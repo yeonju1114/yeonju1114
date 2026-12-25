@@ -30,6 +30,9 @@ const SETS := {
 		"#8f95ad", "#d0743c", "#4f9e7e", "#6a62b8", "#f2c35a", "#d0445a", "#74c08a", "#ffe08a"],
 	"neon": ["#07060f", "#0f0c22", "#1b1540", "#241d55", "#3a2f7a", "#5b4bb0", "#030208", "#f4f0ff",
 		"#9a92c8", "#ff4fa3", "#3cf2c3", "#4fa8ff", "#fff36b", "#ff3b5c", "#6bff8a", "#ffffff"],
+	# UI frame v3.5 (art_design.md 9): navy panels and brass trim, fixed while the ship palette swaps.
+	"ui_navy": ["#070a14", "#0a0e1a", "#151c31", "#121830", "#1e2645", "#2a3560", "#6d5a2c", "#f1e6c8",
+		"#8d93ab", "#c77dff", "#7fd16a", "#5aa8ff", "#f2c75c", "#ff5a4a", "#5fd08a", "#d4ac55"],
 }
 
 

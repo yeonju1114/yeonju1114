@@ -33,7 +33,7 @@ func _draw() -> void:
 	var floor_y := size.y - 10.0
 	for d in decos:
 		if d["empty"]:
-			draw_rect(Rect2(d["x"] - 2, floor_y - 3, 4, 3), UiKit.c(Palette.HULL_LIGHT))
+			draw_rect(Rect2(d["x"] - 2, floor_y - 3, 4, 3), UiKit.art(Palette.HULL_LIGHT))
 		elif ShipArt.hangs(d["category"]):
 			ShipArt.draw_deco(self, Vector2(d["x"], 8), d["category"], d["tint"], t, str(d.get("shape", "")))
 		else:

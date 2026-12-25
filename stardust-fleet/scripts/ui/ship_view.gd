@@ -53,7 +53,7 @@ func _draw() -> void:
 		if f[1]:
 			ShipArt.draw_frame_cell(self, f[0], true, t)
 		if selected == f[2]:
-			draw_rect(f[0].grow(-2), UiKit.c(Palette.SELECT), false, 2.0)
+			draw_rect(f[0].grow(-2), UiKit.art(Palette.SELECT), false, 2.0)
 	ShipArt.draw_parts(self, grid_origin, zoom, state.layout, look, t)
 
 

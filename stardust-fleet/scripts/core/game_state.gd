@@ -58,6 +58,7 @@ var mission_defs := {}   # id -> mission.json entry (set by the caller)
 var npc_defs := {}       # id -> npc_ship.json entry (set by the caller; drawing only, ship_design.md 10)
 var ship_classes := []   # ship_class.json entries (set by the caller)
 var _work_seconds := 0.0
+var gain_tally := {}         # id -> BigNum produced (and item id -> count) since the last collect_all (not saved)
 var voyage_log: Array = []   # last VOYAGE_LOG_MAX voyage results (not saved)
 const VOYAGE_LOG_MAX := 8
 
@@ -196,7 +197,9 @@ func ambience_bonus() -> float:
 func tick(dt: float) -> void:
 	var rates := per_sec()
 	for id in rates:
-		resources[id] = get_amount(id).add(rates[id].mul_float(dt))
+		var amount: BigNum = rates[id].mul_float(dt)
+		resources[id] = get_amount(id).add(amount)
+		gain_tally[id] = gain_tally.get(id, BigNum.from_float(0.0)).add(amount)
 	_settle_currencies()
 	_work_seconds += dt
 	while _work_seconds >= WORK_EXP_SEC:
@@ -892,6 +895,7 @@ func _apply_voyage(r: Dictionary) -> void:
 		outfit.wear_patches += 1  # cosmetic patch plates (ship_design.md 6-1)
 	for id in r.get("items", {}):
 		outfit.add_item(str(id), int(r["items"][id]))
+		gain_tally[str(id)] = int(gain_tally.get(str(id), 0)) + int(r["items"][id])
 	voyage_log.push_front(r)
 	if voyage_log.size() > VOYAGE_LOG_MAX:
 		voyage_log.resize(VOYAGE_LOG_MAX)
@@ -1250,3 +1254,78 @@ func show_encounters() -> bool:
 
 func set_show_encounters(on: bool) -> void:
 	progress["show_encounters"] = on
+
+
+# ---------------------------------------------------------------- UI frame v3.5 helpers (art_design.md 9)
+
+# What rooms and voyages added since the last call: {resource id: BigNum, item id: int}. Show only: everything was
+# already added when it was produced, so collecting changes no amount (art_design.md 9-3 #4).
+func collect_all() -> Dictionary:
+	var out := {}
+	for id in gain_tally:
+		var v = gain_tally[id]
+		if v is BigNum:
+			if not v.is_zero():
+				out[id] = v
+		elif int(v) > 0:
+			out[id] = int(v)
+	gain_tally = {}
+	return out
+
+
+# count pulls in a row; coins for all of them are checked first. Returns {error, results: [summon() results]}.
+func summon_many(kind: String, count: int, rng: RandomNumberGenerator) -> Dictionary:
+	if not Summon.COST.has(kind) or crew_defs.is_empty():
+		return {"error": ERR_NO_DATA, "results": []}
+	var cost: Dictionary = Summon.COST[kind]
+	for cur in cost:
+		if coin(cur) < int(cost[cur]) * count:
+			return {"error": ERR_COST, "results": []}
+	var results: Array = []
+	for i in count:
+		results.append(summon(kind, rng))
+	return {"error": OK, "results": results}
+
+
+# Crew card power (no mission type) with equipment; override {slot: item id} previews other gear.
+func crew_card_power(crew_id: String, override: Dictionary = {}) -> float:
+	var worn := outfit.equipped(crew_id).duplicate()
+	for slot in override:
+		worn[slot] = override[slot]
+	var gear: float = float(OutfitRules.gear_bonus(worn, item_defs)["power"])
+	return MissionRules.crew_power(crew_defs.get(crew_id, {}), crew_roster.level(crew_id), "") * (1.0 + gear)
+
+
+# Best item per slot among the ones this crew can wear now (own spare or already worn): power, then work.
+func best_gear(crew_id: String) -> Dictionary:
+	var worn := outfit.equipped(crew_id)
+	var best := {}
+	for slot in OutfitRules.SLOTS:
+		var pick := str(worn.get(slot, ""))
+		var score := _gear_score(pick)
+		for id in item_defs:
+			var def: Dictionary = item_defs[id]
+			if str(def.get("slot", "")) != slot or (outfit.available(id) < 1 and id != pick):
+				continue
+			if _gear_score(id) > score:
+				pick = id
+				score = _gear_score(id)
+		if pick != "":
+			best[slot] = pick
+	return best
+
+
+func equip_best(crew_id: String) -> int:
+	if not crew_roster.has(crew_id):
+		return ERR_NOT_OWNED
+	var best := best_gear(crew_id)
+	for slot in best:
+		var err := equip_item(crew_id, slot, best[slot])
+		if err != OK:
+			return err
+	return OK
+
+
+func _gear_score(item_id: String) -> float:
+	var def: Dictionary = item_defs.get(item_id, {})
+	return float(def.get("power", 0.0)) * 10.0 + float(def.get("work", 0.0)) * 10.0 + float(def.get("grade", 0)) * 0.01

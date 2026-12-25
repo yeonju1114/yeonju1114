@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss"]
+var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "summon", "summon_ten", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss"]
 var _wait := 1.5
 var _count := 0
 
@@ -60,6 +60,24 @@ func _show(screen: Node, step: String) -> void:
 		"story":
 			if not screen.state.crew_roster.ids().is_empty():
 				screen.show_crew_info(screen.state.crew_roster.ids()[0])
+		"crewlist":
+			if screen.has_popup():
+				screen.close_popup()
+			screen.state.tick(45.0)
+			screen.open_page("crew")
+		"collect":
+			screen.collect_all()
+		"summon_ten":
+			screen.state.inventory.add_currency("signal_coin", 50)
+			screen.set_summon_kind(Summon.ADVANCED)
+			screen.do_summon(Summon.ADVANCED, 10)
+		"gear":
+			if screen.has_popup():
+				screen.close_popup()
+			screen.state.outfit.add_item("item_weapon_02", 1)
+			screen.state.outfit.add_item("item_armor_02", 1)
+			screen.open_gear(screen.state.crew_roster.ids()[0])
+			screen.preview_item("item_weapon_02")
 		"mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior":
 			if screen.has_popup():
 				screen.close_popup()

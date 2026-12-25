@@ -14,7 +14,7 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), UiKit.c(Palette.VOID))
+	draw_rect(Rect2(Vector2.ZERO, size), UiKit.art(Palette.VOID))
 	if state == null or size.x <= 0.0:
 		return
 	var tier := state.ship_tier()

@@ -526,3 +526,37 @@ encounter.robbed,이빨배 세 척이 덮쳤어요!,Three fang raiders struck!,s
 encounter.raid,짐배를 노려 다가가요,Closing in on a barge,ship v3.3
 ui.encounter_on,만남 장면: 켜짐,Encounter scenes: on,ship v3.3
 ui.encounter_off,만남 장면: 꺼짐,Encounter scenes: off,ship v3.3
+ui.menu.crew,승무원,Crew,ui v3.5
+ui.page.crew,승무원,Crew,ui v3.5
+ui.page.gear,장비 고르기,Gear,ui v3.5
+ui.summon_banner,멀리서 별먼지호를 부르는 신호가 잡혔어요,A signal is calling the Stardust,ui v3.5
+ui.rates_title,등급별 확률 (언제나 공개),Rates by grade (always shown),ui v3.5
+ui.pity_title,확정까지,Until guaranteed,ui v3.5
+ui.pity_hero_bar,★4 영웅 확정,★4 hero guaranteed,ui v3.5
+ui.pity_legend_bar,★5 전설 확정,★5 legend guaranteed,ui v3.5
+ui.pity_only_advanced,확정 횟수는 고급 신호에만 있어요.,Guarantees apply to advanced signals only.,ui v3.5
+ui.pull_one,1회 수신,1 pull,ui v3.5
+ui.pull_ten,10회 수신,10 pulls,ui v3.5
+ui.summon_result,새 승무원 합류!,New crew!,ui v3.5
+ui.summon_ten_result,10회 수신 결과,10-pull results,ui v3.5
+ui.summon_new,NEW,NEW,ui v3.5
+ui.summon_piece,조각 +%d,Shards +%d,ui v3.5
+ui.summon_ten_note,새 승무원 %d명 · 겹친 승무원은 조각으로 바뀌었어요,"%d new crew, duplicates became shards",ui v3.5
+ui.item_get,아이템 획득,Item acquired,ui v3.5
+ui.item_into_storage,%d개를 창고에 넣었어요,Put %d in storage,ui v3.5
+ui.item_from_workshop,공작실에서 만들었어요,Made in the workshop,ui v3.5
+ui.collect_title,모두 거두기,Collect all,ui v3.5
+ui.collect_all,모두 거두기,Collect all,ui v3.5
+ui.collect_none,지난번 이후 새로 모인 것이 없어요,Nothing new since last time,ui v3.5
+ui.recruit,승무원 모집,Recruit,ui v3.5
+ui.crew_doing_room,%s에서 일해요,Working in %s,ui v3.5
+ui.crew_doing_mission,원정을 나가 있어요,Away on an expedition,ui v3.5
+ui.crew_doing_idle,방에 배치할 수 있어요,Free to assign,ui v3.5
+ui.stat_power,전투력,Power,ui v3.5
+ui.stat_work,작업 효율,Work,ui v3.5
+ui.stat_level,레벨,Level,ui v3.5
+ui.gear_pick,장비 고르기,Pick gear,ui v3.5
+ui.gear_power_change,전투력 %d → %d,Power %d → %d,ui v3.5
+ui.gear_best,가장 좋은 것으로,Best gear,ui v3.5
+ui.gear_apply,장착하기,Equip,ui v3.5
+ui.equipped_tag,장착 중,Equipped,ui v3.5
