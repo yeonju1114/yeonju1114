@@ -32,6 +32,8 @@ const RACE_SKIN := {
 
 var sheet := "proportion"
 var t := 0.6
+var heads_k := 1.0   # v3.3: 5/7 draws the same character on the 5-head base (body shortens, head keeps its size)
+var width_k := 1.0   # v3.3: slight narrowing so 5-head bodies do not read as boxes
 var tx: Dictionary = {}
 var font: Font
 var font_small: Font
@@ -88,6 +90,16 @@ func _draw() -> void:
 			_sheet_hero_faces()
 		"hero_sil":
 			_sheet_hero_sil()
+		"head5_compare":
+			_sheet_head5_compare()
+		"head5_lineup":
+			_head5(true)
+			_sheet_hero_lineup("h5")
+		"head5_races":
+			_head5(true)
+			_sheet_race_range("h5")
+		"head5_game":
+			_sheet_head5_game()
 		"proportion":
 			_sheet_proportion()
 		"races":
@@ -104,13 +116,13 @@ func _draw() -> void:
 func figure(pos: Vector2, s: float, c: Dictionary) -> void:
 	var race: String = c.get("race", "human")
 	var b: Array = BUILD[race]
-	var total: float = float(c.get("h", b[0])) * 10.0
+	var total: float = float(c.get("h", b[0])) * 10.0 * heads_k
 	var top := -total
 	var chin := top + 10.0
 	var y := func(h: float) -> float: return chin + (h - 1.0) / 6.0 * (0.0 - chin)
-	var sw: float = b[1] * float(c.get("sw_k", 1.0))
-	var hw: float = b[2] * float(c.get("hw_k", 1.0))
-	var lw: float = b[4] * float(c.get("lw_k", 1.0))
+	var sw: float = b[1] * float(c.get("sw_k", 1.0)) * width_k
+	var hw: float = b[2] * float(c.get("hw_k", 1.0)) * width_k
+	var lw: float = b[4] * float(c.get("lw_k", 1.0)) * (0.5 + 0.5 * width_k)
 	var hx: float = c.get("lean", 0.0)  # shifts head and shoulders sideways (3/4 lean)
 	var slouch: float = c.get("slouch", 0.0)  # + head sinks, shoulders drop and round; - chest out, head up
 	sw *= 1.0 - maxf(slouch, 0.0) * 0.035 + maxf(-slouch, 0.0) * 0.03
@@ -714,9 +726,10 @@ func _sheet_body_types() -> void:
 		_center(cx, 528, 172, post[i][1], DIM, 10)
 
 
-func _sheet_race_range() -> void:
-	_text(Vector2(24, 36), tx["range_title"], ACCENT)
-	_text(Vector2(24, 58), tx["range_sub"], DIM, 13, true)
+func _sheet_race_range(key: String = "") -> void:
+	_text(Vector2(24, 36), tx["range_title" + ("_" + key if key != "" else "")], ACCENT)
+	_text(Vector2(24, 58), tx["range_sub" + ("_" + key if key != "" else "")], DIM, 13, true)
+	var sc := 1.45 if heads_k >= 1.0 else 1.85
 	var races := ["human", "android", "demon", "xeno", "cyborg", "ether"]
 	var jobs := {"human": Color("#d98a3a"), "android": Color("#4f8fe0"), "demon": Color("#5a1f2a"), "xeno": Color("#3f8a78"),
 		"cyborg": Color("#7a6a50"), "ether": Color("#6a4ab0")}
@@ -729,7 +742,7 @@ func _sheet_race_range() -> void:
 		for k in 3:
 			var cx := box.position.x + 56 + k * 98
 			var base := {"race": r, "job": jobs[r], "hair_style": ["short", "bob", "long"][k], "hair": Color("#2a2228"), "rings": 2}
-			figure(Vector2(cx, box.position.y + 192), 1.45, _with(base, RANGE31[r][k]))
+			figure(Vector2(cx, box.position.y + 192), sc, _with(base, RANGE31[r][k]))
 			_center(cx, box.position.y + 214, 96, info[1][k], DIM, 10)
 
 
@@ -778,7 +791,7 @@ func _sil_figures() -> void:
 
 func _coat_back(c: Dictionary, sw: float, hw: float, hx: float, belly: float, sy: float, cy: float, ky: float) -> void:
 	var col: Color = c["coat"]
-	var hem := ky + float(c.get("coat_len", 6.0))
+	var hem := ky + float(c.get("coat_len", 6.0)) * heads_k
 	var fl := float(c.get("coat_flare", 4.0))
 	var pts := PackedVector2Array([Vector2(-sw + hx, sy + 1), Vector2(sw + hx, sy + 1), Vector2(sw * 0.95 + belly + fl, hem)])
 	var n := 7
@@ -1025,9 +1038,10 @@ func _chips(pos: Vector2, cols: Array) -> void:
 		draw_rect(Rect2(pos + Vector2(k * 13, 0), Vector2(11, 8)), OUT, false, 1.0)
 
 
-func _sheet_hero_lineup() -> void:
-	_text(Vector2(24, 36), tx["hero_title"], ACCENT)
-	_text(Vector2(24, 58), tx["hero_sub"], DIM, 13, true)
+func _sheet_hero_lineup(key: String = "") -> void:
+	_text(Vector2(24, 36), tx["hero_title" + ("_" + key if key != "" else "")], ACCENT)
+	_text(Vector2(24, 58), tx["hero_sub" + ("_" + key if key != "" else "")], DIM, 13, true)
+	var sc := 1.9 if heads_k >= 1.0 else 2.45
 	for i in HERO_IDS.size():
 		var cx := 60.0 + (i % 5) * 190.0
 		var top := 70.0 + int(i / 5.0) * 236.0
@@ -1037,7 +1051,7 @@ func _sheet_hero_lineup() -> void:
 		if id == "mochi":
 			mochi(Vector2(fx, top + 176), 2.6, 3)
 		else:
-			figure(Vector2(fx, top + 176), 1.9, _hero(id))
+			figure(Vector2(fx, top + 176), sc, _hero(id))
 		var info: Dictionary = tx["hero"][id]
 		_center(fx, top + 196, 160, info["name"], ACCENT, 14)
 		_center(fx, top + 210, 168, info["tag"], TEXT, 10)
@@ -1125,3 +1139,70 @@ func _hero_sil_figures() -> void:
 			if row == 0:
 				d.erase("gear")
 			figure(Vector2(80 + i * 100, 250 + row * 214), 1.9, d)
+
+
+# ------------------------------------------------------------------ v3.3: 5-head base (Ju 12/25: back to about 5 heads)
+
+func _head5(on: bool) -> void:
+	heads_k = 5.0 / 7.0 if on else 1.0
+	width_k = 0.86 if on else 1.0
+
+
+# Same character at 7 heads (left) and 5 heads (right), with head-height rulers.
+func _sheet_head5_compare() -> void:
+	_text(Vector2(24, 36), tx["h5_cmp_title"], ACCENT)
+	_text(Vector2(24, 58), tx["h5_cmp_sub"], DIM, 13, true)
+	var ids := ["nova", "noa", "bael", "curie", "unit7"]
+	var s := 2.0
+	var base_y := 430.0
+	for i in ids.size():
+		var cx := 40.0 + i * 184.0
+		draw_rect(Rect2(cx - 22, 70, 176, 400), PANEL)
+		for k in 2:
+			_head5(k == 1)
+			var fx := cx + 44 + k * 94
+			var d := _hero(ids[i])
+			var tall := float(d.get("h", BUILD[d["race"]][0])) * 10.0 * heads_k * float(d.get("size", 1.0))
+			for q in int(ceil(tall / 10.0)) + 1:
+				var yy := base_y - q * 10.0 * s * float(d.get("size", 1.0))
+				draw_line(Vector2(fx - 44 + k * 8, yy), Vector2(fx - 38 + k * 8, yy), DIM, 1.0)
+			figure(Vector2(fx, base_y), s, d)
+			_center(fx, base_y + 18, 80, tx["h5_cmp_tag"][k], ACCENT if k == 1 else DIM, 11)
+		_head5(false)
+		_center(cx + 66, base_y + 34, 170, tx["hero"][ids[i]]["name"], TEXT, 13)
+	var notes: Array = tx["h5_cmp_notes"]
+	for i in notes.size():
+		_text(Vector2(24, 506 + i * 16), notes[i], DIM if i else TEXT, 11, true)
+
+
+# Real game size: a 64 px room at 1x and 3x zoom, 7-head 52 px vs 5-head 50 px.
+func _sheet_head5_game() -> void:
+	_text(Vector2(24, 36), tx["h5_game_title"], ACCENT)
+	_text(Vector2(24, 58), tx["h5_game_sub"], DIM, 13, true)
+	var ids := ["noa", "bael", "curie", "steel", "lumen"]
+	for row in 2:
+		var on := row == 1
+		var px := 50.0 if on else 52.0
+		var y0 := 84.0 + row * 210.0
+		_text(Vector2(24, y0 + 8), tx["h5_game_rows"][row], ACCENT, 13, true)
+		# 1x room
+		var room := Rect2(24, y0 + 20, 220, 64)
+		draw_rect(room, Color("#4a3a30"))
+		draw_rect(Rect2(room.position.x, room.end.y - 10, room.size.x, 10), Color("#6a5444"))
+		for i in 3:
+			_head5(on)
+			var d := _hero(ids[i])
+			figure(Vector2(room.position.x + 40 + i * 70, room.end.y - 10), px / (70.0 * heads_k), d)
+		# 3x zoom
+		var big := Rect2(270, y0 + 2, 660, 192)
+		draw_rect(big, Color("#4a3a30"))
+		draw_rect(Rect2(big.position.x, big.end.y - 30, big.size.x, 30), Color("#6a5444"))
+		for i in ids.size():
+			_head5(on)
+			var d := _hero(ids[i])
+			figure(Vector2(big.position.x + 70 + i * 130, big.end.y - 30), 3.0 * px / (70.0 * heads_k), d)
+		_head5(false)
+		_text(Vector2(24, y0 + 104), tx["h5_game_note"][row], DIM, 11, true)
+	var notes: Array = tx["h5_game_notes"]
+	for i in notes.size():
+		_text(Vector2(24, 508 + i * 16), notes[i], DIM if i else TEXT, 11, true)
