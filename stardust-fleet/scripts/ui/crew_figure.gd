@@ -535,11 +535,11 @@ const CAST_IDS := ["nova", "mochi", "sage", "raven", "noa", "unit7", "bael", "cu
 
 static func _coat_back(ci: CanvasItem, c: Dictionary, sw: float, hw: float, hx: float, belly: float, sy: float, cy: float, ky: float) -> void:
 	var col: Color = c["coat"]
-	var hem := ky + float(c.get("coat_len", 6.0)) * HEADS_K
+	var hem := maxf(ky + float(c.get("coat_len", 6.0)) * HEADS_K, sy + 8.0)
 	var fl := float(c.get("coat_flare", 4.0))
 	var pts := PackedVector2Array([Vector2(-sw + hx, sy + 1), Vector2(sw + hx, sy + 1), Vector2(sw * 0.95 + belly + fl, hem)])
 	var n := 7
-	for k in n + 1:
+	for k in range(1, n + 1):  # k = 0 would repeat the corner above (bad triangulation)
 		var f := float(k) / n
 		var x := lerpf(sw * 0.95 + belly + fl, -sw * 0.95 - belly - fl, f)
 		var yy := hem

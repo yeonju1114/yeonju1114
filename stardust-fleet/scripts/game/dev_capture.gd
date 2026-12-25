@@ -91,10 +91,6 @@ func _show(screen: Node, step: String) -> void:
 			screen.show_encounter({"role": "trade", "outcome": "robbed"})
 		"battle", "battle_boss":
 			screen._close_encounter()
-			if step == "battle_boss":
-				screen.skip_battle()
-				if screen.has_popup():
-					screen.close_popup()
 			var mid := "mission_ch1_patrol" if step == "battle" else "mission_ch2_boss"
 			var r := {"mission_id": mid, "outcome": "success", "crew": screen.state.crew_roster.ids()}
 			screen._play_battle(r)
