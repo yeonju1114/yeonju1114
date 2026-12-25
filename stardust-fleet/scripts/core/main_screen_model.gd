@@ -33,6 +33,9 @@ const ERROR_KEYS := {
 	GameState.ERR_NO_DATA: "ui.err.no_data",
 	GameState.ERR_LOCKED_STORY: "ui.err.locked_story",
 	GameState.ERR_MAX_CHAPTER: "ui.err.max_chapter",
+	GameState.ERR_NO_WORKSHOP: "ui.err.no_workshop",
+	GameState.ERR_SLOTS_FULL: "ui.err.part_slots_full",
+	GameState.ERR_WRONG_SLOT: "ui.err.wrong_slot",
 }
 const COIN_ORDER := ["route_coin", "signal_coin", "awakening_shard"]
 const ALWAYS_SHOWN_COINS := ["route_coin", "signal_coin"]

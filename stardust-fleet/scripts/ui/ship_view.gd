@@ -42,10 +42,11 @@ func _draw() -> void:
 				var can := state.layout.can_build_hull(col, row) == ShipLayout.OK
 				ShipArt.draw_frame_cell(self, r, false, t)
 				frame.append([r, can, Vector2i(col, row)])
-	ShipArt.draw_hull(self, Vector2.ZERO, state.layout, t)
+	var look := ShipArt.outfit_look(state.outfit, state.part_defs)
+	ShipArt.draw_hull(self, Vector2.ZERO, state.layout, t, look)
 	for f in frame:
 		if f[1]:
 			ShipArt.draw_frame_cell(self, f[0], true, t)
 		if selected == f[2]:
 			draw_rect(f[0].grow(-2), UiKit.c(Palette.SELECT), false, 2.0)
-	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	ShipArt.draw_parts(self, grid_origin, zoom, state.layout, look, t)

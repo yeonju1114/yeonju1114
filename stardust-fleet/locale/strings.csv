@@ -17,7 +17,7 @@ ui.tab.deco,장식,Decor,side panel tab (frame only)
 ui.tab.crew,승무원,Crew,side panel tab (frame only)
 ui.menu.expedition,원정 지도,Expedition,bottom menu (frame only)
 ui.menu.summon,소환,Summon,bottom menu (frame only)
-ui.menu.exterior,외관,Exterior,bottom menu (frame only)
+ui.menu.exterior,외형,Exterior,bottom menu
 ui.menu.story,스토리,Story,bottom menu (frame only)
 ui.menu.warp,워프,Warp,bottom menu (frame only)
 res.scrap,고철,Scrap,
@@ -309,3 +309,116 @@ msg.ship_bought,새 함선을 샀어요! 골조와 선체가 넓어졌어요.,Ne
 msg.role_set,항해 역할을 바꿨어요. 다음 항해부터 적용돼요.,Voyage role changed.,status
 msg.voyage_done,항해 결과: %s,Voyage: %s,status line
 ui.camera_help,휠: 확대·축소 · 오른쪽 드래그: 이동 · 가운데 클릭: 맞춤,Wheel zoom · right drag pan · middle click fit,ship view hint
+module.cargo_hold,화물 창고,Cargo hold,v2.3 support room
+module.workshop,공작실,Workshop,v2.3 support room
+module.med_bay,의무실,Med bay,v2.3 living room
+module.gun_deck,포대,Gun deck,v2.3 support room
+deco.furniture.05,식탁,,v2.3
+deco.furniture.06,책장,,v2.3
+deco.furniture.07,사물함,,v2.3
+deco.furniture.08,화물 상자 더미,,v2.3
+deco.furniture.09,작업대,,v2.3
+deco.furniture.10,커피 머신,,v2.3
+deco.furniture.11,오락기,,v2.3
+deco.furniture.12,어항,,v2.3
+deco.furniture.13,운동 기구,,v2.3
+deco.furniture.14,별빛 석상,,v2.3
+deco.plant.04,큰 나무 화분,,v2.3
+deco.plant.05,수경 재배대,,v2.3
+deco.light.04,별빛 샹들리에,,v2.3
+deco.art.04,벽시계,,v2.3
+deco.art.05,상황판,,v2.3
+item.alloy.01,합금,Alloy,material
+item.fabric.01,직물,Fabric,material
+item.circuit.01,회로,Circuit,material
+item.crystal.01,에테르 결정,Ether crystal,material
+item.weapon.01,녹슨 권총,Rusty pistol,
+item.weapon.02,펄스 소총,Pulse rifle,
+item.weapon.03,플라즈마 커터,Plasma cutter,
+item.weapon.04,별먼지 창,Stardust lance,
+item.armor.01,작업복 패드,Work pads,
+item.armor.02,강화 조끼,Plated vest,
+item.armor.03,전투 외골격,Combat frame,
+item.armor.04,에테르 방어막,Ether shield,
+item.tool.01,렌치 세트,Wrench set,
+item.tool.02,스캐너,Scanner,
+item.tool.03,교역 단말기,Trade pad,
+item.tool.04,수리 드론,Repair drone,
+part.engine.01,추진기,Thruster,
+part.cargo.01,화물 포드,Cargo pod,
+part.turret.01,포탑,Turret,
+part.armor.01,장갑판,Armor plate,
+part.solar.01,태양광 패널,Solar panel,
+part.collector.01,잔해 수집기,Debris collector,
+part.fx.interval,항해 간격 -%d%%,Voyage interval -%d%%,
+part.fx.cargo,화물칸 +%d%%,Cargo +%d%%,
+part.fx.power,전투력 +%d,Power +%d,
+part.fx.guard,해적 조우 -%d%%,Pirates -%d%%,
+part.fx.production,모든 생산 +%d%%,All production +%d%%,
+part.fx.salvage,중립 수거 +%d%%,Salvage +%d%%,
+mount.top,위,Top,
+mount.bottom,아래,Bottom,
+mount.rear,뒤,Rear,
+slot.weapon,무기,Weapon,
+slot.armor,방어구,Armor,
+slot.tool,도구,Tool,
+paint.hull,선체 색,Hull,
+paint.stripe,줄 색,Stripe,
+paint.pattern,무늬,Pattern,
+paint.emblem,엠블럼,Emblem,
+paint.hull.0,녹빛,Rust,
+paint.hull.1,심해 남색,Deep blue,
+paint.hull.2,군용 올리브,Olive,
+paint.hull.3,순백,White,
+paint.hull.4,진홍,Crimson,
+paint.hull.5,칠흑,Black,
+paint.stripe.0,금색,Gold,
+paint.stripe.1,흰색,White,
+paint.stripe.2,주홍,Red,
+paint.stripe.3,하늘색,Sky,
+paint.stripe.4,형광 초록,Neon green,
+paint.stripe.5,보라,Purple,
+paint.pattern.0,없음,None,
+paint.pattern.1,줄무늬,Stripe,
+paint.pattern.2,두 줄,Double,
+paint.pattern.3,경고 사선,Hazard,
+paint.emblem.0,없음,None,
+paint.emblem.1,별,Star,
+paint.emblem.2,해골,Skull,
+paint.emblem.3,동전,Coin,
+paint.emblem.4,날개,Wing,
+paint.emblem.5,행성,Planet,
+ui.menu.storage,창고,Storage,
+ui.page.storage,창고 · 장비,Storage,
+ui.page.exterior,함선 외형,Exterior,
+ui.storage_help,항해에서 모은 재료로 공작실에서 장비를 만들어요. 무기·방어구는 전투력을 올리고 도구는 방 생산을 올려요.,Craft gear from voyage materials.,
+ui.materials,재료: %s,Materials: %s,
+ui.workshop_level,공작실 Lv%d: 그 등급까지 만들 수 있어요,Workshop Lv%d,
+ui.no_workshop,공작실을 지으면 장비를 만들 수 있어요 (방 건설),Build a workshop to craft,
+ui.need_workshop,공작실 Lv%d 필요,Needs workshop Lv%d,
+ui.craft,만들기,Craft,
+ui.gear_power,전투력 +%d%%,Power +%d%%,
+ui.gear_work,생산 +%d%%,Work +%d%%,
+ui.equip_title,승무원 장비,Crew gear,
+ui.empty_slot,비어 있음,Empty,
+ui.equip,장착,Equip,
+ui.unequip,빼기,Remove,
+ui.exterior_help,선체 색·줄·무늬·엠블럼을 바꾸고 외부 부품을 달아요. 처음 고르는 색은 크레딧으로 한 번만 사요. 부품 슬롯은 함선 등급 + 1개예요.,Paint and parts.,
+ui.part_slots,외부 부품 %d / %d,Parts %d / %d,
+ui.no_parts,단 부품 없음,No parts,
+ui.unmount,떼기,Remove,
+ui.mount,달기,Mount,
+ui.err.no_workshop,공작실 레벨이 부족해요.,Workshop level too low.,
+ui.err.part_slots_full,부품 슬롯이 꽉 찼어요. 더 큰 함선을 사면 늘어나요.,Part slots full.,
+ui.err.wrong_slot,그 칸에 맞는 장비가 아니에요.,Wrong slot.,
+msg.crafted,장비를 만들었어요!,Crafted!,
+msg.equipped,장비를 입혔어요.,Equipped.,
+msg.unequipped,장비를 뺐어요.,Removed.,
+msg.part_bought,부품을 샀어요. 창고에 들어갔어요.,Part bought.,
+msg.part_mounted,부품을 달았어요!,Part mounted!,
+msg.part_unmounted,부품을 뗐어요.,Part removed.,
+msg.paint_set,새 도색이 칠해졌어요!,Painted!,
+desc.module_cargo_hold,항해 화물칸이 레벨마다 15% 늘어납니다 (5레벨까지).,,v2.3
+desc.module_workshop,재료로 장비를 만듭니다. 레벨이 곧 만들 수 있는 장비 등급입니다.,,v2.3
+desc.module_med_bay,기본 분위기 3과 장식 지점 2개. 지친 승무원이 쉬는 곳입니다.,,v2.3
+desc.module_gun_deck,약탈 전투력이 레벨마다 20 오르고 해적 조우가 5% 줄어듭니다 (5레벨까지).,,v2.3

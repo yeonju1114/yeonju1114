@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "mission", "summon", "shop", "voyage", "shipyard", "bigship", "zoom", "battle"]
+var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "zoom", "battle"]
 var _wait := 1.5
 var _count := 0
 
@@ -57,7 +57,7 @@ func _show(screen: Node, step: String) -> void:
 				var m: Dictionary = screen.state.layout.get_module(first_room)
 				screen.select_cell(int(m["col"]), int(m["row"]))
 			screen.set_panel_tab("room" if step == "room" else step)
-		"mission", "summon", "shop", "voyage", "shipyard":
+		"mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior":
 			screen.open_page(step)
 			if step == "mission" and not screen.state.missions.queue.is_empty():
 				screen.select_mission(0)
@@ -66,6 +66,7 @@ func _show(screen: Node, step: String) -> void:
 		"bigship":
 			screen.close_page()
 			screen.buy_ship(2)
+			screen.state.mount_part("part_solar_01")
 			screen.clear_selection()
 		"zoom":
 			screen.zoom_camera(2.2, Vector2(130, 260))
@@ -108,3 +109,31 @@ func _setup_demo(screen: Node) -> void:
 	g.set_voyage_role(VoyageRules.RAID)
 	g.progress["next_voyage_unix"] = now - 1
 	g.update_voyages(now, rng)
+	# v2.3: workshop, crafted gear, paint and exterior parts
+	g.resources["credit"] = BigNum.from_float(4000.0)
+	g.build_module("module_workshop", 4, 0)
+	g.build_module("module_cargo_hold", 4, 1)
+	g.outfit.add_item("item_alloy_01", 12)
+	g.outfit.add_item("item_fabric_01", 6)
+	g.outfit.add_item("item_circuit_01", 4)
+	g.craft("item_weapon_01")
+	g.craft("item_armor_01")
+	g.craft("item_tool_01")
+	for crew_id in g.crew_roster.ids():
+		g.equip_item(crew_id, "weapon", "item_weapon_01")
+		g.equip_item(crew_id, "armor", "item_armor_01")
+		g.equip_item(crew_id, "tool", "item_tool_01")
+	g.outfit.add_item("item_weapon_04")
+	g.outfit.add_item("item_armor_03")
+	var second: String = g.crew_roster.ids()[g.crew_roster.ids().size() - 1]
+	g.equip_item(second, "weapon", "item_weapon_04")
+	g.equip_item(second, "armor", "item_armor_03")
+	g.set_paint("hull", 1)
+	g.set_paint("pattern", 1)
+	g.set_paint("emblem", 1)
+	g.buy_part("part_turret_01")
+	g.buy_part("part_cargo_01")
+	g.mount_part("part_turret_01")
+	g.mount_part("part_cargo_01")
+	g.outfit.add_item("part_solar_01")
+	g.resources["credit"] = BigNum.from_float(1200.0)

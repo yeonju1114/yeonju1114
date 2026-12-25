@@ -28,7 +28,9 @@
               "h": { "type": "integer", "minimum": 1, "maximum": 2 }
             }
           },
-          "source": { "enum": ["shop", "mission", "summon", "story"] }
+          "source": { "enum": ["shop", "mission", "summon", "story"] },
+          "shape": { "enum": ["pot", "moss", "voidflower", "tree", "hydro", "lamp", "bulb", "lantern", "chandelier", "poster", "graffiti", "frame", "hologram", "clock", "screen", "flag", "sofa", "chair", "bed", "rug", "table", "shelf", "locker", "crates", "workbench", "coffee", "arcade", "aquarium", "weights", "statue"] },
+          "work": { "type": "number", "minimum": 0, "maximum": 0.2 }
         }
       }
     }

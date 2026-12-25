@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "parts": [
+    { "id": "part_engine_01", "name_key": "part.engine.01", "mount": "rear", "effect": "interval", "value": 0.08, "cost": { "credit": 300, "item_alloy_01": 3 } },
+    { "id": "part_cargo_01", "name_key": "part.cargo.01", "mount": "bottom", "effect": "cargo", "value": 0.15, "cost": { "credit": 250, "item_fabric_01": 2, "item_alloy_01": 2 } },
+    { "id": "part_turret_01", "name_key": "part.turret.01", "mount": "top", "effect": "power", "value": 30, "cost": { "credit": 400, "item_alloy_01": 4, "item_circuit_01": 2 } },
+    { "id": "part_armor_01", "name_key": "part.armor.01", "mount": "bottom", "effect": "guard", "value": 0.20, "cost": { "credit": 350, "item_alloy_01": 5 } },
+    { "id": "part_solar_01", "name_key": "part.solar.01", "mount": "top", "effect": "production", "value": 0.03, "cost": { "credit": 300, "item_circuit_01": 2 } },
+    { "id": "part_collector_01", "name_key": "part.collector.01", "mount": "bottom", "effect": "salvage", "value": 0.20, "cost": { "credit": 250, "item_alloy_01": 3 } }
+  ]
+}

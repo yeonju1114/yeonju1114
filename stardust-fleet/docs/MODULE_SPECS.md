@@ -29,6 +29,8 @@
 | CrewArt / CrewSprite | `scripts/ui/crew_art.gd`, `scripts/ui/crew_sprite.gd` | 구현됨 (**아트 방향 v2.2 시안**: 자연스러운 체형·걷기 동작, art_design.md §7. 그리기는 시안 이미지로 눈 확인, 데이터·걷기는 테스트) |
 | VoyageRules | `scripts/core/voyage_rules.gd` | 구현됨 (**v2.2**: 중립·상인·해적 항해 판정, design.md §3-6. 테스트 통과) |
 | 함선 등급·조선소 | `data/ship_class.json`, `GameState.buy_ship`·`shipyard_rows` | 구현됨 (**v2.2**: 등급 1~8, 크레딧 구매, design.md §3-5. 테스트 통과) |
+| OutfitRules / ShipOutfit | `scripts/core/outfit_rules.gd`, `ship_outfit.gd` | 구현됨 (**v2.3**: 재료·장비·외부 부품·도색, 지원 시설 효과, 저장 `outfit`. design.md §3-7. 테스트 통과) |
+| 창고·외형 화면 | `scripts/ui/main_screen.gd` (`storage`·`exterior` 페이지) | 구현됨 (제작·장착·도색·부품 버튼, 흐름 테스트) |
 | 함선 카메라 | `scripts/ui/main_screen.gd` (`zoom_camera`·`pan_camera`·`reset_camera`) | 구현됨 (휠 확대, 오른쪽 드래그 이동, 가운데 클릭 맞춤. 테스트 통과) |
 
 1차 베타 범위·기본값·실행 방법은 [BETA.md](BETA.md).
@@ -162,6 +164,8 @@ reward = per_sec × secs × OFFLINE_EFFICIENCY
 | 파일 | 스키마 | 교차 검증 (`tools/validate_data.py`) |
 |---|---|---|
 | `crew.json` | `schema/crew.schema.json` | id 중복 금지, `base_efficiency`=등급 표 값, `portrait_parts.base`=race, 특성 수 ≤ 등급 슬롯, id의 종족 표기=race |
+| `item.json` | `schema/item.schema.json` | 장비는 slot·craft 필수, power 또는 work > 0, 제작 재료는 material 항목만 |
+| `ship_part.json` | `schema/ship_part.schema.json` | 비용 재료는 item.json material 항목만 |
 | `ship_class.json` | `schema/ship_class.schema.json` | 등급 중복 금지, 막은 1부터 빈틈없이, 등급이 오를수록 막·골조 감소 금지, `start_hull`은 골조 안, 1등급 외에는 `buy_price` 필수 |
 | `module.json` | `schema/module.schema.json` | 생산 방은 자원·직무·기본 생산 필수, 슬롯 2 이상 / 비생산 방은 자원 없음·생산 0 / 해금 챕터 함선에 들어가는 크기 |
 | `decoration.json` | `schema/decoration.schema.json` | id 중복 금지 |

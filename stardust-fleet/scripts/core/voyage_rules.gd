@@ -60,6 +60,7 @@ static func raid_threat(chapter: int) -> float:
 
 
 # ctx: {cargo, power, chapter, notoriety, trade_crew, trade_hubs, stock: {id: float}}
+# Optional (OutfitRules.apply_to_voyage): guard (pirate chance cut), salvage (neutral yield multiplier).
 static func context(hull_cells: int, crew_power: float, chapter: int, notoriety: int, trade_crew: int,
 		trade_hubs: int, stock: Dictionary) -> Dictionary:
 	return {"cargo": cargo(hull_cells), "power": crew_power + POWER_PER_HULL * float(hull_cells), "chapter": chapter,
@@ -83,7 +84,7 @@ static func _result(role: String, outcome: String) -> Dictionary:
 static func _neutral(ctx: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 	var r := _result(NEUTRAL, OUTCOME_SUCCESS)
 	for id in NEUTRAL_YIELD:
-		r["gain"][id] = float(ctx["cargo"]) * NEUTRAL_YIELD[id]
+		r["gain"][id] = float(ctx["cargo"]) * NEUTRAL_YIELD[id] * float(ctx.get("salvage", 1.0))
 	if rng.randf() < NEUTRAL_COIN_CHANCE:
 		r["gain"]["route_coin"] = 1.0
 	r["notoriety_delta"] = -1 if int(ctx["notoriety"]) > 0 else 0
@@ -113,7 +114,7 @@ static func _trade(ctx: Dictionary, rng: RandomNumberGenerator) -> Dictionary:
 		return r
 	income *= price_factor(ctx)
 	r["chance"] = MissionRules.success_chance(float(ctx["power"]), raid_threat(int(ctx["chapter"])))
-	if rng.randf() < PIRATE_CHANCE and rng.randf() >= r["chance"]:
+	if rng.randf() < PIRATE_CHANCE * (1.0 - float(ctx.get("guard", 0.0))) and rng.randf() >= r["chance"]:
 		r["outcome"] = OUTCOME_ROBBED
 		income *= 1.0 - PIRATE_LOSS
 	r["gain"]["credit"] = income

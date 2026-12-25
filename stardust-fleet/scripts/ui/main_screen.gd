@@ -22,7 +22,7 @@ const DIALOGUE := Rect2(0, 656, 928, 32)
 const COIN_STRIP := Rect2(928, 656, 352, 32)
 const BOTTOM_MENU := Rect2(0, 688, 1280, 32)
 const PAGE_RECT := Rect2(0, 32, 1280, 624)
-const MENU_W := 246
+const MENU_W := 173
 const SHIP_MARGIN := Vector2(160, 120)  # room for engines, nose and mast around the frame
 const ZOOM_MAX := 1.5
 const ZOOM_MIN := 0.3
@@ -35,11 +35,13 @@ const FONT_TITLE_SIZE := 24  # Galmuri11 at 2x
 const PORTRAIT := 32
 const TABS := ["room", "deco", "crew"]
 const TAB_KEYS := ["ui.tab.room", "ui.tab.deco", "ui.tab.crew"]
-const MENU_KEYS := ["ui.menu.expedition", "ui.menu.summon", "ui.menu.voyage", "ui.menu.shipyard", "ui.menu.warp"]
-const MENU_PAGES := ["mission", "summon", "voyage", "shipyard", ""]  # "" = not in this beta (frame only)
-const PAGES := ["mission", "summon", "shop", "voyage", "shipyard"]
+const MENU_KEYS := ["ui.menu.expedition", "ui.menu.summon", "ui.menu.voyage", "ui.menu.shipyard", "ui.menu.storage",
+	"ui.menu.exterior", "ui.menu.warp"]
+const MENU_PAGES := ["mission", "summon", "voyage", "shipyard", "storage", "exterior", ""]  # "" = frame only
+const PAGES := ["mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior"]
 const PAGE_TITLE_KEYS := {"mission": "ui.page.mission", "summon": "ui.page.summon", "shop": "ui.page.shop",
-	"voyage": "ui.page.voyage", "shipyard": "ui.page.shipyard"}
+	"voyage": "ui.page.voyage", "shipyard": "ui.page.shipyard", "storage": "ui.page.storage",
+	"exterior": "ui.page.exterior"}
 
 var state: GameState
 var rng := RandomNumberGenerator.new()
@@ -68,6 +70,7 @@ var cam_zoom := 1.0      # multiplier on the fit zoom (mouse wheel)
 var cam_pan := Vector2.ZERO  # offset from the centered position (right drag)
 var _dragging := false
 var _voyage_timer: Label
+var equip_crew := ""      # crew picked on the storage page
 var _hull_button: Button
 var _grid: Control
 var _panel_title: Label
@@ -416,6 +419,10 @@ func open_page(name: String) -> void:
 			_rebuild_voyage_page()
 		"shipyard":
 			_rebuild_shipyard_page()
+		"storage":
+			_rebuild_storage_page()
+		"exterior":
+			_rebuild_exterior_page()
 
 
 func close_page() -> void:
@@ -543,7 +550,8 @@ func _room_tile(r: Dictionary) -> Button:
 	for i in spots.size():
 		var d: Dictionary = state.deco_defs.get(spots[i], {})
 		decos.append({"x": float((i + 1) * b.size.x / (spots.size() + 1)), "empty": str(spots[i]).is_empty(),
-			"category": str(d.get("category", "")), "tint": UiKit.style_color(str(d.get("style", "")))})
+			"category": str(d.get("category", "")), "tint": UiKit.style_color(str(d.get("style", ""))),
+			"shape": str(d.get("shape", ""))})
 	var view := RoomView.new()
 	view.size = b.size
 	view.setup(str(r["module_id"]), category, int(r["level"]), decos)
@@ -552,6 +560,7 @@ func _room_tile(r: Dictionary) -> Button:
 	for i in crew.size():
 		var spr := CrewSprite.figure(state.crew_defs.get(crew[i], {}), b.size.x - 4, b.size.y - 10, hash(crew[i]),
 			(i + 1) * (b.size.x - 4) / (crew.size() + 1))
+		spr.look["gear"] = CrewArt.gear_look(state.outfit.equipped(crew[i]), state.item_defs)
 		spr.position = Vector2(2, 0)
 		spr.set_meta("crew_id", crew[i])
 		b.add_child(spr)
@@ -1226,6 +1235,8 @@ func _voyage_line(r: Dictionary) -> String:
 			parts.append("%s +%d" % [tr("res." + str(id)), int(r["gain"][id])])
 	for id in r["spend"]:
 		parts.append("%s -%d" % [tr("res." + str(id)), int(r["spend"][id])])
+	for id in r.get("items", {}):
+		parts.append("%s +%d" % [_item_name(str(id)), int(r["items"][id])])
 	return "%s: %s  %s" % [tr("voyage.role." + str(r["role"])), tr("voyage.out.%s.%s" % [r["role"], r["outcome"]]),
 		", ".join(parts)]
 
@@ -1276,6 +1287,213 @@ func buy_ship(tier: int) -> int:
 	cam_pan = Vector2.ZERO
 	_rebuild_shipyard_page()
 	_structure_changed("msg.ship_bought")
+	return GameState.OK
+
+
+# ---------------------------------------------------------------- storage page (design.md 3-7)
+
+func _mixed_cost_text(cost: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	for id in cost:
+		var key := ("item." + str(id).trim_prefix("item_").replace("_", ".")) if str(id).begins_with("item_") \
+			else "res." + str(id)
+		parts.append("%s %d" % [tr(key), int(cost[id])])
+	return " / ".join(parts)
+
+
+func _item_name(id: String) -> String:
+	var def: Dictionary = state.item_defs.get(id, state.part_defs.get(id, {}))
+	return tr(str(def.get("name_key", id)))
+
+
+func _gear_effect(def: Dictionary) -> String:
+	if float(def.get("power", 0.0)) > 0.0:
+		return tr("ui.gear_power") % int(round(float(def["power"]) * 100.0))
+	return tr("ui.gear_work") % int(round(float(def.get("work", 0.0)) * 100.0))
+
+
+func _rebuild_storage_page() -> void:
+	var list: VBoxContainer = _page_lists["storage"]
+	UiKit.clear(list)
+	list.add_child(UiKit.wrap_label(tr("ui.storage_help"), Palette.TEXT_DIM))
+	var mats: PackedStringArray = []
+	for id in state.item_defs:
+		if str(state.item_defs[id].get("kind", "")) == "material":
+			mats.append("%s %d" % [_item_name(id), state.outfit.owned(id)])
+	list.add_child(UiKit.label(tr("ui.materials") % "  ".join(mats), Palette.SELECT))
+	var ws := state.workshop_level()
+	list.add_child(UiKit.label(tr("ui.workshop_level") % ws if ws > 0 else tr("ui.no_workshop"),
+		Palette.GLOW if ws > 0 else Palette.WARN))
+	for id in state.item_defs:
+		var def: Dictionary = state.item_defs[id]
+		if str(def.get("kind", "")) != "equipment":
+			continue
+		var h := UiKit.hrow()
+		var name_l := UiKit.label("%s %s [%s]" % [UiKit.stars(int(def["grade"])), _item_name(id), tr("slot." + str(def["slot"]))])
+		name_l.add_theme_color_override("font_color", UiKit.grade_color(int(def["grade"])))
+		name_l.custom_minimum_size = Vector2(330, 0)
+		h.add_child(name_l)
+		var info := UiKit.label("%s  %s %d" % [_gear_effect(def), tr("ui.owned"), state.outfit.owned(id)], Palette.TEXT_DIM)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(info)
+		var need := int(def["craft"]["workshop_level"])
+		var b := UiKit.button("%s %s" % [tr("ui.craft"), _mixed_cost_text(state.craft_cost(id))], craft_item.bind(id),
+			ws < need)
+		b.tooltip_text = tr("ui.need_workshop") % need
+		b.custom_minimum_size = Vector2(420, 0)
+		b.set_meta("craft_item", id)
+		h.add_child(b)
+		list.add_child(h)
+	list.add_child(HSeparator.new())
+	list.add_child(UiKit.label(tr("ui.equip_title"), Palette.SELECT))
+	var ids: Array = state.crew_roster.ids()
+	if equip_crew.is_empty() or not state.crew_roster.has(equip_crew):
+		equip_crew = ids[0] if not ids.is_empty() else ""
+	var crew_row := UiKit.hrow()
+	for crew_id in ids:
+		var cb := UiKit.button(tr(str(state.crew_defs.get(crew_id, {}).get("name_key", crew_id))), pick_equip_crew.bind(crew_id))
+		cb.set_meta("equip_crew", crew_id)
+		if crew_id == equip_crew:
+			cb.add_theme_color_override("font_color", UiKit.c(Palette.SELECT))
+		crew_row.add_child(cb)
+	list.add_child(crew_row)
+	if equip_crew.is_empty():
+		return
+	var worn := state.outfit.equipped(equip_crew)
+	for slot in OutfitRules.SLOTS:
+		var h := UiKit.hrow()
+		var cur := str(worn.get(slot, ""))
+		var l := UiKit.label("%s: %s" % [tr("slot." + slot), _item_name(cur) if cur != "" else tr("ui.empty_slot")])
+		l.custom_minimum_size = Vector2(330, 0)
+		h.add_child(l)
+		if cur != "":
+			var ub := UiKit.button(tr("ui.unequip"), unequip_slot.bind(slot))
+			ub.set_meta("unequip_slot", slot)
+			h.add_child(ub)
+		for id in state.item_defs:
+			var def: Dictionary = state.item_defs[id]
+			if str(def.get("slot", "")) == slot and id != cur and state.outfit.available(id) > 0:
+				var eb := UiKit.button("%s %s" % [tr("ui.equip"), _item_name(id)], equip_slot.bind(slot, id))
+				eb.set_meta("equip_item", id)
+				h.add_child(eb)
+		list.add_child(h)
+
+
+func craft_item(item_id: String) -> int:
+	var err := state.craft(item_id)
+	_rebuild_storage_page()
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.crafted")
+	return GameState.OK
+
+
+func pick_equip_crew(crew_id: String) -> void:
+	equip_crew = crew_id
+	_rebuild_storage_page()
+
+
+func equip_slot(slot: String, item_id: String) -> int:
+	var err := state.equip_item(equip_crew, slot, item_id)
+	_rebuild_storage_page()
+	if err != GameState.OK:
+		return say_code(err)
+	_structure_changed("msg.equipped")
+	return GameState.OK
+
+
+func unequip_slot(slot: String) -> int:
+	state.unequip_item(equip_crew, slot)
+	_rebuild_storage_page()
+	_structure_changed("msg.unequipped")
+	return GameState.OK
+
+
+# ---------------------------------------------------------------- exterior page (design.md 3-7)
+
+func _rebuild_exterior_page() -> void:
+	var list: VBoxContainer = _page_lists["exterior"]
+	UiKit.clear(list)
+	list.add_child(UiKit.wrap_label(tr("ui.exterior_help"), Palette.TEXT_DIM))
+	for ch in OutfitRules.PAINT_CHANNELS:
+		var h := UiKit.hrow()
+		var l := UiKit.label(tr("paint." + ch), Palette.SELECT)
+		l.custom_minimum_size = Vector2(120, 0)
+		h.add_child(l)
+		for i in int(OutfitRules.PAINT_COUNT[ch]):
+			var text := tr("paint.%s.%d" % [ch, i])
+			if not state.outfit.is_unlocked(ch, i):
+				text += " (%s %d)" % [tr("res.credit"), int(OutfitRules.paint_cost(ch))]
+			var b := UiKit.button(text, choose_paint.bind(ch, i))
+			b.set_meta("paint", "%s:%d" % [ch, i])
+			if int(state.outfit.paint[ch]) == i:
+				b.add_theme_color_override("font_color", UiKit.c(Palette.SELECT))
+			h.add_child(b)
+		list.add_child(h)
+	list.add_child(HSeparator.new())
+	list.add_child(UiKit.label(tr("ui.part_slots") % [state.outfit.parts.size(), state.part_slot_count()], Palette.SELECT))
+	var mounted := UiKit.hrow()
+	for i in state.outfit.parts.size():
+		var b := UiKit.button("%s %s" % [_item_name(state.outfit.parts[i]), tr("ui.unmount")], unmount_part.bind(i))
+		b.set_meta("part_slot", i)
+		mounted.add_child(b)
+	if state.outfit.parts.is_empty():
+		mounted.add_child(UiKit.label(tr("ui.no_parts"), Palette.TEXT_DIM))
+	list.add_child(mounted)
+	for id in state.part_defs:
+		var def: Dictionary = state.part_defs[id]
+		var h := UiKit.hrow()
+		var name_l := UiKit.label("%s [%s]" % [_item_name(id), tr("mount." + str(def["mount"]))])
+		name_l.custom_minimum_size = Vector2(260, 0)
+		h.add_child(name_l)
+		var v := float(def["value"])
+		var info := UiKit.label("%s  %s %d" % [tr("part.fx." + str(def["effect"])) % (int(v) if v >= 1.0 else int(round(v * 100.0))),
+			tr("ui.owned"), state.outfit.available(id)], Palette.TEXT_DIM)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(info)
+		var bb := UiKit.button("%s %s" % [tr("ui.buy"), _mixed_cost_text(state.part_cost(id))], buy_part.bind(id))
+		bb.set_meta("part_buy", id)
+		bb.custom_minimum_size = Vector2(380, 0)
+		h.add_child(bb)
+		var mb := UiKit.button(tr("ui.mount"), mount_part.bind(id), state.outfit.available(id) < 1)
+		mb.set_meta("part_mount", id)
+		h.add_child(mb)
+		list.add_child(h)
+
+
+func choose_paint(channel: String, index: int) -> int:
+	var err := state.set_paint(channel, index)
+	_rebuild_exterior_page()
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.paint_set")
+	return GameState.OK
+
+
+func buy_part(part_id: String) -> int:
+	var err := state.buy_part(part_id)
+	_rebuild_exterior_page()
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.part_bought")
+	return GameState.OK
+
+
+func mount_part(part_id: String) -> int:
+	var err := state.mount_part(part_id)
+	_rebuild_exterior_page()
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.part_mounted")
+	return GameState.OK
+
+
+func unmount_part(index: int) -> int:
+	var err := state.unmount_part(index)
+	_rebuild_exterior_page()
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.part_unmounted")
 	return GameState.OK
 
 

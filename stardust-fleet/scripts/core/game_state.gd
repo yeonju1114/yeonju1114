@@ -20,6 +20,9 @@ const ERR_LOCKED_STORY := 108    # ship upgrade needs the chapter boss cleared
 const ERR_MAX_CHAPTER := 109     # last chapter of this build
 const ERR_SHIP_LOCKED := 110     # ship class not sold yet in this chapter
 const ERR_SHIP_OWNED := 111      # same or bigger ship class already owned
+const ERR_NO_WORKSHOP := 112     # crafting needs a workshop of the item's grade level
+const ERR_SLOTS_FULL := 113      # every exterior part slot is in use
+const ERR_WRONG_SLOT := 114      # item is not equipment for that slot
 
 # NEEDS CONFIRMATION: initial proposals, tune in prototype.
 const LEVEL_COST_GROWTH := 1.10  # level-up cost = build_cost * growth^level (design.md: 1.07 ~ 1.15)
@@ -39,6 +42,9 @@ var layout: ShipLayout
 var crew_roster := CrewRoster.new()  # owned crew, level and exp (save version 2)
 var inventory := Inventory.new()     # owned decorations and currencies (save version 2)
 var missions := MissionLog.new()     # expedition progress (save version 2)
+var outfit := ShipOutfit.new()       # items, crew equipment, exterior parts and paint (design.md 3-7)
+var item_defs := {}      # id -> item.json entry (set by the caller)
+var part_defs := {}      # id -> ship_part.json entry (set by the caller)
 var progress := SaveGame.PROGRESS_DEFAULTS.duplicate()  # summon pity, counts, next mission time (save version 3)
 var module_defs: Dictionary
 var crew_defs: Dictionary
@@ -83,6 +89,7 @@ static func from_save(state: Dictionary, p_module_defs: Dictionary, p_crew_defs:
 	g.inventory = s["inventory"]
 	g.missions = s["missions"]
 	g.progress = s["progress"].duplicate()
+	g.outfit = s["outfit"]
 	var res: Dictionary = state.get("resources", {})
 	for id in res:
 		g.resources[str(id)] = res[id]
@@ -91,7 +98,7 @@ static func from_save(state: Dictionary, p_module_defs: Dictionary, p_crew_defs:
 
 func to_save() -> Dictionary:
 	return {"resources": resources, "layout": layout, "crew_roster": crew_roster, "inventory": inventory,
-		"missions": missions, "progress": progress}
+		"missions": missions, "progress": progress, "outfit": outfit}
 
 
 # Gives the beta start pack (crew, decoration, coins) to a new game.
@@ -147,8 +154,23 @@ func _room_rate(id: int, ambience: float):
 		styles.append(str(deco.get("style", "")))
 	var module := {"main_role": str(def.get("main_role", "")), "level": int(m["level"]),
 		"slots_by_level": def.get("slots_by_level", [])}
-	return ModuleProduction.calc_per_sec(BigNum.from_float(float(def.get("base_per_sec", 0))), module,
+	var rate: BigNum = ModuleProduction.calc_per_sec(BigNum.from_float(float(def.get("base_per_sec", 0))), module,
 		crews, Ambience.style_bonus(races, styles), ambience)
+	var extra := room_work_bonus(id) + float(OutfitRules.part_effects(outfit.parts, part_defs)["production"])
+	return rate.mul_float(1.0 + extra) if extra > 0.0 else rate
+
+
+# Production bonus of one room from crew tools and work furniture (0.1 = +10%).
+func room_work_bonus(instance_id: int) -> float:
+	var bonus := 0.0
+	var slots: int = ModuleProduction.slots_for_level(layout.get_module(instance_id)["def"].get("slots_by_level", []),
+		int(layout.get_module(instance_id)["level"]))
+	var crew_ids: Array = layout.room_crew(instance_id)
+	for k in mini(crew_ids.size(), slots):
+		bonus += float(OutfitRules.gear_bonus(outfit.equipped(crew_ids[k]), item_defs)["work"])
+	for deco in _room_decos(instance_id):
+		bonus += float(deco.get("work", 0.0))
+	return bonus
 
 
 # Ship-wide ambience bonus (section 4-1) from every room and its decorations.
@@ -522,8 +544,13 @@ func _total_clears() -> int:
 func _party(crew_ids: Array) -> Array:
 	var party: Array = []
 	for crew_id in crew_ids:
-		party.append({"def": crew_defs.get(crew_id, {}), "level": crew_roster.level(crew_id)})
+		party.append(_party_entry(crew_id))
 	return party
+
+
+func _party_entry(crew_id: String) -> Dictionary:
+	return {"def": crew_defs.get(crew_id, {}), "level": crew_roster.level(crew_id),
+		"gear": float(OutfitRules.gear_bonus(outfit.equipped(crew_id), item_defs)["power"])}
 
 
 # {power, chance, difficulty, duration_sec, type}; empty for a bad queue index.
@@ -740,7 +767,7 @@ func onboard_party() -> Array:
 	var party: Array = []
 	for crew_id in crew_roster.ids():
 		if crew_status(crew_id) != "mission":
-			party.append({"def": crew_defs.get(crew_id, {}), "level": crew_roster.level(crew_id)})
+			party.append(_party_entry(crew_id))
 	return party
 
 
@@ -757,24 +784,33 @@ func voyage_context() -> Dictionary:
 	var stock := {}
 	for id in VoyageRules.PRICE:
 		stock[id] = get_amount(id).to_float()
-	return VoyageRules.context(layout.hull_count(), MissionRules.party_power(party, "defense"), layout.chapter,
+	var ctx := VoyageRules.context(layout.hull_count(), MissionRules.party_power(party, "defense"), layout.chapter,
 		int(progress.get("notoriety", 0)), trade_crew, hubs, stock)
+	return OutfitRules.apply_to_voyage(ctx, OutfitRules.part_effects(outfit.parts, part_defs), support_effects())
+
+
+func voyage_interval() -> int:
+	return OutfitRules.voyage_interval(VoyageRules.VOYAGE_SEC, OutfitRules.part_effects(outfit.parts, part_defs))
 
 
 # Resolves every voyage that is due (offline time counts, at most MAX_CATCH_UP). Returns the results.
 func update_voyages(now_unix: int, rng: RandomNumberGenerator) -> Array:
 	var done: Array = []
 	if int(progress.get("next_voyage_unix", 0)) <= 0:
-		progress["next_voyage_unix"] = now_unix + VoyageRules.VOYAGE_SEC
+		progress["next_voyage_unix"] = now_unix + voyage_interval()
 		return done
 	while int(progress["next_voyage_unix"]) <= now_unix and done.size() < VoyageRules.MAX_CATCH_UP:
 		var r := VoyageRules.resolve(voyage_role(), voyage_context(), rng)
+		# material drops on their own seeded rng, so the voyage rolls above stay the same
+		var drop_rng := RandomNumberGenerator.new()
+		drop_rng.seed = hash([int(progress["next_voyage_unix"]), int(progress.get("voyages", 0))])
+		r["items"] = OutfitRules.roll_drops(str(r["role"]), str(r["outcome"]), drop_rng)
 		_apply_voyage(r)
 		r["unix"] = int(progress["next_voyage_unix"])
 		done.append(r)
-		progress["next_voyage_unix"] = int(progress["next_voyage_unix"]) + VoyageRules.VOYAGE_SEC
+		progress["next_voyage_unix"] = int(progress["next_voyage_unix"]) + voyage_interval()
 	if int(progress["next_voyage_unix"]) <= now_unix:
-		progress["next_voyage_unix"] = now_unix + VoyageRules.VOYAGE_SEC
+		progress["next_voyage_unix"] = now_unix + voyage_interval()
 	return done
 
 
@@ -794,6 +830,127 @@ func _apply_voyage(r: Dictionary) -> void:
 	progress["notoriety"] = clampi(int(progress.get("notoriety", 0)) + int(r["notoriety_delta"]), 0,
 		VoyageRules.NOTORIETY_MAX)
 	progress["voyages"] = int(progress.get("voyages", 0)) + 1
+	for id in r.get("items", {}):
+		outfit.add_item(str(id), int(r["items"][id]))
 	voyage_log.push_front(r)
 	if voyage_log.size() > VOYAGE_LOG_MAX:
 		voyage_log.resize(VOYAGE_LOG_MAX)
+
+
+# ---------------------------------------------------------------- items, equipment, parts, paint (design.md 3-7)
+
+# Support room effects of the built rooms (cargo hold, gun deck, workshop).
+func support_effects() -> Dictionary:
+	var rooms: Array = []
+	for id in layout.instance_ids():
+		var m := layout.get_module(id)
+		rooms.append({"id": str(m["def"].get("id", "")), "level": int(m["level"])})
+	return OutfitRules.room_effects(rooms)
+
+
+func workshop_level() -> int:
+	return int(support_effects()["workshop"])
+
+
+# {item id or "credit": amount} to craft one item (empty if it cannot be crafted).
+func craft_cost(item_id: String) -> Dictionary:
+	var def: Dictionary = item_defs.get(item_id, {})
+	if not def.get("craft") is Dictionary:
+		return {}
+	var cost: Dictionary = def["craft"]["materials"].duplicate()
+	cost["credit"] = float(def["craft"].get("credit", 0.0))
+	return cost
+
+
+func craft(item_id: String) -> int:
+	var cost := craft_cost(item_id)
+	if cost.is_empty():
+		return ERR_NO_DATA
+	if workshop_level() < int(item_defs[item_id]["craft"].get("workshop_level", 1)):
+		return ERR_NO_WORKSHOP
+	return _pay_mixed(cost, item_id)
+
+
+func part_cost(part_id: String) -> Dictionary:
+	return part_defs.get(part_id, {}).get("cost", {}).duplicate()
+
+
+func buy_part(part_id: String) -> int:
+	if not part_defs.has(part_id):
+		return ERR_NO_DATA
+	return _pay_mixed(part_cost(part_id), part_id)
+
+
+# Cost mixes resources (credit ...) and items (materials); everything is checked before anything is spent.
+func _pay_mixed(cost: Dictionary, gain_id: String) -> int:
+	var res := {}
+	var mats := {}
+	for id in cost:
+		if str(id).begins_with("item_"):
+			mats[id] = int(cost[id])
+		else:
+			res[id] = BigNum.from_float(float(cost[id]))
+	if not can_afford(res):
+		return ERR_COST
+	for id in mats:
+		if outfit.available(str(id)) < int(mats[id]):
+			return ERR_COST
+	_spend(res)
+	outfit.take_items(mats)
+	outfit.add_item(gain_id, 1)
+	return OK
+
+
+func equip_item(crew_id: String, slot: String, item_id: String) -> int:
+	if not crew_roster.has(crew_id):
+		return ERR_NOT_OWNED
+	var def: Dictionary = item_defs.get(item_id, {})
+	if str(def.get("kind", "")) != "equipment" or str(def.get("slot", "")) != slot:
+		return ERR_WRONG_SLOT
+	if outfit.equipped(crew_id).get(slot, "") == item_id:
+		return OK
+	if outfit.available(item_id) < 1:
+		return ERR_NOT_OWNED
+	outfit.set_equip(crew_id, slot, item_id)
+	return OK
+
+
+func unequip_item(crew_id: String, slot: String) -> int:
+	outfit.set_equip(crew_id, slot, "")
+	return OK
+
+
+func part_slot_count() -> int:
+	return OutfitRules.part_slots(ship_tier())
+
+
+func mount_part(part_id: String) -> int:
+	if not part_defs.has(part_id):
+		return ERR_NO_DATA
+	if outfit.parts.size() >= part_slot_count():
+		return ERR_SLOTS_FULL
+	if outfit.available(part_id) < 1:
+		return ERR_NOT_OWNED
+	outfit.parts.append(part_id)
+	return OK
+
+
+func unmount_part(index: int) -> int:
+	if index < 0 or index >= outfit.parts.size():
+		return ERR_BAD_INDEX
+	outfit.parts.remove_at(index)
+	return OK
+
+
+# Picks a paint option; a locked option is bought once with credits.
+func set_paint(channel: String, index: int) -> int:
+	if not OutfitRules.PAINT_COUNT.has(channel) or index < 0 or index >= int(OutfitRules.PAINT_COUNT[channel]):
+		return ERR_NO_DATA
+	if not outfit.is_unlocked(channel, index):
+		var cost := {OutfitRules.PAINT_RESOURCE: BigNum.from_float(OutfitRules.paint_cost(channel))}
+		if not can_afford(cost):
+			return ERR_COST
+		_spend(cost)
+		outfit.unlock(channel, index)
+	outfit.paint[channel] = index
+	return OK

@@ -41,10 +41,13 @@ static func draw_starfield(ci: CanvasItem, rect: Rect2, t: float) -> void:
 
 # Hull silhouette from built cells: outline layer, plating, exterior highlights and rivets,
 # then engines on the leftmost column, a nose on the rightmost column and a mast on the top row.
-static func draw_hull(ci: CanvasItem, origin: Vector2, layout: ShipLayout, t: float) -> void:
+# look (optional): {paint: {hull, stripe, pattern, emblem}, parts: [{mount, effect}]} (design.md 3-7)
+static func draw_hull(ci: CanvasItem, origin: Vector2, layout: ShipLayout, t: float, look: Dictionary = {}) -> void:
 	var cells: Array = layout.hull_cells()
 	if cells.is_empty():
 		return
+	var paint: Dictionary = look.get("paint", {})
+	_set_hull_colors(int(paint.get("hull", 0)))
 	var has_cell := {}
 	for cell in cells:
 		has_cell[cell] = true
@@ -56,21 +59,25 @@ static func draw_hull(ci: CanvasItem, origin: Vector2, layout: ShipLayout, t: fl
 		max_c = maxi(max_c, cell.x)
 		min_r = mini(min_r, cell.y)
 	_engines(ci, origin, cells, min_c, t)
-	_nose(ci, origin, cells, max_c)
+	_nose(ci, origin, cells, max_c, paint)
 	for cell in cells:
 		ci.draw_rect(_cell_rect(origin, cell).grow(PLATE + 2.0), c(Palette.OUTLINE))
 	for cell in cells:
-		ci.draw_rect(_cell_rect(origin, cell).grow(PLATE), c(Palette.HULL_MID))
+		ci.draw_rect(_cell_rect(origin, cell).grow(PLATE), _hull_mid)
+	var stripe := Color(OutfitRules.STRIPE_COLORS[clampi(int(paint.get("stripe", 0)), 0, 5)])
+	var pattern := int(paint.get("pattern", 0))
 	for cell in cells:
 		var r := _cell_rect(origin, cell).grow(PLATE)
 		if not has_cell.has(cell + Vector2i(0, -1)):
-			ci.draw_line(r.position + Vector2(0, 2), Vector2(r.end.x, r.position.y + 2), c(Palette.HULL_LIGHT), 2.0)
+			_plate_pattern(ci, Rect2(r.position, Vector2(r.size.x, PLATE)), pattern, stripe)
+			ci.draw_line(r.position + Vector2(0, 2), Vector2(r.end.x, r.position.y + 2), _hull_light, 2.0)
 			for k in 4:
-				ci.draw_circle(r.position + Vector2(10 + k * 18, 4.5), 1.3, c(Palette.HULL_DARK))
+				ci.draw_circle(r.position + Vector2(10 + k * 18, 4.5), 1.3, _hull_dark)
 		if not has_cell.has(cell + Vector2i(0, 1)):
-			ci.draw_line(Vector2(r.position.x, r.end.y - 2), r.end - Vector2(0, 2), c(Palette.HULL_DARK), 2.0)
+			_plate_pattern(ci, Rect2(Vector2(r.position.x, r.end.y - PLATE), Vector2(r.size.x, PLATE)), pattern, stripe)
+			ci.draw_line(Vector2(r.position.x, r.end.y - 2), r.end - Vector2(0, 2), _hull_dark, 2.0)
 			for k in 4:
-				ci.draw_circle(Vector2(r.position.x + 10 + k * 18, r.end.y - 4.5), 1.3, c(Palette.HULL_DARK))
+				ci.draw_circle(Vector2(r.position.x + 10 + k * 18, r.end.y - 4.5), 1.3, _hull_dark)
 	for cell in cells:
 		draw_empty_deck(ci, _cell_rect(origin, cell))
 	_mast(ci, origin, cells, min_r, t)
@@ -99,7 +106,7 @@ static func _engines(ci: CanvasItem, origin: Vector2, cells: Array, min_c: int, 
 		ci.draw_line(Vector2(x - 8, y - 18), Vector2(x - 8, y + 18), c(Palette.HULL_LIGHT), 2.0)
 
 
-static func _nose(ci: CanvasItem, origin: Vector2, cells: Array, max_c: int) -> void:
+static func _nose(ci: CanvasItem, origin: Vector2, cells: Array, max_c: int, paint: Dictionary = {}) -> void:
 	var top := 99999.0
 	var bottom := -99999.0
 	for cell in cells:
@@ -112,8 +119,14 @@ static func _nose(ci: CanvasItem, origin: Vector2, cells: Array, max_c: int) -> 
 	var reach := 30.0 + (bottom - top) * 0.18
 	var pts := PackedVector2Array([Vector2(x, top - PLATE), Vector2(x + reach * 0.6, top + (mid - top) * 0.25),
 		Vector2(x + reach, mid), Vector2(x + reach * 0.6, bottom - (bottom - mid) * 0.25), Vector2(x, bottom + PLATE)])
-	ci.draw_colored_polygon(pts, c(Palette.HULL_MID))
+	ci.draw_colored_polygon(pts, _hull_mid)
 	ci.draw_polyline(_closed(pts), c(Palette.OUTLINE), LINE * 1.5, true)
+	var stripe := Color(OutfitRules.STRIPE_COLORS[clampi(int(paint.get("stripe", 0)), 0, 5)])
+	if int(paint.get("pattern", 0)) > 0:
+		ci.draw_line(Vector2(x + 2, mid + 10), Vector2(x + reach * 0.75, mid + 6), stripe, 3.0)
+	var emblem := int(paint.get("emblem", 0))
+	if emblem > 0 and bottom - top >= 100.0:
+		draw_emblem(ci, Vector2(x + reach * 0.32, mid + (bottom - mid) * 0.55), 9.0, emblem, stripe)
 	var glass := PackedVector2Array([Vector2(x + 4, mid - 12), Vector2(x + reach * 0.55, mid - 6),
 		Vector2(x + reach * 0.55, mid + 2), Vector2(x + 4, mid + 4)])
 	ci.draw_colored_polygon(glass, c(Palette.ACC_CMD).lightened(0.2))
@@ -142,6 +155,205 @@ static func _mast(ci: CanvasItem, origin: Vector2, cells: Array, min_r: int, t: 
 		ci.draw_colored_polygon(dish, c(Palette.HULL_LIGHT))
 		ci.draw_polyline(_closed(dish), c(Palette.OUTLINE), LINE, true)
 		ci.draw_line(dish_c + Vector2(0, 4), dish_c + Vector2(0, 9), c(Palette.OUTLINE), 2.0)
+
+
+# ------------------------------------------------------------------ paint and exterior parts (design.md 3-7)
+
+# draw_hull look from a ShipOutfit and ship_part.json defs.
+static func outfit_look(outfit: ShipOutfit, part_defs: Dictionary) -> Dictionary:
+	var parts: Array = []
+	for id in outfit.parts:
+		var def: Dictionary = part_defs.get(id, {})
+		parts.append({"mount": str(def.get("mount", "")), "effect": str(def.get("effect", ""))})
+	return {"paint": outfit.paint, "parts": parts}
+
+
+static var _hull_mid := Color.WHITE
+static var _hull_light := Color.WHITE
+static var _hull_dark := Color.WHITE
+
+
+static func _set_hull_colors(index: int) -> void:
+	if index <= 0 or index >= OutfitRules.HULL_COLORS.size():
+		_hull_mid = c(Palette.HULL_MID)
+		_hull_light = c(Palette.HULL_LIGHT)
+		_hull_dark = c(Palette.HULL_DARK)
+		return
+	_hull_mid = Color(OutfitRules.HULL_COLORS[index])
+	_hull_light = _hull_mid.lightened(0.28)
+	_hull_dark = _hull_mid.darkened(0.4)
+
+
+static func _plate_pattern(ci: CanvasItem, band: Rect2, pattern: int, stripe: Color) -> void:
+	match pattern:
+		1:
+			ci.draw_rect(Rect2(band.position + Vector2(0, band.size.y * 0.35), Vector2(band.size.x, 2.4)), stripe)
+		2:
+			ci.draw_rect(Rect2(band.position + Vector2(0, 1.5), Vector2(band.size.x, 1.6)), stripe)
+			ci.draw_rect(Rect2(band.position + Vector2(0, band.size.y - 3.0), Vector2(band.size.x, 1.6)), stripe)
+		3:
+			ci.draw_rect(band, Color("#1d1a1c"))
+			var k := 0.0
+			while k < band.size.x:
+				ci.draw_colored_polygon(PackedVector2Array([band.position + Vector2(k, band.size.y),
+					band.position + Vector2(k + 5, 0), band.position + Vector2(k + 10, 0),
+					band.position + Vector2(k + 5, band.size.y)]), stripe)
+				k += 12.0
+
+
+# Emblem shapes (index into OutfitRules.EMBLEMS), drawn around center with radius r.
+static func draw_emblem(ci: CanvasItem, center: Vector2, r: float, index: int, col: Color) -> void:
+	ci.draw_circle(center, r + 2.5, c(Palette.OUTLINE))
+	ci.draw_circle(center, r + 1.0, col.darkened(0.55))
+	match index:
+		1:
+			var pts := PackedVector2Array()
+			for k in 10:
+				var a := -PI * 0.5 + k * PI / 5.0
+				pts.append(center + Vector2(cos(a), sin(a)) * (r * (0.95 if k % 2 == 0 else 0.42)))
+			ci.draw_colored_polygon(pts, col)
+		2:
+			ci.draw_circle(center + Vector2(0, -r * 0.15), r * 0.62, col)
+			ci.draw_rect(Rect2(center + Vector2(-r * 0.35, r * 0.2), Vector2(r * 0.7, r * 0.45)), col)
+			ci.draw_circle(center + Vector2(-r * 0.25, -r * 0.2), r * 0.17, c(Palette.OUTLINE))
+			ci.draw_circle(center + Vector2(r * 0.25, -r * 0.2), r * 0.17, c(Palette.OUTLINE))
+		3:
+			ci.draw_circle(center, r * 0.7, col)
+			ci.draw_circle(center, r * 0.45, col.darkened(0.3))
+			ci.draw_line(center + Vector2(0, -r * 0.35), center + Vector2(0, r * 0.35), col, 1.6)
+		4:
+			for side in [-1.0, 1.0]:
+				ci.draw_colored_polygon(PackedVector2Array([center, center + Vector2(side * r * 0.95, -r * 0.55),
+					center + Vector2(side * r * 0.8, -r * 0.1), center + Vector2(side * r * 0.6, r * 0.3)]), col)
+			ci.draw_circle(center, r * 0.22, col.lightened(0.3))
+		5:
+			ci.draw_circle(center, r * 0.48, col)
+			ci.draw_arc(center, r * 0.85, -0.35, PI - 0.35, 20, col, 1.4)
+
+
+const PART_SCALE := 1.6   # parts are drawn larger than the hull detail so they read at fit zoom
+
+
+# Exterior part anchors in hull-local units: [{at, effect, up, rear}]. Top / bottom parts spread evenly
+# along that edge; rear boosters strap on above and below the stern.
+static func part_anchors(origin: Vector2, layout: ShipLayout, look: Dictionary) -> Array:
+	var cells: Array = layout.hull_cells()
+	var out: Array = []
+	if cells.is_empty():
+		return out
+	var has_cell := {}
+	var min_c := 999
+	for cell in cells:
+		has_cell[cell] = true
+		min_c = mini(min_c, cell.x)
+	var parts: Array = look.get("parts", [])
+	for mount in ["top", "bottom"]:
+		var mine: Array = []
+		for p in parts:
+			if str(p.get("mount", "")) == mount:
+				mine.append(p)
+		if mine.is_empty():
+			continue
+		var edge: Array = []
+		for cell in cells:
+			var other: Vector2i = cell + (Vector2i(0, -1) if mount == "top" else Vector2i(0, 1))
+			if not has_cell.has(other):
+				edge.append(cell)
+		edge.sort_custom(func(a, b): return a.x < b.x)
+		for k in mine.size():
+			var cell: Vector2i = edge[mini(int((k + 0.5) * edge.size() / mine.size()), edge.size() - 1)]
+			var r := _cell_rect(origin, cell)
+			out.append({"at": Vector2(r.get_center().x, r.position.y - PLATE if mount == "top" else r.end.y + PLATE),
+				"effect": str(mine[k].get("effect", "")), "up": mount == "top", "rear": false})
+	var top := 99999.0
+	var bottom := -99999.0
+	for cell in cells:
+		if cell.x == min_c:
+			var r := _cell_rect(origin, cell)
+			top = minf(top, r.position.y)
+			bottom = maxf(bottom, r.end.y)
+	var n := 0
+	for p in parts:
+		if str(p.get("mount", "")) == "rear":
+			var above := n % 2 == 0
+			var y := (top - PLATE - 10.0 - (n / 2) * 30.0) if above else (bottom + PLATE + 10.0 + (n / 2) * 30.0)
+			out.append({"at": Vector2(origin.x + min_c * CELL + 44.0, y), "effect": "interval", "up": above, "rear": true})
+			n += 1
+	return out
+
+
+# Draws the exterior parts over a hull drawn at screen_origin with zoom (resets the transform afterwards).
+static func draw_parts(ci: CanvasItem, screen_origin: Vector2, zoom: float, layout: ShipLayout, look: Dictionary,
+		t: float) -> void:
+	var k := 0
+	for a in part_anchors(Vector2.ZERO, layout, look):
+		ci.draw_set_transform(screen_origin + a["at"] * zoom, 0.0, Vector2.ONE * zoom * PART_SCALE)
+		draw_part(ci, Vector2.ZERO, a["effect"], a["up"], t + k)
+		k += 1
+	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# One exterior part; base is the hull edge point, up = mounted on top (else hanging below).
+static func draw_part(ci: CanvasItem, base: Vector2, effect: String, up: bool, t: float) -> void:
+	var d := -1.0 if up else 1.0
+	var metal := c(Palette.HULL_LIGHT)
+	match effect:
+		"power":  # turret: base ring, dome, barrel that sweeps slowly
+			_poly(ci, PackedVector2Array([base + Vector2(-14, 0), base + Vector2(14, 0), base + Vector2(10, d * 6),
+				base + Vector2(-10, d * 6)]), c(Palette.HULL_DARK))
+			ci.draw_circle(base + Vector2(0, d * 8), 9.0, c(Palette.OUTLINE))
+			ci.draw_circle(base + Vector2(0, d * 8), 7.5, metal)
+			var a := -0.4 + 0.35 * sin(t * 0.7)
+			var tip := base + Vector2(0, d * 8) + Vector2(cos(a), d * absf(sin(a)) + d * 0.3).normalized() * 22.0
+			ci.draw_line(base + Vector2(0, d * 8), tip, c(Palette.OUTLINE), 5.0)
+			ci.draw_line(base + Vector2(0, d * 8), tip, c(Palette.HULL_MID), 3.0)
+			ci.draw_circle(base + Vector2(-2, d * 10), 1.6, c(Palette.WARN))
+		"production":  # solar panel on a pole
+			ci.draw_line(base, base + Vector2(0, d * 10), c(Palette.OUTLINE), 3.0)
+			var pc := base + Vector2(0, d * 14)
+			var panel := PackedVector2Array([pc + Vector2(-22, -4), pc + Vector2(22, -7), pc + Vector2(22, 1), pc + Vector2(-22, 4)])
+			_poly(ci, panel, Color("#2f4f7a"))
+			for k in range(1, 4):
+				var x := -22.0 + k * 11.0
+				ci.draw_line(pc + Vector2(x, -4 - k * 0.7), pc + Vector2(x, 4 - k * 0.7), Color("#7fb3e0"), 1.0)
+			var glint := Color(1, 1, 1, 0.25 + 0.2 * sin(t * 1.5))
+			ci.draw_line(pc + Vector2(-18, -2), pc + Vector2(-6, -3.5), glint, 2.0)
+		"cargo":  # cargo pod hanging on clamps
+			ci.draw_line(base + Vector2(-8, 0), base + Vector2(-8, d * 6), c(Palette.OUTLINE), 2.5)
+			ci.draw_line(base + Vector2(8, 0), base + Vector2(8, d * 6), c(Palette.OUTLINE), 2.5)
+			var pod := Rect2(base + Vector2(-22, d * 6 if d > 0 else -22), Vector2(44, 16))
+			_box(ci, pod, Color("#a0763c"))
+			for k in range(1, 4):
+				ci.draw_line(pod.position + Vector2(k * 11, 2), pod.position + Vector2(k * 11, 14), Color("#6e4e26"), 1.4)
+			ci.draw_rect(Rect2(pod.position + Vector2(3, 6), Vector2(6, 4)), c(Palette.WARN))
+		"guard":  # thick armor plates
+			for k in 3:
+				var plate := PackedVector2Array([base + Vector2(-26 + k * 17, 0), base + Vector2(-10 + k * 17, 0),
+					base + Vector2(-12 + k * 17, d * 9), base + Vector2(-24 + k * 17, d * 9)])
+				_poly(ci, plate, c(Palette.HULL_DARK).lightened(0.1))
+				ci.draw_circle(base + Vector2(-18 + k * 17, d * 4.5), 1.2, metal)
+		"salvage":  # collector arm with a claw
+			var elbow := base + Vector2(-14, d * 12)
+			var hand := elbow + Vector2(18 + 4 * sin(t * 1.2), d * 8)
+			ci.draw_polyline(PackedVector2Array([base, elbow, hand]), c(Palette.OUTLINE), 5.0)
+			ci.draw_polyline(PackedVector2Array([base, elbow, hand]), Color("#c9a640"), 3.0)
+			ci.draw_line(hand, hand + Vector2(-5, d * 7), c(Palette.OUTLINE), 2.5)
+			ci.draw_line(hand, hand + Vector2(5, d * 7), c(Palette.OUTLINE), 2.5)
+			ci.draw_circle(elbow, 2.5, metal)
+		"interval":  # engine booster shown in a catalog
+			_booster(ci, base, t)
+
+
+static func _booster(ci: CanvasItem, at: Vector2, t: float) -> void:
+	var body := Rect2(at + Vector2(-34, -9), Vector2(30, 18))
+	var flame_len := 30.0 + 8.0 * sin(t * 11.0)
+	ci.draw_colored_polygon(PackedVector2Array([at + Vector2(-34, -7), at + Vector2(-34 - flame_len, 0),
+		at + Vector2(-34, 7)]), Color("#7fd4ff", 0.85))
+	ci.draw_colored_polygon(PackedVector2Array([at + Vector2(-34, -3), at + Vector2(-34 - flame_len * 0.6, 0),
+		at + Vector2(-34, 3)]), Color.WHITE)
+	_box(ci, body, c(Palette.HULL_DARK))
+	ci.draw_rect(Rect2(body.position + Vector2(4, 3), Vector2(22, 3)), c(Palette.HULL_LIGHT))
+	ci.draw_line(at + Vector2(-4, 0), at + Vector2(4, 0), c(Palette.OUTLINE), 3.0)
 
 
 # Built hull cell without a room: dark deck with wall panels and a floor strip.
@@ -213,6 +425,14 @@ static func draw_room(ci: CanvasItem, r: Rect2, module_id: String, category: Str
 			_quarters(ci, r, floor_y, level)
 		"module_garden":
 			_garden(ci, r, floor_y, level, t)
+		"module_cargo_hold":
+			_cargo_hold(ci, r, floor_y, level)
+		"module_workshop":
+			_workshop(ci, r, floor_y, level, t)
+		"module_med_bay":
+			_med_bay(ci, r, floor_y, t)
+		"module_gun_deck":
+			_gun_deck(ci, r, floor_y, level, t)
 		_:
 			_console(ci, Vector2(r.end.x - 26, floor_y), t)
 	ci.draw_rect(Rect2(r.position.x + 2, floor_y, r.size.x - 4, 8), c(Palette.HULL_MID))
@@ -335,6 +555,75 @@ static func _garden(ci: CanvasItem, r: Rect2, fy: float, level: int, t: float) -
 			Vector2(r.end.x - 6, fy - 10)]), c(Palette.ACC_LIVE).darkened(0.1))
 
 
+# Cargo hold: stacked crates and a shelf rack; more crates with level.
+static func _cargo_hold(ci: CanvasItem, r: Rect2, fy: float, level: int) -> void:
+	var x0 := r.position.x + 10
+	_box(ci, Rect2(x0, fy - 34, 4, 34), c(Palette.HULL_MID))
+	_box(ci, Rect2(x0 + 34, fy - 34, 4, 34), c(Palette.HULL_MID))
+	for k in 2:
+		ci.draw_rect(Rect2(x0, fy - 18 - k * 14, 38, 3), c(Palette.HULL_LIGHT))
+	var crates := clampi(level + 2, 3, 7)
+	for k in crates:
+		var col := Color("#a0763c") if k % 2 == 0 else Color("#7a8a5a")
+		var cx := r.position.x + 58 + (k % 4) * 15
+		var cy := fy - 12 - floorf(k / 4.0) * 12
+		_box(ci, Rect2(cx, cy, 13, 12), col)
+		ci.draw_line(Vector2(cx + 1, cy + 6), Vector2(cx + 12, cy + 6), col.darkened(0.3), 1.0)
+
+
+# Workshop: workbench with a vice, tool wall and sparks while working.
+static func _workshop(ci: CanvasItem, r: Rect2, fy: float, level: int, t: float) -> void:
+	var wall := Rect2(r.position.x + 10, r.position.y + 14, 40, 22)
+	_box(ci, wall, c(Palette.HULL_MID).darkened(0.2))
+	for k in 4:
+		var tx := wall.position.x + 6 + k * 9
+		ci.draw_line(Vector2(tx, wall.position.y + 4), Vector2(tx, wall.position.y + 16), c(Palette.HULL_LIGHT), 2.0)
+	_box(ci, Rect2(r.position.x + 56, fy - 16, 58, 6), Color("#8a6a48"))
+	ci.draw_line(Vector2(r.position.x + 62, fy - 10), Vector2(r.position.x + 62, fy), c(Palette.OUTLINE), 2.0)
+	ci.draw_line(Vector2(r.position.x + 108, fy - 10), Vector2(r.position.x + 108, fy), c(Palette.OUTLINE), 2.0)
+	_box(ci, Rect2(r.position.x + 92, fy - 24, 12, 8), c(Palette.HULL_LIGHT))
+	if int(t * 3.0) % 3 != 0:
+		for k in 3 + mini(level, 3):
+			var a := t * 9.0 + k * 1.7
+			var p := Vector2(r.position.x + 98, fy - 25) + Vector2(cos(a) * (4 + k), -absf(sin(a)) * (5 + k))
+			ci.draw_circle(p, 1.0, c(Palette.WARN))
+
+
+# Med bay: bed, heart monitor and a cross sign.
+static func _med_bay(ci: CanvasItem, r: Rect2, fy: float, t: float) -> void:
+	_box(ci, Rect2(r.position.x + 6, fy - 12, 34, 7), Color("#e8e8e8"))
+	_box(ci, Rect2(r.position.x + 6, fy - 16, 9, 5), Color("#c8d8e8"))
+	ci.draw_line(Vector2(r.position.x + 8, fy - 5), Vector2(r.position.x + 8, fy), c(Palette.OUTLINE), 2.0)
+	ci.draw_line(Vector2(r.position.x + 38, fy - 5), Vector2(r.position.x + 38, fy), c(Palette.OUTLINE), 2.0)
+	var mon := Rect2(r.position.x + 44, r.position.y + 16, 16, 12)
+	_box(ci, mon, c(Palette.BG_DEEP))
+	var pts := PackedVector2Array()
+	for k in 9:
+		var x := mon.position.x + 1 + k * 1.75
+		var beat := 4.0 if (k + int(t * 6.0)) % 9 == 4 else 0.0
+		pts.append(Vector2(x, mon.position.y + 7 - beat))
+	ci.draw_polyline(pts, c(Palette.OK), 1.0)
+	ci.draw_rect(Rect2(r.position.x + 22, r.position.y + 14, 10, 3), Color("#d04040"))
+	ci.draw_rect(Rect2(r.position.x + 25.5, r.position.y + 10.5, 3, 10), Color("#d04040"))
+
+
+# Gun deck: ammo racks and a loader arm feeding shells; lamps blink red.
+static func _gun_deck(ci: CanvasItem, r: Rect2, fy: float, level: int, t: float) -> void:
+	for k in mini(level + 1, 4):
+		var sx := r.position.x + 10 + k * 12
+		_box(ci, Rect2(sx, fy - 20, 9, 20), c(Palette.HULL_MID))
+		ci.draw_rect(Rect2(sx + 2, fy - 18, 5, 6), Color("#c9a640"))
+		ci.draw_rect(Rect2(sx + 2, fy - 10, 5, 6), Color("#c9a640"))
+	var arm_base := Vector2(r.end.x - 30, r.position.y + 12)
+	var a := 0.6 + 0.4 * sin(t * 1.4)
+	var hand := arm_base + Vector2(-cos(a) * 24, sin(a) * 26)
+	ci.draw_polyline(PackedVector2Array([arm_base, arm_base + Vector2(-6, 14), hand]), c(Palette.OUTLINE), 4.0)
+	ci.draw_polyline(PackedVector2Array([arm_base, arm_base + Vector2(-6, 14), hand]), c(Palette.HULL_LIGHT), 2.0)
+	_box(ci, Rect2(hand + Vector2(-3, 0), Vector2(6, 10)), Color("#c9a640"))
+	if int(t * 2.0) % 2 == 0:
+		ci.draw_circle(Vector2(r.end.x - 10, r.position.y + 14), 2.5, c(Palette.WARN))
+
+
 static func _console(ci: CanvasItem, base: Vector2, t: float) -> void:
 	_box(ci, Rect2(base.x - 10, base.y - 22, 20, 22), c(Palette.HULL_MID))
 	_box(ci, Rect2(base.x - 7, base.y - 19, 14, 8), c(Palette.BG_DEEP))
@@ -345,7 +634,139 @@ static func _console(ci: CanvasItem, base: Vector2, t: float) -> void:
 # ------------------------------------------------------------------ decorations
 
 # One decoration standing on the floor (feet = bottom center) or hanging from the ceiling (light, banner, art).
-static func draw_deco(ci: CanvasItem, feet: Vector2, category: String, tint: Color, t: float) -> void:
+# shape (decoration.json, v2.3) picks the drawing; without it the category's generic shape is used.
+static func draw_deco(ci: CanvasItem, feet: Vector2, category: String, tint: Color, t: float, shape: String = "") -> void:
+	var wood := Color("#8a6a48")
+	match shape:
+		"sofa":
+			_box(ci, Rect2(feet + Vector2(-14, -9), Vector2(28, 9)), tint.darkened(0.1))
+			_box(ci, Rect2(feet + Vector2(-14, -17), Vector2(28, 8)), tint)
+			_box(ci, Rect2(feet + Vector2(-17, -12), Vector2(5, 12)), tint.darkened(0.2))
+			_box(ci, Rect2(feet + Vector2(12, -12), Vector2(5, 12)), tint.darkened(0.2))
+		"chair":
+			_box(ci, Rect2(feet + Vector2(-6, -9), Vector2(12, 3)), c(Palette.HULL_LIGHT))
+			_box(ci, Rect2(feet + Vector2(4, -20), Vector2(3, 14)), c(Palette.HULL_LIGHT))
+			ci.draw_line(feet + Vector2(-5, -6), feet + Vector2(-5, 0), c(Palette.OUTLINE), 2.0)
+			ci.draw_line(feet + Vector2(5, -6), feet + Vector2(5, 0), c(Palette.OUTLINE), 2.0)
+		"bed":
+			_box(ci, Rect2(feet + Vector2(-15, -9), Vector2(30, 7)), Color("#e0e0e8"))
+			_box(ci, Rect2(feet + Vector2(-15, -14), Vector2(8, 5)), Color("#f4f4f4"))
+			_box(ci, Rect2(feet + Vector2(-5, -11), Vector2(20, 4)), tint)
+			ci.draw_line(feet + Vector2(-14, -2), feet + Vector2(-14, 0), c(Palette.OUTLINE), 2.0)
+			ci.draw_line(feet + Vector2(14, -2), feet + Vector2(14, 0), c(Palette.OUTLINE), 2.0)
+		"rug":
+			_poly(ci, PackedVector2Array([feet + Vector2(-16, 0), feet + Vector2(16, 0), feet + Vector2(13, -3),
+				feet + Vector2(-13, -3)]), tint)
+			ci.draw_line(feet + Vector2(-10, -1.5), feet + Vector2(10, -1.5), tint.lightened(0.4), 1.0)
+		"table":
+			_box(ci, Rect2(feet + Vector2(-13, -12), Vector2(26, 3)), wood)
+			ci.draw_line(feet + Vector2(-10, -9), feet + Vector2(-10, 0), c(Palette.OUTLINE), 2.0)
+			ci.draw_line(feet + Vector2(10, -9), feet + Vector2(10, 0), c(Palette.OUTLINE), 2.0)
+			ci.draw_circle(feet + Vector2(-4, -14), 2.0, Color("#e8e8e8"))
+			_box(ci, Rect2(feet + Vector2(3, -17), Vector2(4, 5)), tint)
+		"shelf":
+			_box(ci, Rect2(feet + Vector2(-10, -30), Vector2(20, 30)), wood.darkened(0.2))
+			for k in 3:
+				var y := -27.0 + k * 9.0
+				for b in 4:
+					ci.draw_rect(Rect2(feet + Vector2(-8 + b * 4, y), Vector2(3, 7)),
+						[tint, Color("#d0503c"), Color("#4fb3d9"), Color("#e0b040")][(b + k) % 4])
+				ci.draw_line(feet + Vector2(-10, y + 7.5), feet + Vector2(10, y + 7.5), c(Palette.OUTLINE), 1.0)
+		"locker":
+			for k in 2:
+				var lr := Rect2(feet + Vector2(-11 + k * 11, -28), Vector2(10, 28))
+				_box(ci, lr, c(Palette.HULL_MID).lightened(0.1))
+				for v in 3:
+					ci.draw_line(lr.position + Vector2(2, 3 + v * 2), lr.position + Vector2(8, 3 + v * 2), c(Palette.HULL_DARK), 1.0)
+				ci.draw_rect(Rect2(lr.position + Vector2(7, 14), Vector2(1.6, 4)), tint)
+		"crates":
+			_box(ci, Rect2(feet + Vector2(-14, -12), Vector2(14, 12)), Color("#a0763c"))
+			_box(ci, Rect2(feet + Vector2(0, -10), Vector2(12, 10)), Color("#7a8a5a"))
+			_box(ci, Rect2(feet + Vector2(-9, -22), Vector2(12, 10)), Color("#a0763c").lightened(0.1))
+		"workbench":
+			_box(ci, Rect2(feet + Vector2(-15, -14), Vector2(30, 4)), wood)
+			ci.draw_line(feet + Vector2(-13, -10), feet + Vector2(-13, 0), c(Palette.OUTLINE), 2.0)
+			ci.draw_line(feet + Vector2(13, -10), feet + Vector2(13, 0), c(Palette.OUTLINE), 2.0)
+			_box(ci, Rect2(feet + Vector2(-11, -19), Vector2(8, 5)), c(Palette.HULL_LIGHT))
+			ci.draw_line(feet + Vector2(2, -15), feet + Vector2(10, -19), tint, 2.0)
+		"coffee":
+			_box(ci, Rect2(feet + Vector2(-7, -20), Vector2(14, 20)), c(Palette.HULL_DARK).lightened(0.1))
+			_box(ci, Rect2(feet + Vector2(-4, -9), Vector2(8, 4)), tint)
+			var steam := Color(1, 1, 1, 0.35)
+			for k in 2:
+				var sx := -2.0 + k * 4.0 + sin(t * 2.0 + k) * 1.2
+				ci.draw_line(feet + Vector2(sx, -12), feet + Vector2(sx + 1, -17 - k), steam, 1.2)
+			ci.draw_circle(feet + Vector2(3, -16), 1.3, c(Palette.OK))
+		"arcade":
+			_poly(ci, PackedVector2Array([feet + Vector2(-9, 0), feet + Vector2(9, 0), feet + Vector2(9, -30),
+				feet + Vector2(-9, -30)]), Color("#5a3aa0"))
+			var scr := Color.from_hsv(fmod(t * 0.3, 1.0), 0.6, 1.0)
+			ci.draw_rect(Rect2(feet + Vector2(-6, -27), Vector2(12, 9)), scr)
+			ci.draw_circle(feet + Vector2(-3, -13), 1.6, c(Palette.WARN))
+			ci.draw_circle(feet + Vector2(3, -13), 1.6, c(Palette.OK))
+		"aquarium":
+			_box(ci, Rect2(feet + Vector2(-14, -8), Vector2(28, 8)), wood.darkened(0.2))
+			ci.draw_rect(Rect2(feet + Vector2(-13, -24), Vector2(26, 16)), Color("#4fb3d9", 0.55))
+			ci.draw_rect(Rect2(feet + Vector2(-13, -24), Vector2(26, 16)), c(Palette.OUTLINE), false, LINE)
+			var fx := 8.0 * sin(t * 0.9)
+			ci.draw_colored_polygon(PackedVector2Array([feet + Vector2(fx - 3, -16), feet + Vector2(fx + 2, -18),
+				feet + Vector2(fx + 2, -14)]), Color("#ff9a3c"))
+			ci.draw_line(feet + Vector2(-8, -9), feet + Vector2(-8, -15), Color("#3f9a4a"), 1.5)
+		"weights":
+			ci.draw_line(feet + Vector2(-12, -14), feet + Vector2(12, -14), c(Palette.HULL_LIGHT), 2.0)
+			_box(ci, Rect2(feet + Vector2(-14, -19), Vector2(4, 10)), c(Palette.OUTLINE).lightened(0.2))
+			_box(ci, Rect2(feet + Vector2(10, -19), Vector2(4, 10)), c(Palette.OUTLINE).lightened(0.2))
+			_box(ci, Rect2(feet + Vector2(-10, -6), Vector2(20, 6)), tint)
+		"statue":
+			_box(ci, Rect2(feet + Vector2(-8, -6), Vector2(16, 6)), c(Palette.HULL_LIGHT))
+			_poly(ci, PackedVector2Array([feet + Vector2(-4, -6), feet + Vector2(4, -6), feet + Vector2(2, -26),
+				feet + Vector2(-2, -26)]), Color("#b0a8d8"))
+			ci.draw_circle(feet + Vector2(0, -29), 3.5, Color("#b0a8d8"))
+			var halo := Color(tint, 0.3 + 0.15 * sin(t * 2.0))
+			ci.draw_circle(feet + Vector2(0, -29), 7.0, halo)
+		"tree":
+			_poly(ci, PackedVector2Array([feet + Vector2(-7, 0), feet + Vector2(-8, -10), feet + Vector2(8, -10),
+				feet + Vector2(7, 0)]), Color("#a0763c"))
+			ci.draw_line(feet + Vector2(0, -10), feet + Vector2(0, -24), Color("#6e4e26"), 3.0)
+			for k in 3:
+				ci.draw_circle(feet + Vector2(-6 + k * 6, -28 - (k % 2) * 4 + sin(t + k) * 0.6), 7.0, tint.darkened(0.1 * k))
+		"hydro":
+			_box(ci, Rect2(feet + Vector2(-14, -26), Vector2(28, 26)), c(Palette.HULL_DARK))
+			for k in 2:
+				var y := -20.0 + k * 11.0
+				ci.draw_rect(Rect2(feet + Vector2(-12, y + 4), Vector2(24, 2)), Color("#4fb3d9"))
+				for p in 4:
+					ci.draw_circle(feet + Vector2(-9 + p * 6, y + 2), 2.4, Color("#5fcf6a"))
+			ci.draw_rect(Rect2(feet + Vector2(-14, -27), Vector2(28, 2)), Color("#c070ff", 0.7))
+		"chandelier":
+			ci.draw_line(feet, feet + Vector2(0, 6), c(Palette.OUTLINE), 1.5)
+			ci.draw_line(feet + Vector2(-12, 10), feet + Vector2(12, 10), tint, 2.0)
+			for k in 3:
+				var lx := -10.0 + k * 10.0
+				ci.draw_circle(feet + Vector2(lx, 13), 2.4, c(Palette.GLOW))
+			var glow := Color(tint, 0.15 + 0.05 * sin(t * 2.0))
+			ci.draw_circle(feet + Vector2(0, 14), 16.0, glow)
+		"clock":
+			ci.draw_circle(feet + Vector2(0, 10), 8.0, c(Palette.OUTLINE))
+			ci.draw_circle(feet + Vector2(0, 10), 6.6, Color("#f0e6d0"))
+			var a := t * 0.5
+			ci.draw_line(feet + Vector2(0, 10), feet + Vector2(0, 10) + Vector2(sin(a), -cos(a)) * 5.0, c(Palette.OUTLINE), 1.2)
+			ci.draw_line(feet + Vector2(0, 10), feet + Vector2(3, 10), c(Palette.OUTLINE), 1.6)
+		"screen":
+			_box(ci, Rect2(feet + Vector2(-14, 2), Vector2(28, 16)), c(Palette.BG_DEEP))
+			for k in 4:
+				var h := 3.0 + 3.0 * absf(sin(t * 0.8 + k))
+				ci.draw_rect(Rect2(feet + Vector2(-11 + k * 6, 16 - h), Vector2(4, h)), tint)
+		"hologram":
+			ci.draw_rect(Rect2(feet + Vector2(-6, 2), Vector2(12, 3)), c(Palette.HULL_LIGHT))
+			var hc := Color(tint, 0.55 + 0.2 * sin(t * 3.0))
+			ci.draw_colored_polygon(PackedVector2Array([feet + Vector2(0, 7), feet + Vector2(7, 13), feet + Vector2(0, 19),
+				feet + Vector2(-7, 13)]), hc)
+		_:
+			_generic_deco(ci, feet, category, tint, t)
+
+
+static func _generic_deco(ci: CanvasItem, feet: Vector2, category: String, tint: Color, t: float) -> void:
 	match category:
 		"plant":
 			_poly(ci, PackedVector2Array([feet + Vector2(-6, 0), feet + Vector2(-7, -9), feet + Vector2(7, -9),

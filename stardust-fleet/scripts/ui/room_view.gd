@@ -7,7 +7,7 @@ extends Control
 var module_id := ""
 var category := ""
 var level := 1
-var decos: Array = []   # [{x, category, tint, empty}] in local x, one per decoration spot
+var decos: Array = []   # [{x, category, tint, empty, shape}] in local x, one per decoration spot
 var t := 0.0
 
 
@@ -35,6 +35,6 @@ func _draw() -> void:
 		if d["empty"]:
 			draw_rect(Rect2(d["x"] - 2, floor_y - 3, 4, 3), UiKit.c(Palette.HULL_LIGHT))
 		elif ShipArt.hangs(d["category"]):
-			ShipArt.draw_deco(self, Vector2(d["x"], 8), d["category"], d["tint"], t)
+			ShipArt.draw_deco(self, Vector2(d["x"], 8), d["category"], d["tint"], t, str(d.get("shape", "")))
 		else:
-			ShipArt.draw_deco(self, Vector2(d["x"], floor_y), d["category"], d["tint"], t)
+			ShipArt.draw_deco(self, Vector2(d["x"], floor_y), d["category"], d["tint"], t, str(d.get("shape", "")))

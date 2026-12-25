@@ -17,6 +17,8 @@ TARGETS = [
     ("module.json", "module.schema.json", "modules"),
     ("decoration.json", "decoration.schema.json", "decorations"),
     ("mission.json", "mission.schema.json", "missions"),
+    ("item.json", "item.schema.json", "items"),
+    ("ship_part.json", "ship_part.schema.json", "parts"),
 ]
 
 
@@ -90,6 +92,29 @@ def check_ship_class_rules(root: Path) -> list:
     for c in ordered[1:]:
         if not c.get("buy_price"):
             errors.append(f"ship_class.json: {c['id']} needs buy_price (shipyard)")
+    return errors
+
+
+def check_item_rules(root: Path) -> list:
+    errors = []
+    items = load(root / "data" / "item.json").get("items", [])
+    materials = {i["id"] for i in items if i["kind"] == "material"}
+    for i in items:
+        if i["kind"] == "equipment":
+            if "slot" not in i or "craft" not in i:
+                errors.append(f"item.json: {i['id']} equipment needs slot and craft")
+                continue
+            if i.get("power", 0) <= 0 and i.get("work", 0) <= 0:
+                errors.append(f"item.json: {i['id']} equipment needs power or work > 0")
+            for m in i["craft"]["materials"]:
+                if m not in materials:
+                    errors.append(f"item.json: {i['id']} craft uses unknown material {m}")
+        elif "slot" in i or "craft" in i or "power" in i or "work" in i:
+            errors.append(f"item.json: {i['id']} material must not have slot, craft, power or work")
+    for p in load(root / "data" / "ship_part.json").get("parts", []):
+        for k in p["cost"]:
+            if k != "credit" and k not in materials:
+                errors.append(f"ship_part.json: {p['id']} cost uses unknown material {k}")
     return errors
 
 
@@ -177,6 +202,7 @@ def main() -> int:
     errors += check_crew_rules(root)
     errors += check_ship_class_rules(root)
     errors += check_module_rules(root)
+    errors += check_item_rules(root)
     locale_errors, notes = check_locale(root)
     errors += locale_errors
     for n in notes:

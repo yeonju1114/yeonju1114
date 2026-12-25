@@ -27,6 +27,7 @@ const ERR_INVALID_INVENTORY := 10  # bad count, or a decoration placed more ofte
 const ERR_INVALID_MISSIONS := 11   # bad mission entry, or mission crew not owned / not on expedition
 const ERR_MISSING_FIELD := 12      # version 2+ data without a required section
 const ERR_INVALID_PROGRESS := 13   # version 3 progress counters missing or not whole numbers >= 0
+const ERR_INVALID_OUTFIT := 14     # bad outfit section, or equipment / parts used more often than owned
 
 const FORMAT_ID := "stardust_save"
 const CURRENT_VERSION := 3
@@ -54,6 +55,8 @@ static func complete_state(state: Dictionary) -> Dictionary:
 		s["missions"] = MissionLog.new()
 	if not (s.get("progress") is Dictionary):
 		s["progress"] = PROGRESS_DEFAULTS.duplicate()
+	if not (s.get("outfit") is ShipOutfit):
+		s["outfit"] = ShipOutfit.new()
 	return s
 
 
@@ -71,6 +74,9 @@ static func validate_state(state: Dictionary) -> int:
 	var missions: MissionLog = state["missions"]
 	if missions.validate(roster, layout) != MissionLog.OK:
 		return ERR_INVALID_MISSIONS
+	var outfit: ShipOutfit = state["outfit"]
+	if not outfit.validate(roster):
+		return ERR_INVALID_OUTFIT
 	return OK
 
 
@@ -84,7 +90,8 @@ static func encode(state: Dictionary, now_unix: int) -> String:
 	var layout: ShipLayout = s["layout"]
 	var data := {"saved_unix": now_unix, "resources": resources, "layout": layout.to_dict(),
 		"crew_roster": s["crew_roster"].to_dict(), "inventory": s["inventory"].to_dict(),
-		"missions": s["missions"].to_dict(), "progress": _progress_out(s["progress"])}
+		"missions": s["missions"].to_dict(), "progress": _progress_out(s["progress"]),
+		"outfit": s["outfit"].to_dict()}
 	# sort_keys + full_precision: deterministic text, no BigNum mantissa loss.
 	var data_json := JSON.stringify(data, "", true, true)
 	var envelope := {
@@ -145,6 +152,9 @@ static func decode(text: String, module_defs: Dictionary) -> Dictionary:
 		state["progress"] = _parse_progress(data["progress"])
 		if state["progress"] == null:
 			return fail.call(ERR_INVALID_PROGRESS)
+		state["outfit"] = ShipOutfit.from_dict(data.get("outfit"))  # optional: added after version 3 shipped
+		if state["outfit"] == null:
+			return fail.call(ERR_INVALID_OUTFIT)
 	state = complete_state(state)
 	var err := validate_state(state)
 	if err != OK:

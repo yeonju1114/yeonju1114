@@ -40,11 +40,11 @@ static func crew_power(crew_def: Dictionary, level: int, mission_type: String) -
 	return p
 
 
-# party: [{def: crew.json entry, level}]
+# party: [{def: crew.json entry, level, gear (optional power bonus from equipment, 0.1 = +10%)}]
 static func party_power(party: Array, mission_type: String) -> float:
 	var total := 0.0
 	for m in party:
-		total += crew_power(m["def"], int(m["level"]), mission_type)
+		total += crew_power(m["def"], int(m["level"]), mission_type) * (1.0 + float(m.get("gear", 0.0)))
 	return total
 
 

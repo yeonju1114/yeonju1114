@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ship_part.json",
+  "type": "object",
+  "required": [
+    "version",
+    "parts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "parts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name_key",
+          "mount",
+          "effect",
+          "value",
+          "cost"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^part_[a-z]+_[0-9]{2}$"
+          },
+          "name_key": {
+            "type": "string",
+            "pattern": "^part\\.[a-z]+\\.[0-9]{2}$"
+          },
+          "mount": {
+            "enum": [
+              "top",
+              "bottom",
+              "rear"
+            ]
+          },
+          "effect": {
+            "enum": [
+              "interval",
+              "cargo",
+              "power",
+              "guard",
+              "production",
+              "salvage"
+            ]
+          },
+          "value": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "cost": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "credit": {
+                "type": "number",
+                "minimum": 0
+              },
+              "item_alloy_01": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "item_fabric_01": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "item_circuit_01": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "item_crystal_01": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

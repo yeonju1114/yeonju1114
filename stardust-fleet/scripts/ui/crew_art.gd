@@ -68,6 +68,14 @@ static func look_for(def: Dictionary) -> Dictionary:
 	}
 
 
+# {slot: grade} of equipped items (0 = empty) for drawing gear (design.md 3-7).
+static func gear_look(equipped: Dictionary, item_defs: Dictionary) -> Dictionary:
+	var out := {}
+	for slot in equipped:
+		out[slot] = clampi(int(item_defs.get(equipped[slot], {}).get("grade", 1)), 1, 4)
+	return out
+
+
 static func grade_color(grade: int) -> Color:
 	return GRADE_COLORS[clampi(grade, 1, 5) - 1]
 
@@ -186,9 +194,18 @@ static func _figure(ci: CanvasItem, look: Dictionary, t: float, pos: Vector2, sc
 			Vector2(sw + 2.5, -9), Vector2(0, -7.5), Vector2(-sw - 2.5, -9)]), grade_color(grade).darkened(0.25))
 	if not portrait:
 		_legs(ci, look, b, step, t)
+	var gear: Dictionary = look.get("gear", {})
+	if int(gear.get("armor", 0)) >= 4 and not portrait:
+		ci.draw_colored_polygon(_ellipse(Vector2(0, -22 + b), 13, 25, 28), Color(0.5, 0.85, 1.0, 0.13 + 0.05 * sin(t * 2.5)))
 	_torso(ci, look, b, skin, clothes, portrait)
+	if int(gear.get("armor", 0)) > 0:
+		_armor(ci, look, b, int(gear["armor"]), portrait)
 	if not portrait:
 		_arms(ci, look, b, step, skin, clothes)
+		if int(gear.get("tool", 0)) > 0:
+			_tool(ci, look, b, step, int(gear["tool"]), t)
+		if int(gear.get("weapon", 0)) > 0:
+			_weapon(ci, look, b, step, int(gear["weapon"]), t)
 	# head in its own transform: the v2.1 head drawn at HEAD_SCALE around the head center
 	var head_c := Vector2(0, HEAD_Y + b)
 	ci.draw_set_transform(pos + head_c * sc, 0.0, sc * HEAD_SCALE)
@@ -331,6 +348,86 @@ static func _arms(ci: CanvasItem, look: Dictionary, b: float, step: float, skin:
 	if look["grade"] >= 3 and race != "ether":
 		var arm := Vector2(-(sw + 0.1), SHOULDER_Y + 4.2 + b)
 		ci.draw_colored_polygon(_rrect(Rect2(arm.x - 1.6, arm.y - 0.8, 3.2, 1.6), 0.3), grade_color(look["grade"]))
+
+
+# ------------------------------------------------------------------ gear (design.md 3-7)
+
+const ARMOR_COLORS := [Color("#b89a6a"), Color("#5a6470"), Color("#7a8494"), Color("#8ad0ff")]
+
+
+static func _hand(look: Dictionary, b: float, step: float, side: float) -> Vector2:
+	var build: Array = BUILD[look["race"]]
+	var swing: float = -step * side * 1.6
+	return Vector2(side * (float(build[0]) + 0.2) + swing * 0.4, float(build[3]) + b + absf(swing) * 0.2)
+
+
+# Armor over the torso: pads (1), plated vest (2), frame with pauldrons (3), shield emitter plate (4).
+static func _armor(ci: CanvasItem, look: Dictionary, b: float, grade: int, portrait: bool) -> void:
+	var build: Array = BUILD[look["race"]]
+	var sw: float = build[0]
+	var ww: float = build[1]
+	var col: Color = ARMOR_COLORS[grade - 1]
+	var top := SHOULDER_Y + b
+	for side in [-1.0, 1.0]:
+		var pad := Rect2(side * (sw - 1.0) - 2.2, top - 1.0, 4.4, 3.0 + grade * 0.5)
+		_fill(ci, _rrect(pad, 1.2), col)
+	if grade >= 2:
+		var bottom := minf(WAIST_Y + b + 1.0, -PORTRAIT_BOTTOM) if portrait else WAIST_Y + b + 1.0
+		var vest := PackedVector2Array([Vector2(-sw + 1.8, top + 2), Vector2(sw - 1.8, top + 2),
+			Vector2(ww - 0.4, bottom), Vector2(-ww + 0.4, bottom)])
+		_shaded(ci, vest, col)
+		if not portrait:
+			_line(ci, [Vector2(-ww + 1, top + 7), Vector2(ww - 1, top + 7)], col.darkened(0.35), 0.6)
+	if grade >= 3 and not portrait:
+		for side in [-1.0, 1.0]:
+			_line(ci, [Vector2(side * 2.8, HIP_Y + 1), Vector2(side * 3.0, KNEE_Y)], col.lightened(0.15), 1.2)
+	if grade >= 4:
+		ci.draw_colored_polygon(_circle(Vector2(0, top + 4), 1.4, 10), Color("#bff0ff"))
+
+
+# Weapon in the front hand: pistol (1), rifle (2), plasma cutter (3), lance (4).
+static func _weapon(ci: CanvasItem, look: Dictionary, b: float, step: float, grade: int, t: float) -> void:
+	var h := _hand(look, b, step, 1.0)
+	match grade:
+		1:
+			_fill(ci, _rrect(Rect2(h.x - 0.5, h.y - 1.6, 4.2, 1.8), 0.4), Color("#6b6f78"))
+			_fill(ci, _rrect(Rect2(h.x - 0.2, h.y - 0.2, 1.4, 2.4), 0.3), Color("#4a3a2a"))
+		2:
+			_line(ci, [h + Vector2(-4, 2.5), h + Vector2(6, -5)], OUTLINE, 2.6)
+			_line(ci, [h + Vector2(-4, 2.5), h + Vector2(6, -5)], Color("#5a6470"), 1.6)
+			ci.draw_colored_polygon(_circle(h + Vector2(5.2, -4.4), 0.6, 8), Color("#7dff9a"))
+		3:
+			_line(ci, [h + Vector2(-1, 1), h + Vector2(2, -2)], OUTLINE, 2.4)
+			var blade := Color("#ff7a3c", 0.75 + 0.2 * sin(t * 8.0))
+			_line(ci, [h + Vector2(2, -2), h + Vector2(7, -7)], blade, 1.6)
+		4:
+			_line(ci, [h + Vector2(0, 9), h + Vector2(0, -24)], OUTLINE, 2.0)
+			_line(ci, [h + Vector2(0, 9), h + Vector2(0, -24)], Color("#c9b27a"), 1.0)
+			ci.draw_colored_polygon(PackedVector2Array([h + Vector2(-1.6, -24), h + Vector2(0, -29), h + Vector2(1.6, -24)]),
+				Color("#bff0ff"))
+			ci.draw_colored_polygon(_circle(h + Vector2(0, -26), 2.8, 12), Color(0.75, 0.94, 1.0, 0.3 + 0.15 * sin(t * 3.0)))
+
+
+# Tool: wrench on the belt (1), scanner in the back hand (2), trade pad (3), drone over the shoulder (4).
+static func _tool(ci: CanvasItem, look: Dictionary, b: float, step: float, grade: int, t: float) -> void:
+	var build: Array = BUILD[look["race"]]
+	match grade:
+		1:
+			var at := Vector2(-float(build[2]) + 0.6, HIP_Y - 1.4)
+			_line(ci, [at, at + Vector2(-0.6, 4)], Color("#9aa0a8"), 1.0)
+			_line(ci, [at + Vector2(-1.2, 0), at + Vector2(0.6, 0)], Color("#9aa0a8"), 1.0)
+		2, 3:
+			var h := _hand(look, b, step, -1.0)
+			var r := Rect2(h.x - 2.4, h.y - 3.2, 3.4, 4.4) if grade == 2 else Rect2(h.x - 3.0, h.y - 4.4, 4.6, 5.6)
+			_fill(ci, _rrect(r, 0.6), Color("#3a3e48"))
+			var glow := Color("#7dff9a") if grade == 2 else Color("#e0b040")
+			ci.draw_rect(Rect2(r.position + Vector2(0.7, 0.7), r.size - Vector2(1.4, 2.0)), Color(glow, 0.8))
+		4:
+			var d := Vector2(-float(build[0]) - 6.0, SHOULDER_Y - 6.0 + sin(t * 2.2) * 1.5)
+			_fill(ci, _ellipse(d, 2.6, 1.6, 12), Color("#9aa0a8"))
+			_line(ci, [d + Vector2(-3.4, -1.6), d + Vector2(3.4, -1.6)], OUTLINE, 0.7)
+			var blink := Color("#ff6a5a") if int(t * 2.0) % 2 == 0 else Color("#7dff9a")
+			ci.draw_colored_polygon(_circle(d + Vector2(0, 0.4), 0.6, 8), blink)
 
 
 # Parts behind the body: human backpack, demon tail.

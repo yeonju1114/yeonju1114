@@ -47,6 +47,14 @@ func _draw() -> void:
 			_variants()
 		"ship":
 			_ship()
+		"furniture":
+			_furniture()
+		"facility":
+			_facility()
+		"gear":
+			_gear()
+		"exterior":
+			_exterior()
 
 
 func _races() -> void:
@@ -200,3 +208,120 @@ func _stage(layout: ShipLayout, pos: Vector2, z: float, caption: String) -> void
 			CrewArt.draw_figure(self, origin + (r.position + Vector2(r.size.x * 0.4, r.size.y - 10)) * z, z, look, t)
 		k += 1
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
+# ------------------------------------------------------------------ v2.3 sheets (design.md 3-7)
+
+func _ko() -> Dictionary:
+	var out := {}
+	for line in FileAccess.get_file_as_string("res://locale/strings.csv").split("\n"):
+		var cols := line.split(",")
+		if cols.size() >= 2:
+			out[cols[0]] = cols[1]
+	return out
+
+
+func _defs(file: String, key: String) -> Array:
+	return JSON.parse_string(FileAccess.get_file_as_string("res://data/" + file))[key]
+
+
+func _furniture() -> void:
+	_text(Vector2(24, 34), tx["furniture_title"], ACCENT, 20)
+	_text(Vector2(24, 56), tx["furniture_note"], DIM, 14, true)
+	var ko := _ko()
+	var decos := _defs("decoration.json", "decorations")
+	var order := ["furniture", "plant", "light", "art", "banner"]
+	decos.sort_custom(func(a, b): return order.find(a["category"]) * 100 + int(a["grade"]) < order.find(b["category"]) * 100 + int(b["grade"]))
+	for i in decos.size():
+		var d: Dictionary = decos[i]
+		var cell := Rect2(Vector2(18 + (i % 7) * 133, 70 + int(i / 7.0) * 92), Vector2(127, 86))
+		draw_rect(cell, PANEL)
+		var tint := UiKit.style_color(str(d["style"]))
+		var hang := ShipArt.hangs(str(d["category"]))
+		var feet := cell.position + Vector2(cell.size.x * 0.5, 8 if hang else 62)
+		draw_set_transform(feet, 0.0, Vector2.ONE * 1.6)
+		ShipArt.draw_deco(self, Vector2.ZERO, str(d["category"]), tint, t + i, str(d.get("shape", "")))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		_center_text(cell.get_center().x, cell.end.y - 6, cell.size.x, "%s %s" % [UiKit.stars(int(d["grade"])).substr(0, int(d["grade"])), ko.get(d["name_key"], d["id"])], UiKit.grade_color(int(d["grade"])), 12)
+		if float(d.get("work", 0.0)) > 0.0:
+			_center_text(cell.get_center().x, cell.position.y + 14, cell.size.x, "생산 +%d%%" % int(round(float(d["work"]) * 100.0)), Color("#7dff9a"), 12)
+
+
+func _facility() -> void:
+	_text(Vector2(24, 34), tx["facility_title"], ACCENT, 20)
+	var mods := _load_modules()
+	var ids := ["module_cargo_hold", "module_workshop", "module_med_bay", "module_gun_deck"]
+	for i in ids.size():
+		var def: Dictionary = mods[ids[i]]
+		var w := float(def["size"]["w"]) * 64.0
+		var pos := Vector2(40 + (i % 2) * 460, 80 + int(i / 2.0) * 220)
+		var z := 2.6 if w < 100.0 else 2.2
+		draw_set_transform(pos, 0.0, Vector2.ONE * z)
+		ShipArt.draw_room(self, Rect2(Vector2.ZERO, Vector2(w, 64)), ids[i], str(def["category"]), 3, t + i)
+		var look := CrewArt.look_for({"race": CrewArt.RACES[i + 1], "grade": 2 + i % 3, "role": ["trade", "repair", "explore", "combat"][i],
+			"portrait_parts": {"head": i % 4, "eye": i % 4, "deco": (i + 1) % 4}})
+		look["gear"] = {"weapon": 2 if i == 3 else 0, "armor": 2 if i == 3 else 1, "tool": i % 4 + 1 if i != 3 else 0}
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		CrewArt.draw_figure(self, pos + Vector2(w * 0.72, 54) * z, z, look, t)
+		var info: Array = tx["facility_info"][ids[i]]
+		_text(pos + Vector2(0, 64 * z + 26), info[0], TEXT, 20)
+		_text(pos + Vector2(0, 64 * z + 48), info[1], DIM, 15, true)
+
+
+func _gear() -> void:
+	_text(Vector2(24, 34), tx["gear_title"], ACCENT, 20)
+	_text(Vector2(24, 56), tx["gear_sub"], DIM, 14, true)
+	for k in 5:
+		var cx := 100.0 + k * 190.0
+		draw_rect(Rect2(cx - 86, 70, 172, 300), PANEL)
+		var look := CrewArt.look_for({"race": "human", "grade": 2, "role": "combat", "portrait_parts": {"head": 1, "eye": 0, "deco": 0}})
+		if k > 0:
+			look["gear"] = {"weapon": k, "armor": k, "tool": k}
+		CrewArt.draw_figure(self, Vector2(cx, 320), 5.0, look, t + k)
+		_center_text(cx, 352, 172, tx["gear_tiers"][k], UiKit.grade_color(maxi(k, 1)), 18)
+		_center_text(cx, 392, 180, tx["gear_sets"][k], DIM, 12)
+	for i in CrewArt.RACES.size():
+		var cx := 80.0 + i * 160.0
+		var look := CrewArt.look_for({"race": CrewArt.RACES[i], "grade": 1 + i % 5, "role": CrewArt.ROLES[i],
+			"portrait_parts": {"head": i % 4, "eye": (i + 2) % 4, "deco": i % 4}})
+		look["gear"] = {"weapon": 1 + i % 4, "armor": 1 + (i + 1) % 4, "tool": 1 + (i + 2) % 4}
+		CrewArt.draw_figure(self, Vector2(cx, 525), 2.4, look, t + i, 1 if i % 2 == 0 else -1, t * 9.0 + i)
+
+
+func _exterior() -> void:
+	_text(Vector2(24, 34), tx["exterior_title"], ACCENT, 20)
+	var mods := _load_modules()
+	var parts := {}
+	for p in _defs("ship_part.json", "parts"):
+		parts[p["id"]] = p
+	var looks := [
+		{"paint": {"hull": 0, "stripe": 0, "pattern": 0, "emblem": 0}, "parts": []},
+		{"paint": {"hull": 1, "stripe": 0, "pattern": 1, "emblem": 1}, "parts": ["part_turret_01", "part_solar_01"]},
+		{"paint": {"hull": 4, "stripe": 0, "pattern": 3, "emblem": 2}, "parts": ["part_armor_01", "part_engine_01", "part_engine_01", "part_turret_01"]},
+		{"paint": {"hull": 3, "stripe": 3, "pattern": 2, "emblem": 3}, "parts": ["part_cargo_01", "part_collector_01", "part_solar_01"]},
+	]
+	for i in looks.size():
+		var lay := ShipLayout.new(9, 3, 1)
+		lay.set_hull_rect(0, 0, 9, 3)
+		for p in [["module_scrap_yard", 0, 0], ["module_crew_quarters", 2, 0], ["module_mining_bay", 3, 0],
+				["module_workshop", 5, 0], ["module_cargo_hold", 0, 1], ["module_med_bay", 2, 1], ["module_garden", 7, 0],
+				["module_refinery", 3, 1], ["module_gun_deck", 5, 1], ["module_trade_hub", 0, 2] if false else ["module_scrap_yard", 0, 2],
+				["module_mining_bay", 2, 2], ["module_cargo_hold", 4, 2]]:
+			lay.place_module(mods[p[0]], p[1], p[2])
+		var pl: Array = []
+		for id in looks[i]["parts"]:
+			pl.append({"mount": parts[id]["mount"], "effect": parts[id]["effect"]})
+		var pos := Vector2(70 + (i % 2) * 470, 92 + int(i / 2.0) * 215)
+		_text(pos + Vector2(-40, -10), tx["exterior_caps"][i], DIM, 15, true)
+		var z := 0.58
+		draw_set_transform(pos + Vector2(10, 40), 0.0, Vector2.ONE * z)
+		ShipArt.draw_hull(self, Vector2.ZERO, lay, t + i, {"paint": looks[i]["paint"], "parts": pl})
+		for id in lay.instance_ids():
+			var m := lay.get_module(id)
+			var sz: Dictionary = m["def"]["size"]
+			ShipArt.draw_room(self, Rect2(Vector2(m["col"], m["row"]) * 64.0, Vector2(sz["w"], sz["h"]) * 64.0), str(m["def"]["id"]),
+				str(m["def"]["category"]), 2, t + id)
+		ShipArt.draw_parts(self, pos + Vector2(10, 40), z, lay, {"paint": looks[i]["paint"], "parts": pl}, t + i)
+	for e in range(1, 6):
+		ShipArt.draw_emblem(self, Vector2(640 + e * 52, 500), 13.0, e, Color(OutfitRules.STRIPE_COLORS[e % 6]))
+	_text(Vector2(24, 532), tx["exterior_parts"], DIM, 13, true)
