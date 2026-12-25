@@ -20,6 +20,7 @@ const ERR_NO_MODULE := 9
 const ERR_NO_HULL := 10       # room needs built hull cells under it
 const ERR_HULL_EXISTS := 11
 const ERR_NOT_ADJACENT := 12    # new hull must touch existing hull (4 directions)
+const ERR_OUT_OF_SHAPE := 13    # frame cell outside the ship class silhouette (ship_design.md 3-3)
 
 const EXPEDITION := 0  # crew location for expedition (instance ids start at 1)
 
@@ -31,6 +32,7 @@ var _modules := {}       # instance_id -> {id, col, row, level, def}
 var _decorations := {}   # instance_id -> {spot_index: deco_id}
 var _crew := {}          # crew_id -> instance_id or EXPEDITION (insertion order = slot order)
 var _hull := {}          # Vector2i -> true: built hull cells (rooms sit only on hull; design.md 3-5)
+var _mask := {}          # Vector2i -> true: frame cells inside the class silhouette (empty = whole grid; not saved)
 
 
 # A new layout has every grid cell built as hull; call set_hull_rect() for a smaller start.
@@ -74,6 +76,8 @@ func hull_cells() -> Array:
 func can_build_hull(col: int, row: int) -> int:
 	if col < 0 or row < 0 or col >= cols or row >= rows:
 		return ERR_OUT_OF_GRID
+	if not in_shape(col, row):
+		return ERR_OUT_OF_SHAPE
 	if _hull.has(Vector2i(col, row)):
 		return ERR_HULL_EXISTS
 	if not _hull.is_empty():
@@ -83,6 +87,40 @@ func can_build_hull(col: int, row: int) -> int:
 				touching = true
 		if not touching:
 			return ERR_NOT_ADJACENT
+	return OK
+
+
+# Frame cells new hull may use (ShipShape.mask). Built hull outside it stays (older saves).
+func set_mask(m: Dictionary) -> void:
+	_mask = m.duplicate()
+
+
+func in_shape(col: int, row: int) -> bool:
+	return _mask.is_empty() or _mask.has(Vector2i(col, row))
+
+
+# Moves hull, rooms and their decorations / crew by (dx, dy). Fails if anything would leave the grid.
+func shift(dx: int, dy: int) -> int:
+	if dx == 0 and dy == 0:
+		return OK
+	for cell in _hull:
+		var n: Vector2i = cell + Vector2i(dx, dy)
+		if n.x < 0 or n.y < 0 or n.x >= cols or n.y >= rows:
+			return ERR_OUT_OF_GRID
+	for id in _modules:
+		var m: Dictionary = _modules[id]
+		var size := _size(m["def"])
+		var c := int(m["col"]) + dx
+		var r := int(m["row"]) + dy
+		if c < 0 or r < 0 or c + size.x > cols or r + size.y > rows:
+			return ERR_OUT_OF_GRID
+	var moved := {}
+	for cell in _hull:
+		moved[cell + Vector2i(dx, dy)] = true
+	_hull = moved
+	for id in _modules:
+		_modules[id]["col"] = int(_modules[id]["col"]) + dx
+		_modules[id]["row"] = int(_modules[id]["row"]) + dy
 	return OK
 
 

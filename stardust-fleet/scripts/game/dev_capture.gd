@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "zoom", "battle"]
+var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "battle"]
 var _wait := 1.5
 var _count := 0
 
@@ -68,12 +68,34 @@ func _show(screen: Node, step: String) -> void:
 			screen.buy_ship(2)
 			screen.state.mount_part("part_solar_01")
 			screen.clear_selection()
+		"outside":
+			screen.set_exterior_view(true)
 		"zoom":
+			screen.set_exterior_view(false)
 			screen.zoom_camera(2.2, Vector2(130, 260))
+		"cruiser", "flagship":
+			_buy_class(screen, 7 if step == "cruiser" else 8, "ember" if step == "cruiser" else "works")
+			screen.set_exterior_view(true)
+		"cruiser_in", "flagship_in":
+			screen.set_exterior_view(false)
 		"battle":
 			screen.reset_camera()
 			var r := {"mission_id": "mission_ch1_patrol", "outcome": "success", "crew": screen.state.crew_roster.ids()}
 			screen._play_battle(r)
+
+
+# Shot-only: adopts a big ship class and an unlocked race style on the throwaway save.
+func _buy_class(screen: Node, tier: int, style: String) -> void:
+	var g: GameState = screen.state
+	for c in g.ship_classes:
+		if g.class_tier(c) == tier:
+			g._adopt_class(c)
+	g.outfit.style = style
+	g.outfit.ship_name = "Ju-%d" % tier
+	g.progress["voyages"] = int(g.progress.get("voyages", 0)) + 60
+	screen.close_page()
+	screen.reset_camera()
+	screen.clear_selection()
 
 
 # Plays a few early moves on the (throwaway) shot save.

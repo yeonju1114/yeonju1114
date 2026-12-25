@@ -368,3 +368,30 @@ func test_storage_and_exterior_pages() -> void:
 	mount.pressed.emit()
 	assert_eq(s.state.outfit.parts, ["part_engine_01"], "mounted by button")
 	s.free()
+
+
+# ship_design.md 1-4, 6, 7: style buttons, name, repaint, exterior view toggle.
+func test_exterior_style_name_and_view() -> void:
+	var s := _real_screen()
+	s.state.resources["credit"] = BigNum.from_float(5000.0)
+	s.open_page("exterior")
+	var white := _find(s.buttons_in("exterior"), "style", "white")
+	assert_true(white != null and white.disabled, "android style locked without android crew")
+	assert_true(not _find(s.buttons_in("exterior"), "style", "patch").disabled, "patchwork always open")
+	assert_eq(s.choose_style("white"), GameState.ERR_STYLE_LOCKED, "locked style refused")
+	assert_eq(s.rename_ship("  Hanbyeol  "), GameState.OK, "renamed")
+	assert_eq(s.state.outfit.ship_name, "Hanbyeol", "name trimmed")
+	assert_eq(s.rename_ship("x".repeat(OutfitRules.NAME_MAX + 1)), GameState.ERR_BAD_NAME, "too long refused")
+	assert_true(_find(s.buttons_in("exterior"), "repaint", true).disabled, "new hull needs no repaint")
+	s.state.outfit.wear_patches = 2
+	s.open_page("exterior")
+	assert_true(not _find(s.buttons_in("exterior"), "repaint", true).disabled, "patched hull can be repainted")
+	assert_eq(s.repaint_ship(), GameState.OK, "repainted")
+	assert_eq(s.state.wear_state(), "new", "looks new again")
+	s.close_page()
+	s.set_exterior_view(true)
+	assert_true(s._ship_view.exterior, "exterior view on")
+	assert_eq(s.get_cell_buttons().size(), 0, "no cell buttons over the closed hull")
+	s.set_exterior_view(false)
+	assert_true(s.get_cell_buttons().size() > 0, "cell buttons back in the cutaway")
+	s.free()

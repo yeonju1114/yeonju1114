@@ -90,6 +90,8 @@ var _time_labels := {}  # active index -> Label (-1 = next mission timer)
 var _overlay: Control
 var _popups: Array = []  # [{title, lines}]
 var _battle: Control
+var _view_button: Button  # cutaway / exterior toggle on the ship view (ship_design.md 7)
+var _name_edit: LineEdit
 
 
 func _ready() -> void:
@@ -221,6 +223,11 @@ func _build_ui() -> void:
 	_ship_clip.add_child(_ship_view)
 	_grid = Control.new()
 	_ship_clip.add_child(_grid)
+	_view_button = UiKit.button(tr("ui.view.exterior"), toggle_exterior_view)
+	_view_button.focus_mode = Control.FOCUS_NONE
+	_view_button.position = SHIP_VIEW.position + Vector2(8, 8)
+	_view_button.size = Vector2(150, 28)
+	add_child(_view_button)
 	_build_side_panel()
 	_rect(DIALOGUE, UiKit.c(Palette.BG_DEEP))
 	_status_label = _label(DIALOGUE)
@@ -519,6 +526,10 @@ func _rebuild_grid() -> void:
 		for col in state.layout.cols:
 			if MainScreenModel.cell_owner(state, col, row) != 0:
 				continue
+			if not state.layout.is_hull(col, row) and not state.layout.in_shape(col, row):
+				continue  # outside the tier silhouette (ship_design.md 3-3)
+			if _ship_view.exterior:
+				continue
 			var b := Button.new()
 			b.focus_mode = Control.FOCUS_NONE
 			b.position = Vector2(col * CELL, row * CELL)
@@ -531,6 +542,8 @@ func _rebuild_grid() -> void:
 			b.pressed.connect(select_cell.bind(col, row))
 			_grid.add_child(b)
 			_cell_buttons.append(b)
+	if _ship_view.exterior:
+		return
 	for r in MainScreenModel.rooms(state):
 		_grid.add_child(_room_tile(r))
 
@@ -1411,10 +1424,59 @@ func unequip_slot(slot: String) -> int:
 
 # ---------------------------------------------------------------- exterior page (design.md 3-7)
 
+# Cutaway (rooms) <-> closed hull (exterior) on the ship view.
+func toggle_exterior_view() -> void:
+	set_exterior_view(not _ship_view.exterior)
+
+
+func set_exterior_view(on: bool) -> void:
+	_ship_view.exterior = on
+	_view_button.text = tr("ui.view.cutaway") if on else tr("ui.view.exterior")
+	_ship_view.queue_redraw()
+	_rebuild_grid()
+
+
 func _rebuild_exterior_page() -> void:
 	var list: VBoxContainer = _page_lists["exterior"]
 	UiKit.clear(list)
+	var preview := ExteriorPreview.new()
+	preview.state = state
+	preview.custom_minimum_size = Vector2(0, 190)
+	list.add_child(preview)
 	list.add_child(UiKit.wrap_label(tr("ui.exterior_help"), Palette.TEXT_DIM))
+	var sh := UiKit.hrow()
+	var sl := UiKit.label(tr("ui.ship_style"), Palette.SELECT)
+	sl.custom_minimum_size = Vector2(120, 0)
+	sh.add_child(sl)
+	var styles := state.available_styles()
+	for st in ShipShape.STYLES:
+		var sb := UiKit.button(tr("ship_style." + st), choose_style.bind(st), not styles.has(st))
+		sb.set_meta("style", st)
+		if not styles.has(st):
+			sb.tooltip_text = tr("ship_style.%s.hint" % st)
+		if state.outfit.style == st:
+			sb.add_theme_color_override("font_color", UiKit.c(Palette.SELECT))
+		sh.add_child(sb)
+	list.add_child(sh)
+	var nh := UiKit.hrow()
+	var nl := UiKit.label(tr("ui.ship_name"), Palette.SELECT)
+	nl.custom_minimum_size = Vector2(120, 0)
+	nh.add_child(nl)
+	_name_edit = LineEdit.new()
+	_name_edit.max_length = OutfitRules.NAME_MAX
+	_name_edit.placeholder_text = tr("ship.default_name")
+	_name_edit.text = state.outfit.ship_name
+	_name_edit.custom_minimum_size = Vector2(320, 0)
+	_name_edit.text_submitted.connect(func(tx: String) -> void: rename_ship(tx))
+	nh.add_child(_name_edit)
+	nh.add_child(UiKit.button(tr("ui.rename"), func() -> void: rename_ship(_name_edit.text)))
+	var wear := state.wear_state()
+	nh.add_child(UiKit.label("  %s: %s" % [tr("ui.wear"), tr("wear." + wear)], Palette.TEXT_DIM))
+	var rb := UiKit.button("%s (%s %d)" % [tr("ui.repaint"), tr("res.credit"), int(OutfitRules.REPAINT_COST)], repaint_ship,
+		wear == "new")
+	rb.set_meta("repaint", true)
+	nh.add_child(rb)
+	list.add_child(nh)
 	for ch in OutfitRules.PAINT_CHANNELS:
 		var h := UiKit.hrow()
 		var l := UiKit.label(tr("paint." + ch), Palette.SELECT)
@@ -1437,6 +1499,14 @@ func _rebuild_exterior_page() -> void:
 		var b := UiKit.button("%s %s" % [_item_name(state.outfit.parts[i]), tr("ui.unmount")], unmount_part.bind(i))
 		b.set_meta("part_slot", i)
 		mounted.add_child(b)
+		var mount := str(state.part_defs.get(state.outfit.parts[i], {}).get("mount", ""))
+		var spots := state.hardpoints(mount)
+		if spots.size() > 1:
+			var cur := int(state.outfit.part_spots[i]) if i < state.outfit.part_spots.size() else -1
+			var nb := UiKit.button(tr("ui.part_spot") % [str(cur + 1) if cur >= 0 else tr("ui.auto"), spots.size()],
+				move_part.bind(i, (cur + 1) % spots.size()))
+			nb.set_meta("part_spot", i)
+			mounted.add_child(nb)
 	if state.outfit.parts.is_empty():
 		mounted.add_child(UiKit.label(tr("ui.no_parts"), Palette.TEXT_DIM))
 	list.add_child(mounted)
@@ -1459,6 +1529,45 @@ func _rebuild_exterior_page() -> void:
 		mb.set_meta("part_mount", id)
 		h.add_child(mb)
 		list.add_child(h)
+
+
+func choose_style(style: String) -> int:
+	var err := state.set_ship_style(style)
+	_rebuild_exterior_page()
+	_ship_view.queue_redraw()
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.style_set")
+	return GameState.OK
+
+
+func rename_ship(text: String) -> int:
+	var err := state.set_ship_name(text)
+	_rebuild_exterior_page()
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.ship_named")
+	return GameState.OK
+
+
+func repaint_ship() -> int:
+	var err := state.repaint()
+	_rebuild_exterior_page()
+	_ship_view.queue_redraw()
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.repainted")
+	return GameState.OK
+
+
+func move_part(index: int, spot: int) -> int:
+	var err := state.set_part_spot(index, spot)
+	_rebuild_exterior_page()
+	_ship_view.queue_redraw()
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.part_moved")
+	return GameState.OK
 
 
 func choose_paint(channel: String, index: int) -> int:

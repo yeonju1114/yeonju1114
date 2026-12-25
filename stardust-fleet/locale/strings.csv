@@ -403,7 +403,7 @@ ui.equip_title,승무원 장비,Crew gear,
 ui.empty_slot,비어 있음,Empty,
 ui.equip,장착,Equip,
 ui.unequip,빼기,Remove,
-ui.exterior_help,선체 색·줄·무늬·엠블럼을 바꾸고 외부 부품을 달아요. 처음 고르는 색은 크레딧으로 한 번만 사요. 부품 슬롯은 함선 등급 + 1개예요.,Paint and parts.,
+ui.exterior_help,"양식·색·줄·무늬·엠블럼·창문 불빛을 바꾸고 외부 부품을 달아요. 양식은 그 종족 승무원이 있으면 열려요. 부품 슬롯은 함선 등급 + 1개예요.",Style paint and parts.,
 ui.part_slots,외부 부품 %d / %d,Parts %d / %d,
 ui.no_parts,단 부품 없음,No parts,
 ui.unmount,떼기,Remove,
@@ -422,3 +422,42 @@ desc.module_cargo_hold,항해 화물칸이 레벨마다 15% 늘어납니다 (5�
 desc.module_workshop,재료로 장비를 만듭니다. 레벨이 곧 만들 수 있는 장비 등급입니다.,,v2.3
 desc.module_med_bay,기본 분위기 3과 장식 지점 2개. 지친 승무원이 쉬는 곳입니다.,,v2.3
 desc.module_gun_deck,약탈 전투력이 레벨마다 20 오르고 해적 조우가 5% 줄어듭니다 (5레벨까지).,,v2.3
+paint.lights,창문 불빛,Window lights,ship v3.1
+paint.lights.0,따뜻한 노랑,Warm,ship v3.1
+paint.lights.1,하늘빛,Sky,ship v3.1
+paint.lights.2,연두빛,Mint,ship v3.1
+paint.lights.3,주홍빛,Ember,ship v3.1
+paint.lights.4,보랏빛,Violet,ship v3.1
+ui.ship_style,함선 양식,Style,ship v3.1
+ship_style.patch,덧댄 고철,Patchwork,ship v3.1
+ship_style.white,백색 곡선,White curve,ship v3.1
+ship_style.ember,불씨 가시,Ember spike,ship v3.1
+ship_style.coral,산호 생체,Coral,ship v3.1
+ship_style.works,공장 골조,Works,ship v3.1
+ship_style.vessel,에테르 그릇,Vessel,ship v3.1
+ship_style.patch.hint,처음부터 쓸 수 있어요,Always available,ship v3.1
+ship_style.white.hint,안드로이드 승무원이 있으면 열려요,Needs an android crew,ship v3.1
+ship_style.ember.hint,악마 승무원이 있으면 열려요,Needs a demon crew,ship v3.1
+ship_style.coral.hint,외계 생명체 승무원이 있으면 열려요,Needs a xeno crew,ship v3.1
+ship_style.works.hint,사이보그 승무원이 있으면 열려요,Needs a cyborg crew,ship v3.1
+ship_style.vessel.hint,에테르 승무원이 있으면 열려요,Needs an ether crew,ship v3.1
+ui.ship_name,함선 이름,Ship name,ship v3.1
+ui.rename,이름 정하기,Rename,ship v3.1
+ship.default_name,별먼지호,Stardust,ship v3.1
+ui.wear,선체 상태,Hull,ship v3.1
+wear.new,새것,New,ship v3.1
+wear.used,낡음,Worn,ship v3.1
+wear.patched,덧댐 자국,Patched,ship v3.1
+ui.repaint,새로 칠하기,Repaint,ship v3.1
+ui.part_spot,자리 %s/%d,Spot %s/%d,ship v3.1
+ui.auto,자동,Auto,ship v3.1
+ui.view.exterior,외부 보기,Exterior,ship v3.1
+ui.view.cutaway,내부 보기,Cutaway,ship v3.1
+msg.style_set,함선 양식을 바꿨어요.,Style changed.,ship v3.1
+msg.ship_named,함선 이름을 정했어요.,Ship renamed.,ship v3.1
+msg.repainted,선체를 새로 칠했어요.,Repainted.,ship v3.1
+msg.part_moved,부품 자리를 옮겼어요.,Part moved.,ship v3.1
+ui.err.out_of_shape,이 함선의 모양 밖이에요.,Outside this ship's shape.,ship v3.1
+ui.err.style_locked,아직 열리지 않은 양식이에요.,Style not unlocked yet.,ship v3.1
+ui.err.bad_name,이름은 16자까지예요.,Names are up to 16 characters.,ship v3.1
+ui.err.bad_part_spot,그 자리에는 달 수 없어요.,Can't mount there.,ship v3.1

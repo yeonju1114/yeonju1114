@@ -7,15 +7,19 @@ extends RefCounted
 # NEEDS CONFIRMATION: every value below is an initial proposal to tune in the beta.
 
 const SLOTS := ["weapon", "armor", "tool"]
-const PAINT_CHANNELS := ["hull", "stripe", "pattern", "emblem"]
+const PAINT_CHANNELS := ["hull", "stripe", "pattern", "emblem", "lights"]
 # Colors for hull / stripe; index 0 of hull keeps the palette's own hull colors.
 const HULL_COLORS := ["", "#3d5a80", "#5f6b3a", "#c9ccd1", "#9b2f2f", "#2b2d36"]
 const STRIPE_COLORS := ["#e0b040", "#e8e8e8", "#d0503c", "#4fb3d9", "#7dff9a", "#b07ae0"]
 const PATTERNS := ["none", "stripe", "double", "hazard"]
 const EMBLEMS := ["none", "star", "skull", "coin", "wing", "planet"]
-const PAINT_COUNT := {"hull": 6, "stripe": 6, "pattern": 4, "emblem": 6}
-const PAINT_COST := {"hull": 200.0, "stripe": 100.0, "pattern": 150.0, "emblem": 300.0}  # credits, once per option
+const PAINT_COUNT := {"hull": 6, "stripe": 6, "pattern": 4, "emblem": 6, "lights": 5}
+const PAINT_COST := {"hull": 200.0, "stripe": 100.0, "pattern": 150.0, "emblem": 300.0, "lights": 150.0}  # credits, once per option
 const PAINT_RESOURCE := "credit"
+const NAME_MAX := 16                # ship nameplate characters
+const LIGHT_COLORS := ["#ffd27a", "#8fd8ff", "#9affc8", "#ff9a7a", "#e8dcff"]  # window lights, index 0 = warm default
+const WEAR_USED_VOYAGES := 50       # voyages since the last repaint before the hull looks used
+const REPAINT_COST := 100.0         # credits for "paint like new"
 
 const PART_SLOTS_BASE := 1         # exterior part slots = base + ship tier
 const INTERVAL_MIN := 0.5          # engines can halve the voyage interval at most
@@ -116,3 +120,12 @@ static func roll_drops(role: String, outcome: String, rng: RandomNumberGenerator
 
 static func paint_cost(channel: String) -> float:
 	return float(PAINT_COST.get(channel, 0.0))
+
+
+# Cosmetic wear: "new", "used" (WEAR_USED_VOYAGES since the last repaint) or "patched" (a failed or robbed voyage since).
+static func wear_state(voyages: int, wear_base: int, patches: int) -> String:
+	if patches > 0:
+		return "patched"
+	if voyages - wear_base >= WEAR_USED_VOYAGES:
+		return "used"
+	return "new"

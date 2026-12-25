@@ -47,7 +47,12 @@ static func draw_hull(ci: CanvasItem, origin: Vector2, layout: ShipLayout, t: fl
 	if cells.is_empty():
 		return
 	var paint: Dictionary = look.get("paint", {})
+	var st := str(look.get("style", "patch"))
 	_set_hull_colors(int(paint.get("hull", 0)))
+	if st != "patch" and int(paint.get("hull", 0)) <= 0:
+		_hull_mid = ShipStyleArt.hull_color(st)
+		_hull_light = _hull_mid.lightened(0.25)
+		_hull_dark = _hull_mid.darkened(0.35)
 	var has_cell := {}
 	for cell in cells:
 		has_cell[cell] = true
@@ -58,8 +63,11 @@ static func draw_hull(ci: CanvasItem, origin: Vector2, layout: ShipLayout, t: fl
 		min_c = mini(min_c, cell.x)
 		max_c = maxi(max_c, cell.x)
 		min_r = mini(min_r, cell.y)
-	_engines(ci, origin, cells, min_c, t)
-	_nose(ci, origin, cells, max_c, paint)
+	if st == "patch":
+		_engines(ci, origin, cells, min_c, t)
+		_nose(ci, origin, cells, max_c, paint)
+	else:
+		_style_ends(ci, origin, cells, min_c, max_c, st, look, t)
 	for cell in cells:
 		ci.draw_rect(_cell_rect(origin, cell).grow(PLATE + 2.0), c(Palette.OUTLINE))
 	for cell in cells:
@@ -81,6 +89,24 @@ static func draw_hull(ci: CanvasItem, origin: Vector2, layout: ShipLayout, t: fl
 	for cell in cells:
 		draw_empty_deck(ci, _cell_rect(origin, cell))
 	_mast(ci, origin, cells, min_r, t)
+
+
+# Engines and bow in a race style (ship_design.md 1-4) for the cutaway view.
+static func _style_ends(ci: CanvasItem, origin: Vector2, cells: Array, min_c: int, max_c: int, st: String, look: Dictionary,
+		t: float) -> void:
+	var top := 99999.0
+	var bottom := -99999.0
+	for cell in cells:
+		var r := _cell_rect(origin, cell)
+		if cell.x == min_c:
+			ShipStyleArt.draw_engine(ci, Rect2(r.position.x - PLATE - 26.0, r.position.y + 10.0, 26.0, CELL - 20.0), st, CELL * 0.5,
+				t, look)
+		if cell.x == max_c:
+			top = minf(top, r.position.y)
+			bottom = maxf(bottom, r.end.y)
+	var x := origin.x + (max_c + 1) * CELL + PLATE
+	var h := bottom - top + PLATE * 2.0
+	ShipStyleArt.draw_bow(ci, Rect2(x - 2.0, top - PLATE + h * 0.1, 18.0 + minf(h * 0.22, 60.0), h * 0.8), st, CELL * 0.4, look)
 
 
 static func _cell_rect(origin: Vector2, cell: Vector2i) -> Rect2:
@@ -162,10 +188,12 @@ static func _mast(ci: CanvasItem, origin: Vector2, cells: Array, min_r: int, t: 
 # draw_hull look from a ShipOutfit and ship_part.json defs.
 static func outfit_look(outfit: ShipOutfit, part_defs: Dictionary) -> Dictionary:
 	var parts: Array = []
-	for id in outfit.parts:
-		var def: Dictionary = part_defs.get(id, {})
-		parts.append({"mount": str(def.get("mount", "")), "effect": str(def.get("effect", ""))})
-	return {"paint": outfit.paint, "parts": parts}
+	for i in outfit.parts.size():
+		var def: Dictionary = part_defs.get(outfit.parts[i], {})
+		var spot := int(outfit.part_spots[i]) if i < outfit.part_spots.size() else -1
+		parts.append({"mount": str(def.get("mount", "")), "effect": str(def.get("effect", "")), "spot": spot})
+	return {"paint": outfit.paint, "parts": parts, "style": outfit.style, "name": outfit.ship_name,
+		"spots": outfit.part_spots.duplicate()}
 
 
 static var _hull_mid := Color.WHITE
@@ -259,9 +287,12 @@ static func part_anchors(origin: Vector2, layout: ShipLayout, look: Dictionary) 
 			var other: Vector2i = cell + (Vector2i(0, -1) if mount == "top" else Vector2i(0, 1))
 			if not has_cell.has(other):
 				edge.append(cell)
-		edge.sort_custom(func(a, b): return a.x < b.x)
+		edge.sort_custom(func(a, b): return a.x < b.x or (a.x == b.x and a.y < b.y))
 		for k in mine.size():
 			var cell: Vector2i = edge[mini(int((k + 0.5) * edge.size() / mine.size()), edge.size() - 1)]
+			var sp := int(mine[k].get("spot", -1))
+			if sp >= 0 and sp < edge.size():
+				cell = edge[sp]
 			var r := _cell_rect(origin, cell)
 			out.append({"at": Vector2(r.get_center().x, r.position.y - PLATE if mount == "top" else r.end.y + PLATE),
 				"effect": str(mine[k].get("effect", "")), "up": mount == "top", "rear": false})
@@ -802,3 +833,113 @@ static func _closed(pts: PackedVector2Array) -> PackedVector2Array:
 	var out := pts.duplicate()
 	out.append(pts[0])
 	return out
+
+
+
+# ------------------------------------------------------------------ exterior view (ship_design.md 2, 5, 6, 7)
+
+static var _font: Font
+
+
+# [origin, zoom] that fit the whole closed hull of a tier into area (screen rect), for draw_exterior.
+static func exterior_fit(area: Rect2, layout: ShipLayout, tier: int) -> Array:
+	var box := ShipShape.room_box(tier)
+	var bb := ShipStyleArt.bbox(tier)
+	var grid := Vector2(layout.cols, layout.rows) * CELL
+	var unit := grid.x / box.size.x  # draw_exterior maps room_box onto the grid width
+	var need := bb.size * unit
+	var zoom := minf(area.size.x / need.x, area.size.y / maxf(need.y, grid.y))
+	var y := area.position.y + (area.size.y - grid.y * zoom) * 0.5
+	var bb_left := area.position.x + (area.size.x - need.x * zoom) * 0.5
+	var x := bb_left + (box.position.x - bb.position.x) * unit * zoom
+	return [Vector2(x, y), zoom]
+
+
+# Closed hull: the tier archetype in its race style laid over the frame grid, with paint, emblem, nameplate,
+# wear marks and exterior parts. look: outfit_look() plus {"wear": "new" | "used" | "patched", "default_name": text}.
+# Draws in screen units (origin = grid top-left on screen, zoom = grid zoom); call with no canvas transform set.
+static func draw_exterior(ci: CanvasItem, origin: Vector2, zoom: float, layout: ShipLayout, tier: int, look: Dictionary,
+		t: float) -> void:
+	var box := ShipShape.room_box(tier)
+	var cell := CELL * zoom * layout.cols / box.size.x
+	var org := Vector2(origin.x - box.position.x * cell,
+		origin.y + (layout.rows * CELL * zoom - box.size.y * cell) * 0.5 - box.position.y * cell)
+	var st := str(look.get("style", "patch"))
+	ShipStyleArt.draw_ship(ci, org, cell, tier, st, look, t)
+	var paint: Dictionary = look.get("paint", {})
+	var stripe := Color(OutfitRules.STRIPE_COLORS[clampi(int(paint.get("stripe", 0)), 0, 5)])
+	var main := Rect2()
+	var bow := Rect2()
+	for b in ShipShape.blocks(tier):
+		var r := Rect2(org + Vector2(b[1], b[2]) * cell, Vector2(b[3], b[4]) * cell)
+		if b[0] == "hull":
+			if r.size.x > main.size.x:
+				main = r
+			if int(paint.get("pattern", 0)) > 0:
+				ci.draw_rect(Rect2(r.position.x + cell * 0.3, r.position.y + r.size.y * 0.62, r.size.x - cell * 0.6, cell * 0.22), stripe)
+		elif b[0] == "bow" and bow.size.x == 0.0:
+			bow = r
+	_wear_marks(ci, main, cell, str(look.get("wear", "new")))
+	var emblem := int(paint.get("emblem", 0))
+	if emblem > 0 and bow.size.x > 0.0:
+		draw_emblem(ci, Vector2(bow.position.x + bow.size.x * 0.3, bow.get_center().y + bow.size.y * 0.1), cell * 0.38, emblem, stripe)
+	var name := str(look.get("name", ""))
+	if name.is_empty():
+		name = str(look.get("default_name", ""))
+	if not name.is_empty() and main.size.x > 0.0:
+		if _font == null:
+			_font = load("res://assets/fonts/Galmuri9.ttf")
+		var fs := int(clampf(cell * 0.38, 9.0, 22.0))
+		var w := _font.get_string_size(name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 12.0
+		var plate := Rect2(main.end.x - w - cell * 0.4, main.end.y - fs - 12.0, w, fs + 6.0)
+		ci.draw_rect(plate, Color("#2a2226"))
+		ci.draw_rect(plate, c(Palette.OUTLINE), false, 1.0)
+		ci.draw_string(_font, plate.position + Vector2(6, fs), name, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color("#ffd77a"))
+	_exterior_parts(ci, org, cell, tier, layout, origin, zoom, look, t)
+
+
+static func _wear_marks(ci: CanvasItem, r: Rect2, cell: float, wear: String) -> void:
+	if r.size.x <= 0.0:
+		return
+	match wear:
+		"used":
+			for k in 6:
+				var p := Vector2(r.position.x + r.size.x * (0.1 + k * 0.15), r.position.y + r.size.y * (0.25 + (k % 2) * 0.45))
+				ci.draw_circle(p, cell * 0.45, Color(0, 0, 0, 0.18))
+				ci.draw_line(p + Vector2(-cell * 0.3, 0), p + Vector2(cell * 0.3, -cell * 0.1), Color(1, 1, 1, 0.15), 1.0)
+		"patched":
+			var cols := [Color("#6f7a5a"), Color("#9a6a3a"), Color("#5a6a7a"), Color("#8a8a7a")]
+			for k in 4:
+				var pr := Rect2(r.position.x + r.size.x * (0.15 + k * 0.2), r.position.y + r.size.y * (0.2 + (k % 2) * 0.35),
+					cell * 0.9, cell * 0.6)
+				ci.draw_rect(pr, cols[k])
+				ci.draw_rect(pr, c(Palette.OUTLINE), false, 1.0)
+				for q in 4:
+					ci.draw_circle(pr.position + Vector2(cell * 0.12 + q * cell * 0.22, cell * 0.1), 1.0, c(Palette.OUTLINE))
+
+
+# Parts on the silhouette edge above / below the hardpoint column (same spot rules as the cutaway).
+static func _exterior_parts(ci: CanvasItem, org: Vector2, cell: float, tier: int, layout: ShipLayout, origin: Vector2,
+		zoom: float, look: Dictionary, t: float) -> void:
+	var cut := part_anchors(Vector2.ZERO, layout, look)
+	for a in cut:
+		var x: float = origin.x + a["at"].x * zoom
+		var top := 99999.0
+		var bottom := -99999.0
+		var stern := 99999.0
+		for b in ShipShape.blocks(tier):
+			if not (b[0] in ShipShape.ROOM_KINDS):
+				continue
+			var r := Rect2(org + Vector2(b[1], b[2]) * cell, Vector2(b[3], b[4]) * cell)
+			stern = minf(stern, r.position.x)
+			if x >= r.position.x and x <= r.end.x:
+				top = minf(top, r.position.y)
+				bottom = maxf(bottom, r.end.y)
+		if top > 99998.0:
+			continue
+		var at := Vector2(x, top if a["up"] else bottom)
+		if a["rear"]:
+			at = Vector2(stern + cell * 0.6, (top - cell * 0.5) if a["up"] else (bottom + cell * 0.5))
+		ci.draw_set_transform(at, 0.0, Vector2.ONE * PART_SCALE * zoom)
+		draw_part(ci, Vector2.ZERO, a["effect"], a["up"] or a["rear"], t)
+		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

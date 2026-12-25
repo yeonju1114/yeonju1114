@@ -36,6 +36,10 @@ const ERROR_KEYS := {
 	GameState.ERR_NO_WORKSHOP: "ui.err.no_workshop",
 	GameState.ERR_SLOTS_FULL: "ui.err.part_slots_full",
 	GameState.ERR_WRONG_SLOT: "ui.err.wrong_slot",
+	ShipLayout.ERR_OUT_OF_SHAPE: "ui.err.out_of_shape",
+	GameState.ERR_STYLE_LOCKED: "ui.err.style_locked",
+	GameState.ERR_BAD_NAME: "ui.err.bad_name",
+	GameState.ERR_BAD_SPOT: "ui.err.bad_part_spot",
 }
 const COIN_ORDER := ["route_coin", "signal_coin", "awakening_shard"]
 const ALWAYS_SHOWN_COINS := ["route_coin", "signal_coin"]

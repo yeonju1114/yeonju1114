@@ -10,8 +10,13 @@ extends RefCounted
 var items := {}     # item or part id -> count (> 0)
 var equip := {}     # crew id -> {slot: item id}
 var parts: Array = []   # mounted part ids in slot order
-var paint := {"hull": 0, "stripe": 0, "pattern": 0, "emblem": 0}
-var unlocked := {"hull": 1, "stripe": 1, "pattern": 1, "emblem": 1}  # bit mask, option 0 always owned
+var paint := {"hull": 0, "stripe": 0, "pattern": 0, "emblem": 0, "lights": 0}
+var unlocked := {"hull": 1, "stripe": 1, "pattern": 1, "emblem": 1, "lights": 1}  # bit mask, option 0 always owned
+var style := ShipShape.BASE_STYLE  # race style shape language (ship_design.md 1-4)
+var ship_name := ""                # nameplate; "" shows the default name (ship_design.md 6-2)
+var part_spots: Array = []         # hardpoint index per mounted part, -1 = automatic (ship_design.md 5-3)
+var wear_base := 0                 # voyage count at the last repaint (ship_design.md 6-1, cosmetic only)
+var wear_patches := 0              # failed or robbed voyages since the last repaint
 
 
 func add_item(id: String, count: int = 1) -> bool:
@@ -112,7 +117,8 @@ func _equipped_ids() -> Array:
 
 func to_dict() -> Dictionary:
 	return {"items": items.duplicate(), "equip": equip.duplicate(true), "parts": parts.duplicate(),
-		"paint": paint.duplicate(), "unlocked": unlocked.duplicate()}
+		"paint": paint.duplicate(), "unlocked": unlocked.duplicate(), "style": style, "ship_name": ship_name,
+		"part_spots": part_spots.duplicate(), "wear_base": wear_base, "wear_patches": wear_patches}
 
 
 # Returns null on a malformed section. Missing sections take defaults (saves before outfit existed).
@@ -159,4 +165,24 @@ static func from_dict(d) -> ShipOutfit:
 				if not JsonCheck.whole(src[ch], pair[2]):
 					return null
 				pair[1][ch] = int(src[ch])
+	var st = d.get("style", ShipShape.BASE_STYLE)
+	if not JsonCheck.text(st) or not ShipShape.STYLES.has(str(st)):
+		return null
+	o.style = str(st)
+	var nm = d.get("ship_name", "")
+	if typeof(nm) != TYPE_STRING or nm.length() > OutfitRules.NAME_MAX:
+		return null
+	o.ship_name = nm
+	var sp = d.get("part_spots", [])
+	if typeof(sp) != TYPE_ARRAY:
+		return null
+	for v in sp:
+		if not JsonCheck.whole(v, -1):
+			return null
+		o.part_spots.append(int(v))
+	for key in ["wear_base", "wear_patches"]:
+		var v = d.get(key, 0)
+		if not JsonCheck.whole(v, 0):
+			return null
+		o.set(key, int(v))
 	return o

@@ -23,6 +23,9 @@ const ERR_SHIP_OWNED := 111      # same or bigger ship class already owned
 const ERR_NO_WORKSHOP := 112     # crafting needs a workshop of the item's grade level
 const ERR_SLOTS_FULL := 113      # every exterior part slot is in use
 const ERR_WRONG_SLOT := 114      # item is not equipment for that slot
+const ERR_STYLE_LOCKED := 115    # ship style needs a crew of its race (ship_design.md 1-4)
+const ERR_BAD_NAME := 116        # ship name too long
+const ERR_BAD_SPOT := 117        # hardpoint index out of range or taken
 
 # NEEDS CONFIRMATION: initial proposals, tune in prototype.
 const LEVEL_COST_GROWTH := 1.10  # level-up cost = build_cost * growth^level (design.md: 1.07 ~ 1.15)
@@ -295,6 +298,21 @@ func fit_frame() -> void:
 		return
 	layout.resize_grid(maxi(layout.cols, int(c.get("grid_cols", 0))), maxi(layout.rows, int(c.get("grid_rows", 0))),
 		layout.chapter)
+	var m := ShipShape.mask(ship_tier(), layout.cols, layout.rows)
+	var cells: Array = layout.hull_cells()
+	var outside := false
+	for cell in cells:
+		if not m.has(cell):
+			outside = true
+	if outside:  # older saves: move the hull into the silhouette when it fits as a whole
+		var off := ShipShape.fit_offset(m, cells, layout.cols, layout.rows)
+		var fits := true
+		for cell in cells:
+			if not m.has(cell + off):
+				fits = false
+		if fits:
+			layout.shift(off.x, off.y)
+	layout.set_mask(m)
 
 
 # Removes a room (no refund). Its decorations go back to the inventory, its crew become idle.
@@ -670,14 +688,33 @@ func current_ship_class() -> Dictionary:
 	return c if not c.is_empty() else _class_for(layout.chapter)
 
 
-# Bigger frame and the class start hull added to the current hull; rooms keep their cells.
+# Bigger frame, the ship moved into the new class silhouette (ShipShape) and the class start hull added
+# inside it; rooms, decorations and crew move with the hull (ship_design.md 3-3).
 func _adopt_class(c: Dictionary) -> void:
 	progress["ship_tier"] = class_tier(c)
 	layout.resize_grid(maxi(layout.cols, int(c.get("grid_cols", 0))), maxi(layout.rows, int(c.get("grid_rows", 0))),
 		layout.chapter)
+	var m := ShipShape.mask(class_tier(c), layout.cols, layout.rows)
 	var start: Dictionary = c.get("start_hull", {}) if c.get("start_hull") is Dictionary else {}
-	if not start.is_empty():
-		layout.add_hull_rect(0, 0, int(start.get("cols", 0)), int(start.get("rows", 0)))
+	var cells: Array = layout.hull_cells()
+	var lo := Vector2i.ZERO
+	if not cells.is_empty():
+		lo = Vector2i(999, 999)
+		for cell in cells:
+			lo = Vector2i(mini(lo.x, cell.x), mini(lo.y, cell.y))
+	var rect: Array = []
+	for r in int(start.get("rows", 0)):
+		for col in int(start.get("cols", 0)):
+			var cell := lo + Vector2i(col, r)
+			if cell.x < layout.cols and cell.y < layout.rows:
+				rect.append(cell)
+	var off := ShipShape.fit_offset(m, cells + rect, layout.cols, layout.rows)
+	layout.shift(off.x, off.y)
+	for cell in rect:
+		var at: Vector2i = cell + off
+		if m.is_empty() or m.has(at):
+			layout.add_hull_rect(at.x, at.y, 1, 1)
+	layout.set_mask(m)
 
 
 # ---------------------------------------------------------------- shipyard (design.md 3-5)
@@ -830,6 +867,8 @@ func _apply_voyage(r: Dictionary) -> void:
 	progress["notoriety"] = clampi(int(progress.get("notoriety", 0)) + int(r["notoriety_delta"]), 0,
 		VoyageRules.NOTORIETY_MAX)
 	progress["voyages"] = int(progress.get("voyages", 0)) + 1
+	if str(r["outcome"]) == VoyageRules.OUTCOME_FAIL or str(r["outcome"]) == VoyageRules.OUTCOME_ROBBED:
+		outfit.wear_patches += 1  # cosmetic patch plates (ship_design.md 6-1)
 	for id in r.get("items", {}):
 		outfit.add_item(str(id), int(r["items"][id]))
 	voyage_log.push_front(r)
@@ -932,6 +971,8 @@ func mount_part(part_id: String) -> int:
 	if outfit.available(part_id) < 1:
 		return ERR_NOT_OWNED
 	outfit.parts.append(part_id)
+	while outfit.part_spots.size() < outfit.parts.size():
+		outfit.part_spots.append(-1)
 	return OK
 
 
@@ -939,6 +980,8 @@ func unmount_part(index: int) -> int:
 	if index < 0 or index >= outfit.parts.size():
 		return ERR_BAD_INDEX
 	outfit.parts.remove_at(index)
+	if index < outfit.part_spots.size():
+		outfit.part_spots.remove_at(index)
 	return OK
 
 
@@ -953,4 +996,96 @@ func set_paint(channel: String, index: int) -> int:
 		_spend(cost)
 		outfit.unlock(channel, index)
 	outfit.paint[channel] = index
+	return OK
+
+
+# ---------------------------------------------------------------- ship look v3.1 (ship_design.md 1-4, 5, 6)
+
+func owned_races() -> Array:
+	var out: Array = []
+	for id in crew_roster.ids():
+		var race := str(crew_defs.get(id, {}).get("race", ""))
+		if not race.is_empty() and not out.has(race):
+			out.append(race)
+	return out
+
+
+func available_styles() -> Array:
+	return ShipShape.unlocked_styles(owned_races())
+
+
+func set_ship_style(style: String) -> int:
+	if not ShipShape.STYLES.has(style):
+		return ERR_NO_DATA
+	if not available_styles().has(style):
+		return ERR_STYLE_LOCKED
+	outfit.style = style
+	return OK
+
+
+# "" restores the default name. Leading and trailing spaces are dropped.
+func set_ship_name(name: String) -> int:
+	var n := name.strip_edges()
+	if n.length() > OutfitRules.NAME_MAX:
+		return ERR_BAD_NAME
+	outfit.ship_name = n
+	return OK
+
+
+func wear_state() -> String:
+	return OutfitRules.wear_state(int(progress.get("voyages", 0)), outfit.wear_base, outfit.wear_patches)
+
+
+# "Paint like new": clears wear marks (cosmetic only).
+func repaint() -> int:
+	var cost := {OutfitRules.PAINT_RESOURCE: BigNum.from_float(OutfitRules.REPAINT_COST)}
+	if not can_afford(cost):
+		return ERR_COST
+	_spend(cost)
+	outfit.wear_base = int(progress.get("voyages", 0))
+	outfit.wear_patches = 0
+	return OK
+
+
+# Hull cells that can carry a part of this mount: top / bottom edge cells left to right, rear = stern column.
+func hardpoints(mount: String) -> Array:
+	var cells: Array = layout.hull_cells()
+	var has := {}
+	var min_c := 999
+	for cell in cells:
+		has[cell] = true
+		min_c = mini(min_c, cell.x)
+	var out: Array = []
+	for cell in cells:
+		match mount:
+			"top":
+				if not has.has(cell + Vector2i(0, -1)):
+					out.append(cell)
+			"bottom":
+				if not has.has(cell + Vector2i(0, 1)):
+					out.append(cell)
+			"rear":
+				if cell.x == min_c:
+					out.append(cell)
+	out.sort_custom(func(a, b): return a.x < b.x or (a.x == b.x and a.y < b.y))
+	return out
+
+
+# Hardpoint index for a mounted part (-1 = automatic). Two parts of one mount may not share a spot.
+func set_part_spot(part_index: int, spot: int) -> int:
+	if part_index < 0 or part_index >= outfit.parts.size():
+		return ERR_BAD_INDEX
+	while outfit.part_spots.size() < outfit.parts.size():
+		outfit.part_spots.append(-1)
+	if spot == -1:
+		outfit.part_spots[part_index] = -1
+		return OK
+	var mount := str(part_defs.get(outfit.parts[part_index], {}).get("mount", ""))
+	if spot < 0 or spot >= hardpoints(mount).size():
+		return ERR_BAD_SPOT
+	for i in outfit.parts.size():
+		if i != part_index and i < outfit.part_spots.size() and int(outfit.part_spots[i]) == spot \
+				and str(part_defs.get(outfit.parts[i], {}).get("mount", "")) == mount:
+			return ERR_BAD_SPOT
+	outfit.part_spots[part_index] = spot
 	return OK

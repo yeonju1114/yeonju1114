@@ -45,12 +45,12 @@
           "grid_cols": {
             "type": "integer",
             "minimum": 2,
-            "maximum": 32
+            "maximum": 34
           },
           "grid_rows": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 10
+            "maximum": 12
           },
           "palette_set": {
             "enum": [
