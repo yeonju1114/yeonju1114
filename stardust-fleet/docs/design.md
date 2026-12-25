@@ -216,6 +216,7 @@
 ## 5. 승무원 시스템
 
 > 종족·인물 서사와 7등신 외형, 장비별 외형 변화는 [character_design.md](character_design.md) (v3.0 설계 시안).
+> 함선 서사·등급 실루엣·내부 구역·외형 꾸미기 개편은 [ship_design.md](ship_design.md) (v3.0 설계 시안).
 
 ### 5-1. 등급
 
