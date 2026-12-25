@@ -56,6 +56,8 @@ func _build(title: String, state: GameState, crew: Array) -> void:
 	for i in crew.size():
 		var cd: Dictionary = state.crew_defs.get(crew[i], {})
 		var r := CrewSprite.figure(cd, 80, 100, hash(crew[i]), 40)
+		r.look["mode"] = "sortie"  # helmets and drawn weapons in battle (character_design.md 5-3)
+		r.look["gear"] = CrewArt.gear_look(state.outfit.equipped(crew[i]), state.item_defs)
 		r.walk = false
 		r.facing = 1
 		r.art_scale = 1.8

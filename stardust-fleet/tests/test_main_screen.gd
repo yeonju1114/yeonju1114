@@ -398,3 +398,27 @@ func test_exterior_style_name_and_view() -> void:
 	s.set_exterior_view(false)
 	assert_true(s.get_cell_buttons().size() > 0, "cell buttons back in the cutaway")
 	s.free()
+
+
+# character_design.md 3-2: crew story popup from the crew tab; Nova on the bridge.
+func test_crew_info_popup_and_captain() -> void:
+	var s := _real_screen()
+	s.state.fit_frame()
+	s.set_panel_tab("crew")
+	var info := _find(s.buttons_in("panel"), "crew_info", "crew_human_001")
+	assert_true(info != null, "info button on the crew row")
+	info.pressed.emit()
+	assert_true(s.has_popup(), "story popup")
+	assert_eq(s.popup_title(), tr("crew.human.001"), "named popup")
+	s.close_popup()
+	var pick := _find(s.buttons_in("panel"), "captain", "coat:1")
+	assert_true(pick != null, "captain look buttons in the crew tab")
+	pick.pressed.emit()
+	assert_eq(s.state.captain_look()["coat"], 1, "coat picked by button")
+	var captain_seen := false
+	for b in s._room_buttons:
+		for ch in b.get_children():
+			if ch.has_meta("captain"):
+				captain_seen = true
+	assert_true(captain_seen, "Nova stands on the bridge")
+	s.free()

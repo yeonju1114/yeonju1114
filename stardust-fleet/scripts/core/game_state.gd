@@ -1214,3 +1214,29 @@ func _fixed_fits(def: Dictionary, col: int, row: int) -> bool:
 				if layout.is_hull(n.x, n.y):
 					touches = true
 	return touches
+
+
+# ---------------------------------------------------------------- captain look (character_design.md 7 Q1)
+
+const CAPTAIN_SLOTS := ["hair", "skin", "coat"]
+const CAPTAIN_CHOICES := 3
+
+
+# {hair, skin, coat: index 0..2} of the player captain Nova (kept in progress).
+func captain_look() -> Dictionary:
+	var saved: Dictionary = progress.get("captain", {}) if progress.get("captain") is Dictionary else {}
+	var out := {}
+	for slot in CAPTAIN_SLOTS:
+		out[slot] = clampi(int(saved.get(slot, 0)), 0, CAPTAIN_CHOICES - 1)
+	return out
+
+
+func set_captain_look(slot: String, index: int) -> int:
+	if not CAPTAIN_SLOTS.has(slot):
+		return ERR_NO_DATA
+	if index < 0 or index >= CAPTAIN_CHOICES:
+		return ERR_BAD_INDEX
+	var look := captain_look()
+	look[slot] = index
+	progress["captain"] = look
+	return OK

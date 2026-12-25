@@ -577,6 +577,12 @@ func _room_tile(r: Dictionary) -> Button:
 		spr.position = Vector2(2, 0)
 		spr.set_meta("crew_id", crew[i])
 		b.add_child(spr)
+	if r["module_id"] == ShipZones.BRIDGE or r["module_id"] == ShipZones.BRIDGE_LARGE:
+		var cap := CrewSprite.figure({}, b.size.x - 4, b.size.y - 10, 11, b.size.x * 0.6)
+		cap.look = CrewArt.captain_look(state.captain_look())
+		cap.position = Vector2(2, 0)
+		cap.set_meta("captain", true)
+		b.add_child(cap)
 	b.pressed.connect(select_cell.bind(r["col"], r["row"]))
 	_room_buttons.append(b)
 	return b
@@ -922,6 +928,21 @@ func _panel_crew() -> void:
 			return
 	if not room_ok:
 		_panel_info.text = tr("ui.pick_room_for_crew")
+	_add(UiKit.label(tr("ui.captain"), Palette.SELECT))
+	var pick := state.captain_look()
+	for slot in GameState.CAPTAIN_SLOTS:
+		var cr := UiKit.hrow()
+		var cl := UiKit.label(tr("captain." + slot), Palette.TEXT_DIM)
+		cl.custom_minimum_size = Vector2(56, 0)
+		cr.add_child(cl)
+		for i in GameState.CAPTAIN_CHOICES:
+			var cb := UiKit.button(tr("captain.%s.%d" % [slot, i]), choose_captain.bind(slot, i))
+			cb.set_meta("captain", "%s:%d" % [slot, i])
+			if int(pick[slot]) == i:
+				cb.add_theme_color_override("font_color", UiKit.c(Palette.SELECT))
+			cr.add_child(cb)
+		_add(cr)
+	_add(HSeparator.new())
 	_add(UiKit.label(tr("ui.crew_count") % state.crew_roster.size(), Palette.SELECT))
 	for c in MainScreenModel.crew_rows(state):
 		var l := UiKit.label("%s %s Lv%d %s" % [UiKit.stars(c["grade"]), tr(c["name_key"]), c["level"],
@@ -935,7 +956,34 @@ func _panel_crew() -> void:
 		var row := UiKit.hrow()
 		row.add_child(_crew_icon(c["crew_id"]))
 		row.add_child(l)
+		var ib := UiKit.button(tr("ui.crew_info"), show_crew_info.bind(c["crew_id"]))
+		ib.set_meta("crew_info", c["crew_id"])
+		row.add_child(ib)
 		_add(row)
+
+
+func choose_captain(slot: String, index: int) -> int:
+	var err := state.set_captain_look(slot, index)
+	if err != GameState.OK:
+		return say_code(err)
+	_rebuild_grid()
+	_rebuild_panel()
+	say("msg.captain_look")
+	return GameState.OK
+
+
+# Story card of one crew (character_design.md 3-2, 3-4): race, grade, role, background and look.
+func show_crew_info(crew_id: String) -> void:
+	var def: Dictionary = state.crew_defs.get(crew_id, {})
+	var lines: Array = ["%s %s / %s / %s" % [UiKit.stars(int(def.get("grade", 1))), tr("race." + str(def.get("race", ""))),
+		tr("role." + str(def.get("role", ""))), "Lv%d" % state.crew_roster.level(crew_id)]]
+	var key := "bio." + crew_id
+	if tr(key) != key:
+		lines.append(tr(key))
+		lines.append(tr("look." + crew_id))
+	else:
+		lines.append(tr("bio.default.%s" % str(def.get("race", "human"))))
+	_queue_popup(tr(str(def.get("name_key", crew_id))), lines)
 
 
 func _crew_icon(crew_id: String) -> CrewSprite:

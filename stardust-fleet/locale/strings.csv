@@ -473,3 +473,36 @@ zone.engine,기관 구역: 연료 생산 +10%,Engine zone: fuel +10%,ship v3.1
 zone.lower,아래층: 생산 +5%,Lower floor: +5%,ship v3.1
 zone.bottom,맨 아래 줄: 화물칸 +5%,Bottom row: cargo +5%,ship v3.1
 zone.upper,위층 창가: 분위기 +1,Upper floor: ambience +1,ship v3.1
+ui.captain,선장 노바,Captain Nova,character v3.2
+captain.hair,머리,Hair,character v3.2
+captain.skin,피부,Skin,character v3.2
+captain.coat,코트,Coat,character v3.2
+captain.hair.0,주황,Wild orange,character v3.2
+captain.hair.1,검정,Black bob,character v3.2
+captain.hair.2,금빛,Gold tie,character v3.2
+captain.skin.0,밝게,Light,character v3.2
+captain.skin.1,중간,Medium,character v3.2
+captain.skin.2,짙게,Deep,character v3.2
+captain.coat.0,청록,Teal,character v3.2
+captain.coat.1,자주,Plum,character v3.2
+captain.coat.2,남색,Navy,character v3.2
+msg.captain_look,선장 외형을 바꿨어요.,Captain look changed.,character v3.2
+ui.crew_info,이야기,Story,character v3.2
+bio.crew_human_001,"첫 승무원. 고철 궤도 수거꾼 집안 출신으로 낙천적이에요. ""일단 주워 보죠!"" 꿈은 진짜 행성 땅을 밟아 보는 것.",,character v3.2
+bio.crew_android_001,"7번 성문 정비 로봇. 밤 근무만 기억해요. ""지금 그 표정은 기쁨입니까?"" 자기 이름을 찾는 중.",,character v3.2
+bio.crew_demon_001,레이븐 선단 이탈자. 아이를 쏘라는 명령을 거부했어요. 욱하지만 정이 많고 동생을 찾고 있어요.,,character v3.2
+bio.crew_xeno_001,군체에서 떨어져 나온 어린 개체. 반짝이는 것에 약한 호기심 덩어리로 세상에서 가장 예쁜 방을 만들고 싶어요.,,character v3.2
+bio.crew_cyborg_001,세이지의 제자. 개조 빚을 갚는 중이에요. 말이 짧고 실용적이지만 칭찬에 약해요.,,character v3.2
+bio.crew_ether_001,균열 사이에서 별먼지호의 신호를 따라왔어요. 느리고 시처럼 말하며 침묵의 정체를 찾고 있어요.,,character v3.2
+look.crew_human_001,"외형: 작고 다부진 몸, 노란 덧댄 작업복, 양쪽 올림머리, 이마 고글, 큰 배낭",,character v3.2
+look.crew_android_001,"외형: 넓은 작업형 기체, 노아가 준 빨간 긴 스카프, 화면 눈웃음, 작은 화분",,character v3.2
+look.crew_demon_001,"외형: 큰 덩치, 붕대 감은 팔, 모히칸, 뿔 쇠고리, 등에 부러진 대검",,character v3.2
+look.crew_xeno_001,"외형: 8등신 키다리, 눈 셋, 촉수마다 다른 색 구슬, 반짝이를 모은 병",,character v3.2
+look.crew_cyborg_001,"외형: 거대한 회색 기계팔, 경고 줄 작업복, 투블럭, 용접 마스크, 큰 렌치",,character v3.2
+look.crew_ether_001,"외형: 작은 보랏빛 몸, 물결치는 빛 옷자락, 세 겹 고리, 빛나는 책",,character v3.2
+bio.default.human,고철 궤도에서 별먼지호에 올라탄 인간 승무원이에요.,,character v3.2
+bio.default.android,옛 성문 시대에 만들어진 안드로이드예요. 기체마다 체형이 달라요.,,character v3.2
+bio.default.demon,균열 건너편에서 온 악마형 종족이에요. 뿔과 꼬리가 자랑이에요.,,character v3.2
+bio.default.xeno,군체에서 떨어져 나온 외계 생명체예요. 키와 몸집이 제각각이에요.,,character v3.2
+bio.default.cyborg,빚을 지고 몸 일부를 기계로 바꾼 사이보그예요.,,character v3.2
+bio.default.ether,빛으로 된 몸을 가진 에테르형이에요. 바닥에서 조금 떠 있어요.,,character v3.2

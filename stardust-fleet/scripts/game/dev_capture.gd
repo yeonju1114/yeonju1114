@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "battle"]
+var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "battle"]
 var _wait := 1.5
 var _count := 0
 
@@ -57,7 +57,12 @@ func _show(screen: Node, step: String) -> void:
 				var m: Dictionary = screen.state.layout.get_module(first_room)
 				screen.select_cell(int(m["col"]), int(m["row"]))
 			screen.set_panel_tab("room" if step == "room" else step)
+		"story":
+			if not screen.state.crew_roster.ids().is_empty():
+				screen.show_crew_info(screen.state.crew_roster.ids()[0])
 		"mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior":
+			if screen.has_popup():
+				screen.close_popup()
 			screen.open_page(step)
 			if step == "mission" and not screen.state.missions.queue.is_empty():
 				screen.select_mission(0)

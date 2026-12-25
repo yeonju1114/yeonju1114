@@ -76,3 +76,64 @@ func test_portrait_node() -> void:
 	assert_true(p.clip_contents and not p.walk, "clipped, no walking")
 	assert_eq(p.mouse_filter, Control.MOUSE_FILTER_IGNORE, "clicks pass through")
 	p.free()
+
+
+# ---- character design v3.0-v3.2 (7-head body, variety, identities, work vs sortie)
+
+func test_seven_head_figure_height_in_game_range() -> void:
+	for race in CrewArt.RACES:
+		var h := CrewArt.figure_height(CrewArt.look_for({"race": race}))
+		assert_true(h >= 46.0 and h <= 62.0, "%s figure %.1f px tall" % [race, h])
+	var base := CrewArt.figure_params(CrewArt.look_for({"race": "human", "body": {"h": 7.0}}))
+	assert_near(CrewFigure.height_units(base) * CrewArt.UNIT, CrewArt.FIGURE_H, 2.5, "plain human is about FIGURE_H")
+
+
+func test_body_variety_is_stable_and_varied() -> void:
+	var a := CrewArt.figure_params(CrewArt.look_for({"id": "crew_demon_002", "race": "demon",
+		"portrait_parts": {"base": "demon", "head": 0, "eye": 0, "deco": 0}}))
+	var a2 := CrewArt.figure_params(CrewArt.look_for({"id": "crew_demon_002", "race": "demon",
+		"portrait_parts": {"base": "demon", "head": 0, "eye": 0, "deco": 0}}))
+	assert_eq(a, a2, "same crew, same body every time")
+	var shapes := {}
+	for k in 8:
+		var p := CrewArt.figure_params(CrewArt.look_for({"id": "crew_demon_%03d" % (k + 2), "race": "demon",
+			"portrait_parts": {"base": "demon", "head": k % 4, "eye": (k / 2) % 4, "deco": (k * 3) % 4}}))
+		shapes[str([p.get("h", 0), p.get("size", 1), p.get("sw_k", 1), p.get("slouch", 0)])] = true
+	assert_true(shapes.size() >= 3, "at least three body shapes among eight demons: %d" % shapes.size())
+
+
+func test_named_leads_have_their_identity() -> void:
+	var data = JSON.parse_string(FileAccess.get_file_as_string("res://data/crew.json"))
+	var ids := {}
+	for c in data["crew"]:
+		if c.has("identity"):
+			ids[c["identity"]] = c["id"]
+			var p := CrewArt.figure_params(CrewArt.look_for(c))
+			assert_true(p.has("prop") or p.has("marks") or p.has("hair_style"), "identity drawn for " + str(c["id"]))
+	for lead in ["noa", "unit7", "bael", "curie", "steel", "lumen"]:
+		assert_true(ids.has(lead), "lead crew in data: " + lead)
+	var noa := CrewArt.figure_params(CrewArt.look_for({"id": "crew_human_001", "race": "human", "identity": "noa"}))
+	assert_eq(noa["hair_style"], "buns", "Noa keeps her buns")
+	assert_true((noa["marks"] as Array).has("goggles"), "and her goggles")
+
+
+func test_work_and_sortie_outfits() -> void:
+	var look := CrewArt.look_for({"race": "human"})
+	look["gear"] = {"armor": 3, "weapon": 2}
+	assert_eq(CrewArt.figure_params(look)["mode"], "work", "on the ship by default: work outfit, no helmet")
+	look["mode"] = "sortie"
+	assert_eq(CrewArt.figure_params(look)["mode"], "sortie", "battle shows the sortie outfit")
+	assert_eq(CrewArt.figure_params(look)["gear"], {"armor": 3, "weapon": 2}, "gear grades passed on")
+
+
+# Q1 (character_design.md 7): the player picks Nova's hair, skin and coat from three each.
+func test_captain_look_choices() -> void:
+	var g := GameState.new_game({}, {}, {}, {"id": "c", "chapter": 1, "grid_cols": 4, "grid_rows": 2})
+	assert_eq(g.captain_look(), {"hair": 0, "skin": 0, "coat": 0}, "default look")
+	assert_eq(g.set_captain_look("hair", 2), GameState.OK, "pick hair 3")
+	assert_eq(g.set_captain_look("coat", 3), GameState.ERR_BAD_INDEX, "only three coats")
+	assert_eq(g.set_captain_look("hat", 0), GameState.ERR_NO_DATA, "unknown slot")
+	assert_eq(g.captain_look()["hair"], 2, "saved in progress")
+	var p := CrewArt.figure_params(CrewArt.captain_look(g.captain_look()))
+	assert_eq(p["hair_style"], CrewArt.CAPTAIN_HAIR[2]["hair_style"], "picked hair drawn")
+	assert_true(p.has("prop") and p["prop"] == "lantern", "Nova keeps Hanbyeol's lantern")

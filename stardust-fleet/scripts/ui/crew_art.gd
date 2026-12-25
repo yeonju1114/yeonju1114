@@ -11,7 +11,9 @@ extends RefCounted
 const RACES := ["human", "android", "demon", "xeno", "cyborg", "ether"]
 const ROLES := ["mining", "refining", "trade", "combat", "explore", "repair"]
 const PARTS := 4  # head / eye / deco variants per race (crew.json portrait_parts 0..3)
-const FIGURE_H := 46.0  # head top at about -46
+const FIGURE_H := 52.0  # v3: a plain 7-head human is about 52 px tall at scale 1 (character_design.md 4)
+const UNIT := FIGURE_H / 70.0  # px per CrewFigure unit (7 heads = 70 units)
+const PORTRAIT_UNITS := 26.0   # head and shoulders shown in a portrait
 const OUTLINE_W := 1.6
 
 const OUTLINE := Color("#1b1517")
@@ -59,13 +61,105 @@ static func look_for(def: Dictionary) -> Dictionary:
 	if not RACES.has(race):
 		race = "human"
 	return {
+		"id": str(def.get("id", "")),
 		"race": race,
 		"grade": clampi(int(def.get("grade", 1)), 1, 5),
 		"role": str(def.get("role", "")),
 		"head": posmod(int(parts.get("head", 0)), PARTS),
 		"eye": posmod(int(parts.get("eye", 0)), PARTS),
 		"deco": posmod(int(parts.get("deco", 0)), PARTS),
+		"identity": str(def.get("identity", "")),
+		"body": def.get("body", {}) if def.get("body") is Dictionary else {},
 	}
+
+
+# ------------------------------------------------------------------ v3 figure parameters (character_design.md 3-4, 4-5, 5)
+
+# Hair style and personal marks for crew without a lead identity, picked by portrait_parts.head / deco.
+const HAIR_STYLES := {
+	"human": ["short", "bob", "tied", "long"], "cyborg": ["undercut", "short", "spiky", "low_bun"],
+	"demon": ["short", "swept", "mohawk", "long"],
+}
+const DECO_MARKS := {
+	"human": [[], ["goggles"], ["scarf"], ["backpack"]], "android": [[], ["scarf"], ["backpack"], ["goggles"]],
+	"demon": [[], ["horn_ring"], ["broken_horn"], ["scarf"]], "xeno": [[], ["beads"], ["backpack"], ["scarf"]],
+	"cyborg": [[], ["goggles"], ["backpack"], ["glasses"]], "ether": [[], [], [], []],
+}
+const EXPRESSIONS := ["calm", "grin", "tired", "fierce"]
+
+
+# Parameters for CrewFigure.draw from a look (look_for + "gear" {slot: grade} + optional "mode" "work" | "sortie").
+# Body: crew.json "body", else one of the race body variants (CrewFigure.RANGE31) chosen from the crew id, so the
+# same crew always has the same body. Leads (crew.json "identity") get their v3.2 identity slots.
+static func figure_params(look: Dictionary) -> Dictionary:
+	var race: String = look.get("race", "human")
+	var skin: Color = SKIN[race][int(look.get("eye", 0))]
+	skin.a = 1.0
+	var c := {"race": race, "grade": int(look.get("grade", 1)), "job": role_color(str(look.get("role", ""))), "skin": skin,
+		"mode": "sortie" if str(look.get("mode", "")) == "sortie" else "work"}
+	var head := int(look.get("head", 0))
+	var deco := int(look.get("deco", 0))
+	if HAIR_STYLES.has(race):
+		c["hair_style"] = HAIR_STYLES[race][head]
+		c["hair"] = FEATURE[race][head]
+	c["marks"] = (DECO_MARKS[race][deco] as Array).duplicate()
+	if race == "human" or race == "demon" or race == "cyborg":
+		c["expr"] = EXPRESSIONS[(head + deco) % EXPRESSIONS.size()]
+	var body: Dictionary = look.get("body", {})
+	if body.is_empty():
+		var variants: Array = CrewFigure.RANGE31[race]
+		var key := str(look.get("id", ""))
+		var pick := posmod(hash(key), variants.size()) if not key.is_empty() else (head + deco) % variants.size()
+		body = variants[pick]
+	for k in body:
+		c[k] = body[k]
+	var lead := str(look.get("identity", ""))
+	if CrewFigure.HERO32.has(lead):
+		var hero: Dictionary = CrewFigure.HERO32[lead]
+		for k in hero:
+			if k != "race" and k != "grade" and k != "gear":
+				c[k] = hero[k]
+		if CrewFigure.CAST31.has(lead):
+			for k in CrewFigure.CAST31[lead]:
+				c[k] = CrewFigure.CAST31[lead][k]
+	var over: Dictionary = look.get("overrides", {})
+	for k in over:
+		c[k] = over[k]
+	var gear: Dictionary = {}
+	if CrewFigure.HERO32.has(lead):
+		gear = (CrewFigure.HERO32[lead].get("gear", {}) as Dictionary).duplicate()
+	var worn: Dictionary = look.get("gear", {})
+	for slot in worn:
+		gear[slot] = worn[slot]
+	c["gear"] = gear
+	return c
+
+
+# Captain Nova: three choices each for hair, skin and coat; her lantern, grin and bandage stay (character_design.md 3-4).
+const CAPTAIN_HAIR := [{"hair_style": "wild", "hair": Color("#e8743a")}, {"hair_style": "bob", "hair": Color("#2a1e1a")},
+	{"hair_style": "tied", "hair": Color("#d8b25a")}]
+const CAPTAIN_SKIN := [Color("#f1c9a5"), Color("#c98e64"), Color("#6e4a32")]
+const CAPTAIN_COAT := [{"coat": Color("#2f7f7a"), "coat_trim": Color("#e8743a")},
+	{"coat": Color("#7a2f3a"), "coat_trim": Color("#e0b040")}, {"coat": Color("#3a4a7a"), "coat_trim": Color("#8fd8ff")}]
+
+
+# Look for the captain figure from GameState.captain_look() ({hair, skin, coat} indexes).
+static func captain_look(pick: Dictionary) -> Dictionary:
+	var look := look_for({"id": "captain_nova", "race": "human", "grade": 3, "identity": "nova"})
+	var over: Dictionary = {}
+	for k in CAPTAIN_HAIR[clampi(int(pick.get("hair", 0)), 0, 2)]:
+		over[k] = CAPTAIN_HAIR[clampi(int(pick.get("hair", 0)), 0, 2)][k]
+	over["skin"] = CAPTAIN_SKIN[clampi(int(pick.get("skin", 0)), 0, 2)]
+	var coat: Dictionary = CAPTAIN_COAT[clampi(int(pick.get("coat", 0)), 0, 2)]
+	for k in coat:
+		over[k] = coat[k]
+	look["overrides"] = over
+	return look
+
+
+# Standing height in px at scale 1.
+static func figure_height(look: Dictionary) -> float:
+	return CrewFigure.height_units(figure_params(look)) * UNIT
 
 
 # {slot: grade} of equipped items (0 = empty) for drawing gear (design.md 3-7).
@@ -108,7 +202,8 @@ static func bob(look: Dictionary, t: float) -> float:
 # (radians); legs step and arms swing. -1 = standing (idle breathing only).
 static func draw_figure(ci: CanvasItem, feet_pos: Vector2, scale: float, look: Dictionary, t: float = 0.0,
 		facing: int = 1, walk: float = -1.0) -> void:
-	_figure(ci, look, t, feet_pos, Vector2(scale * signf(facing if facing != 0 else 1), scale), false, walk)
+	var b := 0.0 if look.get("race", "") == "ether" or walk >= 0.0 else bob(look, t) * 0.6
+	CrewFigure.draw(ci, feet_pos + Vector2(0, b * scale), scale * UNIT, figure_params(look), t, float(facing), walk)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
@@ -117,9 +212,10 @@ static func draw_portrait(ci: CanvasItem, rect: Rect2, look: Dictionary, t: floa
 	if framed:
 		ci.draw_rect(rect, Color("#241c1f"))
 		ci.draw_rect(rect.grow(-1), grade_color(look["grade"]).darkened(0.55))
-	var s := rect.size.y / (PORTRAIT_TOP - PORTRAIT_BOTTOM)
-	var feet := rect.position + Vector2(rect.size.x * 0.5, PORTRAIT_TOP * s)
-	_figure(ci, look, t, feet, Vector2(s, s), true, -1.0)
+	var p := figure_params(look)
+	var s := rect.size.y / PORTRAIT_UNITS
+	var feet := rect.position + Vector2(rect.size.x * 0.5, (CrewFigure.height_units(p) + 2.0) * s)
+	CrewFigure.draw(ci, feet, s, p, t)
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 	if framed:
 		ci.draw_rect(rect, grade_color(look["grade"]), false, 2.0)
