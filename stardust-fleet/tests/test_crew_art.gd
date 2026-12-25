@@ -83,7 +83,7 @@ func test_portrait_node() -> void:
 func test_seven_head_figure_height_in_game_range() -> void:
 	for race in CrewArt.RACES:
 		var h := CrewArt.figure_height(CrewArt.look_for({"race": race}))
-		assert_true(h >= 46.0 and h <= 62.0, "%s figure %.1f px tall" % [race, h])
+		assert_true(h >= 44.0 and h <= 60.0, "%s figure %.1f px tall" % [race, h])
 	var base := CrewArt.figure_params(CrewArt.look_for({"race": "human", "body": {"h": 7.0}}))
 	assert_near(CrewFigure.height_units(base) * CrewArt.UNIT, CrewArt.FIGURE_H, 2.5, "plain human is about FIGURE_H")
 
@@ -137,3 +137,14 @@ func test_captain_look_choices() -> void:
 	var p := CrewArt.figure_params(CrewArt.captain_look(g.captain_look()))
 	assert_eq(p["hair_style"], CrewArt.CAPTAIN_HAIR[2]["hair_style"], "picked hair drawn")
 	assert_true(p.has("prop") and p["prop"] == "lantern", "Nova keeps Hanbyeol's lantern")
+
+
+
+# character_design.md 4-6 (v3.3): 5-head base, head about 20% of the height, 50 px in game.
+func test_five_head_base() -> void:
+	assert_eq(CrewArt.FIGURE_H, 50.0, "plain figure 50 px")
+	var plain := CrewArt.figure_params(CrewArt.look_for({"race": "human", "body": {"h": 7.0}}))
+	assert_near(CrewFigure.height_units(plain), 50.0, 0.01, "7 design heads draw as 5 heads of 10 units")
+	assert_near(10.0 / CrewFigure.height_units(plain), 0.2, 0.001, "head is a fifth of the height")
+	var tall := CrewArt.figure_params(CrewArt.look_for({"race": "xeno", "body": {"h": 8.0, "size": 1.05}}))
+	assert_true(CrewFigure.height_units(tall) * CrewArt.UNIT <= 60.5, "tallest crew still fits a 64 px room")

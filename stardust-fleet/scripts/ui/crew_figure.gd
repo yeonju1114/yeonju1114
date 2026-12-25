@@ -7,6 +7,11 @@ extends RefCounted
 # Ported from the design sketch tools/art/concept_canvas.gd (docs/character_design.md 4, 4-5, 5, 3-4).
 # Units: one head H = 10 units; a 7-head human is 70 units tall, feet at y = 0.
 
+# v3.3 (character_design.md 4-6): body values stay in design heads (7H scale); drawing shortens the body to the
+# 5-head base while the head keeps its size, and narrows widths so short bodies do not read as boxes.
+const HEADS_K := 5.0 / 7.0
+const WIDTH_K := 0.86
+
 static var t := 0.0
 static var walk_step := 0.0   # -1 .. 1 walk swing (0 = standing)
 static var _font: Font
@@ -47,19 +52,19 @@ static func draw(ci: CanvasItem, feet: Vector2, scale: float, c: Dictionary, tim
 # Top of the head in units above the feet (for name tags, mood bubbles and portraits).
 static func height_units(c: Dictionary) -> float:
 	var race: String = c.get("race", "human")
-	return float(c.get("h", BUILD[race][0])) * 10.0 * float(c.get("size", 1.0)) + (3.0 if race == "ether" else 0.0)
+	return float(c.get("h", BUILD[race][0])) * 10.0 * HEADS_K * float(c.get("size", 1.0)) + (3.0 if race == "ether" else 0.0)
 
 
 static func figure(ci: CanvasItem, pos: Vector2, s: float, c: Dictionary, facing: float = 1.0) -> void:
 	var race: String = c.get("race", "human")
 	var b: Array = BUILD[race]
-	var total: float = float(c.get("h", b[0])) * 10.0
+	var total: float = float(c.get("h", b[0])) * 10.0 * HEADS_K
 	var top := -total
 	var chin := top + 10.0
 	var y := func(h: float) -> float: return chin + (h - 1.0) / 6.0 * (0.0 - chin)
-	var sw: float = b[1] * float(c.get("sw_k", 1.0))
-	var hw: float = b[2] * float(c.get("hw_k", 1.0))
-	var lw: float = b[4] * float(c.get("lw_k", 1.0))
+	var sw: float = b[1] * float(c.get("sw_k", 1.0)) * WIDTH_K
+	var hw: float = b[2] * float(c.get("hw_k", 1.0)) * WIDTH_K
+	var lw: float = b[4] * float(c.get("lw_k", 1.0)) * (0.5 + 0.5 * WIDTH_K)
 	var hx: float = c.get("lean", 0.0)  # shifts head and shoulders sideways (3/4 lean)
 	var slouch: float = c.get("slouch", 0.0)  # + head sinks, shoulders drop and round; - chest out, head up
 	sw *= 1.0 - maxf(slouch, 0.0) * 0.035 + maxf(-slouch, 0.0) * 0.03
@@ -530,7 +535,7 @@ const CAST_IDS := ["nova", "mochi", "sage", "raven", "noa", "unit7", "bael", "cu
 
 static func _coat_back(ci: CanvasItem, c: Dictionary, sw: float, hw: float, hx: float, belly: float, sy: float, cy: float, ky: float) -> void:
 	var col: Color = c["coat"]
-	var hem := ky + float(c.get("coat_len", 6.0))
+	var hem := ky + float(c.get("coat_len", 6.0)) * HEADS_K
 	var fl := float(c.get("coat_flare", 4.0))
 	var pts := PackedVector2Array([Vector2(-sw + hx, sy + 1), Vector2(sw + hx, sy + 1), Vector2(sw * 0.95 + belly + fl, hem)])
 	var n := 7

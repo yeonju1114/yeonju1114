@@ -55,17 +55,17 @@ func _build(title: String, state: GameState, crew: Array) -> void:
 	add_child(t)
 	for i in crew.size():
 		var cd: Dictionary = state.crew_defs.get(crew[i], {})
-		var r := CrewSprite.figure(cd, 80, 100, hash(crew[i]), 40)
+		var r := CrewSprite.figure(cd, 80, 120, hash(crew[i]), 40)
 		r.look["mode"] = "sortie"  # helmets and drawn weapons in battle (character_design.md 5-3)
 		r.look["gear"] = CrewArt.gear_look(state.outfit.equipped(crew[i]), state.item_defs)
 		r.walk = false
 		r.facing = 1
-		r.art_scale = 1.8
-		r.position = OFS + Vector2(120 + (i % 2) * 110, 100 + (i / 2) * 140)
+		r.art_scale = 2.0  # 5-head bodies are shorter (character_design.md 4-6)
+		r.position = OFS + Vector2(120 + (i % 2) * 110, 80 + (i / 2) * 150)
 		add_child(r)
 		var n := UiKit.label(_ally_names[i])
 		n.add_theme_color_override("font_color", UiKit.grade_color(int(cd.get("grade", 1))))
-		n.position = Vector2(r.position.x, r.position.y + 102)
+		n.position = Vector2(r.position.x, r.position.y + 122)
 		add_child(n)
 	var enemy := ColorRect.new()
 	enemy.color = UiKit.c(Palette.WARN).darkened(0.3)

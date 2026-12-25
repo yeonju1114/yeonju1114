@@ -11,9 +11,9 @@ extends RefCounted
 const RACES := ["human", "android", "demon", "xeno", "cyborg", "ether"]
 const ROLES := ["mining", "refining", "trade", "combat", "explore", "repair"]
 const PARTS := 4  # head / eye / deco variants per race (crew.json portrait_parts 0..3)
-const FIGURE_H := 52.0  # v3: a plain 7-head human is about 52 px tall at scale 1 (character_design.md 4)
-const UNIT := FIGURE_H / 70.0  # px per CrewFigure unit (7 heads = 70 units)
-const PORTRAIT_UNITS := 26.0   # head and shoulders shown in a portrait
+const FIGURE_H := 50.0  # v3.3: a plain 5-head figure is 50 px tall at scale 1, head about 10 px (character_design.md 4-6)
+const UNIT := FIGURE_H / (70.0 * CrewFigure.HEADS_K)  # px per CrewFigure unit (5 heads = 50 units)
+const PORTRAIT_UNITS := 22.0   # head and shoulders shown in a portrait
 const OUTLINE_W := 1.6
 
 const OUTLINE := Color("#1b1517")
