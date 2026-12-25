@@ -39,14 +39,15 @@ func test_start_without_save_is_new_game() -> void:
 func test_save_then_load_applies_offline() -> void:
 	var dir := _test_dir()
 	var g := _game(dir, 1000)
-	g.state.build_module("module_scrap_yard", 0, 0)
+	var hull := ShipZones.bounds(g.state.layout.hull_cells())
+	g.state.build_module("module_scrap_yard", hull.position.x + 1, hull.position.y)
 	assert_eq(g.save_now(1000), SaveGame.OK, "save")
 	g.free()
 	var g2 := _game(dir, 1100)
 	assert_eq(g2.load_source, "main", "source")
 	# scrap_yard 1.0/s, 100 s offline, efficiency 0.5 -> 50 (50 start - 20 cost + 50)
-	# plus one neutral voyage due at 1090: cargo 10 hull x 10 x 0.6 = 60 scrap (design.md 3-6)
-	assert_near(g2.state.get_amount("scrap").to_float(), 140.0, 0.0001, "offline production + one voyage")
+	# plus one neutral voyage due at 1090: cargo 16 hull (5x2 + bridge 2x2 + engine room 1x2) x 10 x 0.6 = 96 scrap
+	assert_near(g2.state.get_amount("scrap").to_float(), 176.0, 0.0001, "offline production + one voyage")
 	assert_eq(int(g2.offline_summary["voyages"]), 1, "voyage counted in the offline summary")
 	g2.free()
 	_cleanup(dir)
@@ -94,7 +95,8 @@ func test_new_game_gets_start_pack_and_first_mission() -> void:
 func test_offline_summary_and_mission_return() -> void:
 	var dir := _test_dir()
 	var g := _game(dir, 1000)
-	g.state.build_module("module_scrap_yard", 0, 0)
+	var hull := ShipZones.bounds(g.state.layout.hull_cells())
+	assert_eq(g.state.build_module("module_scrap_yard", hull.position.x + 1, hull.position.y)["error"], GameState.OK, "yard")
 	var rng := RandomNumberGenerator.new()
 	assert_eq(g.state.dispatch(0, ["crew_human_001"], 1000, rng)["error"], GameState.OK, "dispatch")
 	assert_eq(g.save_now(1000), SaveGame.OK, "save")

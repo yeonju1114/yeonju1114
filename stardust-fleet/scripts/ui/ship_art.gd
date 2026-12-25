@@ -426,6 +426,44 @@ static func draw_frame_cell(ci: CanvasItem, r: Rect2, buildable: bool, t: float)
 
 # Interior of one room. rect is the room tile in local coordinates. Level adds ceiling lights (up to 4)
 # and from level 3 a second machine detail, so upgrades are visible.
+# Bridge: captain's seat, Mochi's console with a pulsing face, a big bow window and a framed photo (ship_design.md 3-2, 6-2).
+static func _bridge(ci: CanvasItem, r: Rect2, floor_y: float, t: float) -> void:
+	var win := Rect2(r.end.x - r.size.x * 0.45, r.position.y + 16, r.size.x * 0.4, r.size.y * 0.42)
+	ci.draw_rect(win, Color("#0b1020"))
+	for k in 5:
+		ci.draw_circle(win.position + Vector2(fmod(k * 37.0 + t * 6.0, win.size.x), 8 + (k * 13) % int(win.size.y - 10)), 1.0,
+			Color(1, 1, 1, 0.8))
+	ci.draw_rect(win, c(Palette.OUTLINE), false, 2.0)
+	var desk := Rect2(r.position.x + r.size.x * 0.12, floor_y - 30, r.size.x * 0.34, 30)
+	ci.draw_rect(desk, c(Palette.HULL_MID))
+	ci.draw_rect(desk, c(Palette.OUTLINE), false, 1.0)
+	var face := desk.position + Vector2(desk.size.x * 0.5, -14)
+	ci.draw_circle(face, 11, Color("#1d2a3a"))
+	var glow := 0.6 + 0.4 * sin(t * 2.0)
+	ci.draw_circle(face + Vector2(-4, -1), 2.0, Color(0.5, 0.9, 1.0, glow))
+	ci.draw_circle(face + Vector2(4, -1), 2.0, Color(0.5, 0.9, 1.0, glow))
+	ci.draw_arc(face + Vector2(0, 3), 4, 0.3, PI - 0.3, 6, Color(0.5, 0.9, 1.0, glow), 1.0)
+	var seat := Vector2(r.position.x + r.size.x * 0.62, floor_y)
+	ci.draw_rect(Rect2(seat + Vector2(-8, -26), Vector2(16, 22)), Color("#7a3a2a"))
+	ci.draw_rect(Rect2(seat + Vector2(-10, -6), Vector2(20, 6)), c(Palette.HULL_LIGHT))
+	var photo := Rect2(r.position.x + 10, r.position.y + 18, 14, 12)
+	ci.draw_rect(photo, Color("#d9b26a"))
+	ci.draw_rect(photo.grow(-2), Color("#4a6a8a"))
+
+
+# Engine room: reactor drum that glows brighter with level, pipes to the stern.
+static func _engine_room(ci: CanvasItem, r: Rect2, floor_y: float, level: int, t: float) -> void:
+	var cx := r.get_center().x
+	var drum := Rect2(cx - 14, r.position.y + 20, 28, floor_y - r.position.y - 24)
+	ci.draw_rect(drum, c(Palette.HULL_MID))
+	var hot := Color(1.0, 0.55 + 0.08 * level, 0.2, 0.5 + 0.25 * sin(t * 4.0))
+	for k in level:
+		ci.draw_rect(Rect2(drum.position.x + 4, drum.end.y - 10 - k * 12, drum.size.x - 8, 6), hot)
+	ci.draw_rect(drum, c(Palette.OUTLINE), false, 1.5)
+	ci.draw_line(Vector2(r.position.x, r.position.y + 30), Vector2(drum.position.x, r.position.y + 30), c(Palette.HULL_LIGHT), 3.0)
+	ci.draw_line(Vector2(r.position.x, floor_y - 12), Vector2(drum.position.x, floor_y - 12), c(Palette.HULL_LIGHT), 3.0)
+
+
 static func draw_room(ci: CanvasItem, r: Rect2, module_id: String, category: String, level: int, t: float) -> void:
 	var wall := c(Palette.HULL_DARK)
 	ci.draw_rect(r, wall)
@@ -464,6 +502,10 @@ static func draw_room(ci: CanvasItem, r: Rect2, module_id: String, category: Str
 			_med_bay(ci, r, floor_y, t)
 		"module_gun_deck":
 			_gun_deck(ci, r, floor_y, level, t)
+		"module_bridge", "module_bridge_large":
+			_bridge(ci, r, floor_y, t)
+		"module_engine_room":
+			_engine_room(ci, r, floor_y, level, t)
 		_:
 			_console(ci, Vector2(r.end.x - 26, floor_y), t)
 	ci.draw_rect(Rect2(r.position.x + 2, floor_y, r.size.x - 4, 8), c(Palette.HULL_MID))

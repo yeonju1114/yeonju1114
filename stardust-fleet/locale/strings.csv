@@ -461,3 +461,15 @@ ui.err.out_of_shape,이 함선의 모양 밖이에요.,Outside this ship's shape
 ui.err.style_locked,아직 열리지 않은 양식이에요.,Style not unlocked yet.,ship v3.1
 ui.err.bad_name,이름은 16자까지예요.,Names are up to 16 characters.,ship v3.1
 ui.err.bad_part_spot,그 자리에는 달 수 없어요.,Can't mount there.,ship v3.1
+module.bridge,함교,Bridge,ship v3.1 fixed room
+module.bridge_large,큰 함교,Large bridge,ship v3.1 fixed room
+module.engine_room,기관실,Engine room,ship v3.1 fixed room
+desc.module_bridge,모치와 선장석이 있는 함선의 머리예요. 레벨은 함선 등급을 따라가요.,,ship v3.1
+desc.module_bridge_large,등급 5부터 넓어진 함교예요. 레벨은 함선 등급을 따라가요.,,ship v3.1
+desc.module_engine_room,엔진과 붙은 방이에요. 레벨마다 항해 간격이 3% 줄어요 (5레벨까지).,,ship v3.1
+ui.err.fixed_room,함교와 기관실은 함선에 붙박이라 옮기거나 지을 수 없어요.,Fixed room.,ship v3.1
+ui.err.max_level,이미 최고 레벨이에요.,Already max level.,ship v3.1
+zone.engine,기관 구역: 연료 생산 +10%,Engine zone: fuel +10%,ship v3.1
+zone.lower,아래층: 생산 +5%,Lower floor: +5%,ship v3.1
+zone.bottom,맨 아래 줄: 화물칸 +5%,Bottom row: cargo +5%,ship v3.1
+zone.upper,위층 창가: 분위기 +1,Upper floor: ambience +1,ship v3.1

@@ -40,6 +40,8 @@ const ERROR_KEYS := {
 	GameState.ERR_STYLE_LOCKED: "ui.err.style_locked",
 	GameState.ERR_BAD_NAME: "ui.err.bad_name",
 	GameState.ERR_BAD_SPOT: "ui.err.bad_part_spot",
+	GameState.ERR_FIXED_ROOM: "ui.err.fixed_room",
+	GameState.ERR_MAX_LEVEL: "ui.err.max_level",
 }
 const COIN_ORDER := ["route_coin", "signal_coin", "awakening_shard"]
 const ALWAYS_SHOWN_COINS := ["route_coin", "signal_coin"]
@@ -89,7 +91,7 @@ static func rooms(state: GameState) -> Array:
 		var size: Dictionary = def.get("size", {})
 		result.append({"instance_id": id, "module_id": str(m["id"]), "name_key": str(def.get("name_key", "")),
 			"col": int(m["col"]), "row": int(m["row"]), "w": int(size.get("w", 1)), "h": int(size.get("h", 1)),
-			"level": int(m["level"])})
+			"level": state.room_level(id)})
 	return result
 
 
@@ -119,6 +121,8 @@ static func build_options(state: GameState, col: int, row: int) -> Array:
 	defs.sort_custom(_def_before)
 	var result: Array = []
 	for def in defs:
+		if ShipZones.is_fixed(def):
+			continue  # bridge / engine room are placed by the ship (ship_design.md 3-2)
 		var cost := {}
 		var base: Dictionary = def.get("build_cost", {})
 		for id in base:
@@ -151,8 +155,15 @@ static func room_panel(state: GameState, instance_id: int) -> Dictionary:
 	if not table.is_empty():
 		slots = int(table[mini(level, table.size()) - 1])
 	var cost := state.level_up_cost(instance_id)
-	return {"module_id": str(m["id"]), "name_key": str(def.get("name_key", "")), "level": level, "slots": slots,
-		"level_up_cost": cost, "error": GameState.OK if state.can_afford(cost) else GameState.ERR_COST}
+	var err := GameState.OK if state.can_afford(cost) else GameState.ERR_COST
+	var max_level := int(def.get("max_level", 0))
+	if ShipZones.is_fixed(def) and max_level <= 1:
+		err = GameState.ERR_FIXED_ROOM
+	elif max_level > 0 and level >= max_level:
+		err = GameState.ERR_MAX_LEVEL
+	return {"module_id": str(m["id"]), "name_key": str(def.get("name_key", "")), "level": state.room_level(instance_id),
+		"slots": slots, "level_up_cost": cost, "error": err, "fixed": ShipZones.is_fixed(def),
+		"zone": str(state.room_zone(instance_id)["zone"])}
 
 
 static func error_key(code: int) -> String:

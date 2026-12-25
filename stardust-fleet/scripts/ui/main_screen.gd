@@ -819,6 +819,8 @@ func _panel_room() -> void:
 	var rate := state.room_rate(selected_instance)
 	if not rate.is_empty():
 		_add(UiKit.label("%s +%s/s" % [tr("res." + str(rate["resource"])), rate["rate"].format_rate()], Palette.OK))
+	if not str(p["zone"]).is_empty():
+		_add(UiKit.label(tr("zone." + str(p["zone"])), Palette.OK))
 	_level_up_button = UiKit.wide(UiKit.button(tr("ui.level_up"), level_up_selected))
 	_add(_level_up_button)
 	var spots := state.room_spots(selected_instance)
@@ -830,7 +832,8 @@ func _panel_room() -> void:
 		int(p["slots"]), tr("ui.tab.deco"), placed, spots.size()], Palette.TEXT_DIM))
 	_add(UiKit.wrap_label(tr("ui.room_help"), Palette.TEXT_DIM))
 	_add(HSeparator.new())
-	_add(UiKit.wide(UiKit.button(tr("ui.demolish"), demolish_selected)))
+	if not p["fixed"]:
+		_add(UiKit.wide(UiKit.button(tr("ui.demolish"), demolish_selected)))
 
 
 func _panel_deco() -> void:
@@ -955,6 +958,8 @@ func _refresh_panel() -> void:
 			clear_selection()
 			return
 		_level_up_button.text = "%s (%s)" % [tr("ui.level_up"), UiKit.cost_text(self, p["level_up_cost"])]
+		if p["error"] == GameState.ERR_FIXED_ROOM or p["error"] == GameState.ERR_MAX_LEVEL:
+			_level_up_button.text = tr(MainScreenModel.error_key(p["error"]))
 		_level_up_button.disabled = p["error"] != GameState.OK
 	elif selected_cell.x >= 0:
 		var by_id := {}

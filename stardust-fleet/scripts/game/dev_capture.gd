@@ -49,9 +49,9 @@ func _show(screen: Node, step: String) -> void:
 			screen.close_page()
 			screen.clear_selection()
 		"build":
-			screen.select_cell(3, 1)
+			screen.select_cell(5, 0)
 		"hull":
-			screen.select_cell(6, 0)
+			screen.select_cell(8, 0)
 		"room", "deco", "crew":
 			if first_room != 0:
 				var m: Dictionary = screen.state.layout.get_module(first_room)
@@ -103,24 +103,25 @@ func _setup_demo(screen: Node) -> void:
 	var g: GameState = screen.state
 	g.resources["scrap"] = BigNum.from_float(900.0)
 	g.resources["ore"] = BigNum.from_float(200.0)
-	g.build_module("module_scrap_yard", 0, 0)
-	g.build_module("module_crew_quarters", 2, 0)
-	g.build_hull(5, 1)
-	g.build_hull(5, 0)
-	g.build_module("module_mining_bay", 0, 1)
+	# v3.1: the engine room sits at column 0 and the bridge right of the start hull (cols 1-5).
+	g.build_module("module_scrap_yard", 1, 0)
+	g.build_module("module_crew_quarters", 3, 0)
+	g.build_module("module_mining_bay", 1, 1)
 	g.build_module("module_crew_quarters", 3, 1)
+	for c in range(1, 5):
+		g.build_hull(c, 2)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	g.summon(Summon.NORMAL, rng)
 	g.summon(Summon.NORMAL, rng)
-	var yard: int = g.layout.instance_ids()[0]
+	var yard := _room(g, "module_scrap_yard")
 	g.assign_crew("crew_human_001", yard)
 	var ids := g.crew_roster.ids()
 	for k in range(1, ids.size()):
-		g.assign_crew(ids[k], g.layout.instance_ids()[2] if k == 1 else yard)
+		g.assign_crew(ids[k], _room(g, "module_mining_bay") if k == 1 else yard)
 	g.level_up(yard)
 	g.level_up(yard)
-	g.place_decoration(g.layout.instance_ids()[1], 0, "deco_plant_01")
+	g.place_decoration(_room(g, "module_crew_quarters"), 0, "deco_plant_01")
 	g.buy_decoration("deco_lamp_01")
 	g.place_decoration(yard, 0, "deco_lamp_01")
 	g.resources["credit"] = BigNum.from_float(1200.0)
@@ -133,8 +134,8 @@ func _setup_demo(screen: Node) -> void:
 	g.update_voyages(now, rng)
 	# v2.3: workshop, crafted gear, paint and exterior parts
 	g.resources["credit"] = BigNum.from_float(4000.0)
-	g.build_module("module_workshop", 4, 0)
-	g.build_module("module_cargo_hold", 4, 1)
+	g.build_module("module_workshop", 1, 2)
+	g.build_module("module_cargo_hold", 3, 2)
 	g.outfit.add_item("item_alloy_01", 12)
 	g.outfit.add_item("item_fabric_01", 6)
 	g.outfit.add_item("item_circuit_01", 4)
@@ -159,3 +160,10 @@ func _setup_demo(screen: Node) -> void:
 	g.mount_part("part_cargo_01")
 	g.outfit.add_item("part_solar_01")
 	g.resources["credit"] = BigNum.from_float(1200.0)
+
+
+func _room(g: GameState, module_id: String) -> int:
+	for id in g.layout.instance_ids():
+		if str(g.layout.get_module(id)["def"].get("id", "")) == module_id:
+			return id
+	return 0

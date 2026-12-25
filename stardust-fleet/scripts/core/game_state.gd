@@ -26,6 +26,8 @@ const ERR_WRONG_SLOT := 114      # item is not equipment for that slot
 const ERR_STYLE_LOCKED := 115    # ship style needs a crew of its race (ship_design.md 1-4)
 const ERR_BAD_NAME := 116        # ship name too long
 const ERR_BAD_SPOT := 117        # hardpoint index out of range or taken
+const ERR_FIXED_ROOM := 118      # bridge / engine room are placed by the ship, not by the player (ship_design.md 3-2)
+const ERR_MAX_LEVEL := 119       # room is at its max_level
 
 # NEEDS CONFIRMATION: initial proposals, tune in prototype.
 const LEVEL_COST_GROWTH := 1.10  # level-up cost = build_cost * growth^level (design.md: 1.07 ~ 1.15)
@@ -159,7 +161,8 @@ func _room_rate(id: int, ambience: float):
 		"slots_by_level": def.get("slots_by_level", [])}
 	var rate: BigNum = ModuleProduction.calc_per_sec(BigNum.from_float(float(def.get("base_per_sec", 0))), module,
 		crews, Ambience.style_bonus(races, styles), ambience)
-	var extra := room_work_bonus(id) + float(OutfitRules.part_effects(outfit.parts, part_defs)["production"])
+	var extra := room_work_bonus(id) + float(OutfitRules.part_effects(outfit.parts, part_defs)["production"]) \
+		+ float(room_zone(id)["production"])
 	return rate.mul_float(1.0 + extra) if extra > 0.0 else rate
 
 
@@ -184,7 +187,8 @@ func ambience_bonus() -> float:
 		var points: Array = []
 		for deco in _room_decos(id):
 			points.append(float(deco.get("ambience_points", 0)))
-		room_values.append(Ambience.room_ambience(float(def.get("ambience_base", 0)), points))
+		room_values.append(Ambience.room_ambience(float(def.get("ambience_base", 0)) + float(room_zone(id)["ambience"]),
+			points))
 	return Ambience.ambience_bonus(Ambience.ship_ambience(room_values))
 
 
@@ -242,6 +246,8 @@ func build_module(module_id: String, col: int, row: int) -> Dictionary:
 	if not module_defs.has(module_id):
 		return {"error": ShipLayout.ERR_NO_MODULE, "instance_id": 0}
 	var def: Dictionary = module_defs[module_id]
+	if ShipZones.is_fixed(def):
+		return {"error": ERR_FIXED_ROOM, "instance_id": 0}
 	var err := layout.can_place(def, col, row)
 	if err != ShipLayout.OK:
 		return {"error": err, "instance_id": 0}
@@ -264,6 +270,11 @@ func level_up(instance_id: int) -> int:
 	var m := layout.get_module(instance_id)
 	if m.is_empty():
 		return ShipLayout.ERR_NO_MODULE
+	var max_level := int(m["def"].get("max_level", 0))
+	if ShipZones.is_fixed(m["def"]) and max_level <= 1:
+		return ERR_FIXED_ROOM
+	if max_level > 0 and int(m["level"]) >= max_level:
+		return ERR_MAX_LEVEL
 	var cost := level_up_cost(instance_id)
 	if not can_afford(cost):
 		return ERR_COST
@@ -313,12 +324,15 @@ func fit_frame() -> void:
 		if fits:
 			layout.shift(off.x, off.y)
 	layout.set_mask(m)
+	ensure_fixed_rooms()
 
 
 # Removes a room (no refund). Its decorations go back to the inventory, its crew become idle.
 func demolish(instance_id: int) -> int:
 	if layout.get_module(instance_id).is_empty():
 		return ShipLayout.ERR_NO_MODULE
+	if ShipZones.is_fixed(layout.get_module(instance_id)["def"]):
+		return ERR_FIXED_ROOM
 	layout.remove_module(instance_id)
 	return OK
 
@@ -715,6 +729,7 @@ func _adopt_class(c: Dictionary) -> void:
 		if m.is_empty() or m.has(at):
 			layout.add_hull_rect(at.x, at.y, 1, 1)
 	layout.set_mask(m)
+	ensure_fixed_rooms()
 
 
 # ---------------------------------------------------------------- shipyard (design.md 3-5)
@@ -827,7 +842,12 @@ func voyage_context() -> Dictionary:
 
 
 func voyage_interval() -> int:
-	return OutfitRules.voyage_interval(VoyageRules.VOYAGE_SEC, OutfitRules.part_effects(outfit.parts, part_defs))
+	var fx := OutfitRules.part_effects(outfit.parts, part_defs).duplicate()
+	for id in layout.instance_ids():
+		var m := layout.get_module(id)
+		if str(m["def"].get("id", "")) == ShipZones.ENGINE_ROOM:
+			fx["interval"] = float(fx["interval"]) + ShipZones.ENGINE_INTERVAL_PER_LEVEL * (int(m["level"]) - 1)
+	return OutfitRules.voyage_interval(VoyageRules.VOYAGE_SEC, fx)
 
 
 # Resolves every voyage that is due (offline time counts, at most MAX_CATCH_UP). Returns the results.
@@ -884,7 +904,10 @@ func support_effects() -> Dictionary:
 	for id in layout.instance_ids():
 		var m := layout.get_module(id)
 		rooms.append({"id": str(m["def"].get("id", "")), "level": int(m["level"])})
-	return OutfitRules.room_effects(rooms)
+	var fx := OutfitRules.room_effects(rooms)
+	for id in layout.instance_ids():
+		fx["cargo"] += float(room_zone(id)["cargo"])
+	return fx
 
 
 func workshop_level() -> int:
@@ -1089,3 +1112,105 @@ func set_part_spot(part_index: int, spot: int) -> int:
 			return ERR_BAD_SPOT
 	outfit.part_spots[part_index] = spot
 	return OK
+
+
+# ---------------------------------------------------------------- fixed rooms and zones (ship_design.md 3-1, 3-2)
+
+# Zone bonus of one room (ShipZones.room_zone) against the current hull.
+func room_zone(instance_id: int) -> Dictionary:
+	var m := layout.get_module(instance_id)
+	if m.is_empty():
+		return ShipZones.room_zone({}, 0, 0, Rect2i())
+	return ShipZones.room_zone(m["def"], int(m["col"]), int(m["row"]), ShipZones.bounds(layout.hull_cells()))
+
+
+# Shown level: the bridge follows the ship tier, other rooms their own level.
+func room_level(instance_id: int) -> int:
+	var m := layout.get_module(instance_id)
+	if m.is_empty():
+		return 0
+	var id := str(m["def"].get("id", ""))
+	if id == ShipZones.BRIDGE or id == ShipZones.BRIDGE_LARGE:
+		return ship_tier()
+	return int(m["level"])
+
+
+# Places the bridge at the bow and the engine room at the stern when they are missing (new games, old saves,
+# bought ships). Each brings its own hull cells. Skipped when the module data has no fixed rooms or nothing fits;
+# tried again on the next frame fit or ship change.
+func ensure_fixed_rooms() -> void:
+	if not module_defs.has(ShipZones.BRIDGE) or not module_defs.has(ShipZones.ENGINE_ROOM):
+		return
+	if layout.hull_cells().is_empty():
+		return
+	var have := {}
+	for id in layout.instance_ids():
+		have[str(layout.get_module(id)["def"].get("id", ""))] = id
+	if not have.has(ShipZones.ENGINE_ROOM):
+		var b := ShipZones.bounds(layout.hull_cells())
+		if b.position.x == 0 and _can_shift_right():
+			layout.shift(1, 0)
+		_place_fixed(module_defs[ShipZones.ENGINE_ROOM], false)
+	var large: Dictionary = module_defs.get(ShipZones.BRIDGE_LARGE, {})
+	var want_large := not large.is_empty() and ship_tier() >= int(large.get("min_tier", 99))
+	if have.has(ShipZones.BRIDGE) and want_large:
+		var old := layout.get_module(have[ShipZones.BRIDGE])
+		var at := Vector2i(int(old["col"]), int(old["row"]))
+		layout.remove_module(have[ShipZones.BRIDGE])
+		if not _place_fixed(large, true):
+			layout.place_module(module_defs[ShipZones.BRIDGE], at.x, at.y)
+	elif not have.has(ShipZones.BRIDGE) and not have.has(ShipZones.BRIDGE_LARGE):
+		if not (want_large and _place_fixed(large, true)):
+			_place_fixed(module_defs[ShipZones.BRIDGE], true)
+
+
+func _can_shift_right() -> bool:
+	for cell in layout.hull_cells():
+		if cell.x + 1 >= layout.cols or not layout.in_shape(cell.x + 1, cell.y):
+			return false
+	return true
+
+
+# Bow: rightmost spot first; stern: leftmost. Rows from the hull top. Free cells become hull.
+func _place_fixed(def: Dictionary, bow: bool) -> bool:
+	var b := ShipZones.bounds(layout.hull_cells())
+	var w := int(def["size"]["w"])
+	var h := int(def["size"]["h"])
+	var cols: Array = []
+	if bow:
+		cols = [b.end.x] + range(b.end.x - w, b.position.x - 1, -1)
+	else:
+		cols = [b.position.x - w] + range(b.position.x, b.end.x - w + 1)
+	for c in cols:
+		for r in range(b.position.y, b.end.y - h + 1):
+			if _fixed_fits(def, c, r):
+				for dy in h:
+					for dx in w:
+						if not layout.is_hull(c + dx, r + dy):
+							layout.add_hull_rect(c + dx, r + dy, 1, 1)
+				return layout.place_module(def, c, r)["error"] == ShipLayout.OK
+	return false
+
+
+func _fixed_fits(def: Dictionary, col: int, row: int) -> bool:
+	var w := int(def["size"]["w"])
+	var h := int(def["size"]["h"])
+	if col < 0 or row < 0 or col + w > layout.cols or row + h > layout.rows:
+		return false
+	var rect := Rect2i(col, row, w, h)
+	var touches := false
+	for id in layout.instance_ids():
+		var m := layout.get_module(id)
+		var s: Dictionary = m["def"]["size"]
+		if rect.intersects(Rect2i(int(m["col"]), int(m["row"]), int(s["w"]), int(s["h"]))):
+			return false
+	for dy in h:
+		for dx in w:
+			var c := col + dx
+			var r := row + dy
+			if not layout.in_shape(c, r):
+				return false
+			for n in [Vector2i(c, r), Vector2i(c - 1, r), Vector2i(c + 1, r), Vector2i(c, r - 1), Vector2i(c, r + 1)]:
+				if layout.is_hull(n.x, n.y):
+					touches = true
+	return touches

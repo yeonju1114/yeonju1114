@@ -32,6 +32,9 @@
           "deco_spots": { "type": "integer", "minimum": 1, "maximum": 6 },
           "ambience_base": { "type": "number", "minimum": 0 },
           "unlock_chapter": { "type": "integer", "minimum": 1, "maximum": 6 },
+          "fixed": { "type": "boolean" },
+          "max_level": { "type": "integer", "minimum": 1, "maximum": 99 },
+          "min_tier": { "type": "integer", "minimum": 1, "maximum": 8 },
           "build_cost": {
             "type": "object",
             "additionalProperties": false,
