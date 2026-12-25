@@ -506,3 +506,23 @@ bio.default.demon,균열 건너편에서 온 악마형 종족이에요. 뿔과 �
 bio.default.xeno,군체에서 떨어져 나온 외계 생명체예요. 키와 몸집이 제각각이에요.,,character v3.2
 bio.default.cyborg,빚을 지고 몸 일부를 기계로 바꾼 사이보그예요.,,character v3.2
 bio.default.ether,빛으로 된 몸을 가진 에테르형이에요. 바닥에서 조금 떠 있어요.,,character v3.2
+npc.trader_barge,조합 짐배,Union barge,ship v3.3
+npc.pilgrim,군체 순례선,Colony pilgrim,ship v3.3
+npc.patrol,등대 순찰선,Beacon patrol,ship v3.3
+npc.collector,회사 회수선,Company collector,ship v3.3
+npc.lantern,빛 등불배,Light lantern,ship v3.3
+npc.raider,이빨배,Fang raider,ship v3.3
+npc.stray,들개 해적선,Stray pirate,ship v3.3
+npc.stray_boss,들개 두목선,Stray chief,ship v3.3
+npc.ashwing,잿날개,Ashwing,ship v3.3
+npc.derelict,성문 시대 난파선,Gate-era wreck,ship v3.3
+npc.refugee,피난 구명선,Refugee boat,ship v3.3
+encounter.neutral.pilgrim,군체 순례선과 스쳐 지나갔어요,Passed a colony pilgrim,ship v3.3
+encounter.neutral.collector,회사 회수선과 고철을 나눠 주웠어요,Shared salvage with a company collector,ship v3.3
+encounter.neutral.lantern,빛 등불배를 만났어요. 신호가 반짝여요,Met a light lantern,ship v3.3
+encounter.trade,조합 짐배와 거래했어요,Traded with a union barge,ship v3.3
+encounter.trade_patrol,등대 순찰선이 따라붙었어요,A beacon patrol followed us,ship v3.3
+encounter.robbed,이빨배 세 척이 덮쳤어요!,Three fang raiders struck!,ship v3.3
+encounter.raid,짐배를 노려 다가가요,Closing in on a barge,ship v3.3
+ui.encounter_on,만남 장면: 켜짐,Encounter scenes: on,ship v3.3
+ui.encounter_off,만남 장면: 꺼짐,Encounter scenes: off,ship v3.3

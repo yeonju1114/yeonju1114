@@ -88,6 +88,7 @@ func _attach_defs() -> void:
 	state.ship_classes = load_defs("ship_class.json", "ship_classes").values()
 	state.item_defs = load_defs("item.json", "items")
 	state.part_defs = load_defs("ship_part.json", "parts")
+	state.npc_defs = load_defs("npc_ship.json", "ships")
 	state.fit_frame()
 
 

@@ -19,6 +19,7 @@ TARGETS = [
     ("mission.json", "mission.schema.json", "missions"),
     ("item.json", "item.schema.json", "items"),
     ("ship_part.json", "ship_part.schema.json", "parts"),
+    ("npc_ship.json", "npc_ship.schema.json", "ships"),
 ]
 
 
@@ -193,6 +194,16 @@ def check_locale(root: Path) -> tuple:
     return errors, notes
 
 
+def check_npc_rules(root: Path) -> list:
+    """Every mission npc_ship names a ship in npc_ship.json (ship_design.md 10)."""
+    ships = {e["id"] for e in load(root / "data" / "npc_ship.json").get("ships", [])}
+    errors = []
+    for m in load(root / "data" / "mission.json").get("missions", []):
+        if m.get("npc_ship") and m["npc_ship"] not in ships:
+            errors.append(f"mission.json: {m['id']} npc_ship {m['npc_ship']} not in npc_ship.json")
+    return errors
+
+
 def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     errors = []
@@ -203,6 +214,7 @@ def main() -> int:
     errors += check_ship_class_rules(root)
     errors += check_module_rules(root)
     errors += check_item_rules(root)
+    errors += check_npc_rules(root)
     locale_errors, notes = check_locale(root)
     errors += locale_errors
     for n in notes:

@@ -91,6 +91,9 @@ var _overlay: Control
 var _popups: Array = []  # [{title, lines}]
 var _battle: Control
 var _view_button: Button  # cutaway / exterior toggle on the ship view (ship_design.md 7)
+var _encounter: NpcShipView   # voyage encounter strip (ship_design.md 10-4)
+var _encounter_left := 0.0
+var _encounter_ships: Array = []
 var _name_edit: LineEdit
 
 
@@ -112,6 +115,7 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if state == null:
 		return
+	advance_encounter(delta)
 	_since_refresh += delta
 	_since_slow += delta
 	_since_status += delta
@@ -173,6 +177,7 @@ func slow_refresh() -> void:
 	var voyages := state.update_voyages(now(), rng)
 	if not voyages.is_empty():
 		say("msg.voyage_done", [_voyage_line(voyages[voyages.size() - 1])])
+		show_encounter(voyages[voyages.size() - 1])
 		if page == "voyage":
 			_rebuild_voyage_page()
 		elif page == "shipyard":
@@ -1283,6 +1288,9 @@ func _rebuild_voyage_page() -> void:
 	var chance := MissionRules.success_chance(float(ctx["power"]), VoyageRules.raid_threat(int(ctx["chapter"])))
 	list.add_child(UiKit.label("%s   %s" % [tr("ui.voyage_chance") % int(round(chance * 100.0)),
 		tr("ui.voyage_price") % str(snappedf(VoyageRules.price_factor(ctx), 0.01))], Palette.TEXT_DIM))
+	var eb := UiKit.button(tr("ui.encounter_on") if state.show_encounters() else tr("ui.encounter_off"), toggle_encounters)
+	eb.set_meta("encounter_toggle", true)
+	list.add_child(eb)
 	_voyage_timer = UiKit.label(tr("ui.voyage_next") % MainScreenModel.format_duration(state.next_voyage_in(now())),
 		Palette.GLOW)
 	list.add_child(_voyage_timer)
@@ -1818,3 +1826,58 @@ func _collect_buttons(node: Node, out: Array) -> void:
 		if ch is Button:
 			out.append(ch)
 		_collect_buttons(ch, out)
+
+
+# ---------------------------------------------------------------- voyage encounter scene (ship_design.md 10-4)
+
+# Short strip over the bottom of the ship view: our ship meets the faction ships of the last voyage. Show only.
+func show_encounter(result: Dictionary) -> void:
+	_close_encounter()
+	if not state.show_encounters() or state.npc_defs.is_empty():
+		return
+	var ids := NpcShips.for_voyage(result, int(state.progress.get("notoriety", 0)), rng)
+	var defs: Array = []
+	for id in ids:
+		if state.npc_defs.has(id):
+			defs.append(state.npc_defs[id])
+	if defs.is_empty():
+		return
+	_encounter_ships = ids
+	_encounter = NpcShipView.new()
+	_encounter.position = SHIP_VIEW.position + Vector2(8, SHIP_VIEW.size.y - 168)
+	_encounter.size = Vector2(SHIP_VIEW.size.x - 16, 160)
+	_encounter.setup_encounter(state, defs, tr(NpcShips.caption_key(result, ids)))
+	_encounter.set_meta("encounter", true)
+	_overlay.add_child(_encounter)
+	_encounter_left = NpcShips.SCENE_SEC
+
+
+func advance_encounter(dt: float) -> void:
+	if _encounter == null:
+		return
+	_encounter_left -= dt
+	if _encounter_left <= 0.0:
+		_close_encounter()
+
+
+func _close_encounter() -> void:
+	if _encounter != null:
+		_overlay.remove_child(_encounter)
+		_encounter.queue_free()
+		_encounter = null
+	_encounter_ships = []
+
+
+func is_encounter_showing() -> bool:
+	return _encounter != null
+
+
+func encounter_ships() -> Array:
+	return _encounter_ships
+
+
+func toggle_encounters() -> void:
+	state.set_show_encounters(not state.show_encounters())
+	if not state.show_encounters():
+		_close_encounter()
+	_rebuild_voyage_page()

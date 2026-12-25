@@ -36,6 +36,10 @@
             "type": "string",
             "pattern": "^mission\\.[a-z0-9_]+$"
           },
+          "npc_ship": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
           "chapter": {
             "type": "integer",
             "minimum": 1,

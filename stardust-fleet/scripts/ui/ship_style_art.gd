@@ -72,41 +72,7 @@ static func draw_ship(ci: CanvasItem, org: Vector2, cell: float, tier: int, st: 
 	for b in ShipShape.blocks(tier):
 		seed_i = tier * 31 + k * 7
 		k += 1
-		var r := Rect2(org + Vector2(b[1], b[2]) * u, Vector2(b[3], b[4]) * u)
-		match str(b[0]):
-			"hull":
-				_body(ci, r)
-			"bow":
-				_bow(ci, r)
-			"engine":
-				_engine(ci, r)
-			"tower":
-				_tower(ci, r)
-			"wing":
-				_wing(ci, r, b[5] == "up")
-			"dome", "pod":
-				_dome(ci, r)
-			"container":
-				_container(ci, r)
-			"spine", "strut":
-				_link(ci, r)
-			"cable":
-				_cable(ci, r)
-			"claw":
-				_claw(ci, r)
-			"mast":
-				_mast(ci, r)
-			"sail":
-				_sail(ci, r)
-			"turret":
-				if not sil:
-					ci.draw_set_transform(r.position, 0.0, Vector2.ONE * u / 18.0)
-					ShipArt.draw_part(ci, Vector2.ZERO, "power", b[5] == "up", t)
-					ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-			"ring_back":
-				_ring(ci, org + Vector2(b[1], b[2]) * u, b[3] * u, b[4] * u, true)
-			"ring_front":
-				_ring(ci, org + Vector2(b[1], b[2]) * u, b[3] * u, b[4] * u, false)
+		draw_block(ci, org, b)
 
 
 # Fits the archetype into box (screen rect). Returns [archetype origin, cell size].
@@ -663,3 +629,60 @@ static func _closed(p: PackedVector2Array) -> PackedVector2Array:
 	var out := p.duplicate()
 	out.append(p[0])
 	return out
+
+
+# One block [kind, x, y, w, h, (dir)] at archetype origin org in the current style (set_style first).
+static func draw_block(ci: CanvasItem, org: Vector2, b: Array, r_override: Rect2 = Rect2()) -> void:
+	var r := Rect2(org + Vector2(b[1], b[2]) * u, Vector2(b[3], b[4]) * u)
+	if r_override.size != Vector2.ZERO:
+		r = r_override
+	var up: bool = b.size() > 5 and b[5] == "up"
+	match str(b[0]):
+		"hull":
+			_body(ci, r)
+		"bow":
+			_bow(ci, r)
+		"engine":
+			_engine(ci, r)
+		"tower":
+			_tower(ci, r)
+		"wing":
+			_wing(ci, r, up)
+		"dome", "pod":
+			_dome(ci, r)
+		"container":
+			_container(ci, r)
+		"spine", "strut":
+			_link(ci, r)
+		"cable":
+			_cable(ci, r)
+		"claw":
+			_claw(ci, r)
+		"mast":
+			_mast(ci, r)
+		"sail":
+			_sail(ci, r)
+		"turret":
+			if not sil:
+				ci.draw_set_transform(r.position, 0.0, Vector2.ONE * u / 18.0)
+				ShipArt.draw_part(ci, Vector2.ZERO, "power", up, t)
+				ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		"ring_back":
+			_ring(ci, org + Vector2(b[1], b[2]) * u, b[3] * u, b[4] * u, true)
+		"ring_front":
+			_ring(ci, org + Vector2(b[1], b[2]) * u, b[3] * u, b[4] * u, false)
+
+
+# Bounding box of any block list in cells (room for engine flames on the left).
+static func blocks_bbox(blocks: Array) -> Rect2:
+	var r := Rect2()
+	var first := true
+	for b in blocks:
+		var br := Rect2(b[1], b[2], b[3], b[4]).abs()
+		if b[0] == "ring_back" or b[0] == "ring_front":
+			br = Rect2(b[1] - b[3], b[2] - b[4], b[3] * 2.0, b[4] * 2.0)
+		if b[0] == "turret":
+			br = Rect2(b[1] - 0.8, b[2] - 1.4, 1.6, 2.8)
+		r = br if first else r.merge(br)
+		first = false
+	return r.grow_individual(2.2, 1.6, 0.4, 0.3)  # flames left, pennant/beacon on top

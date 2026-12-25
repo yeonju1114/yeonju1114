@@ -37,10 +37,10 @@ func play(result: Dictionary, state: GameState, title_font: Font = null) -> void
 	for crew_id in result.get("crew", []):
 		_ally_names.append(tr(str(state.crew_defs.get(crew_id, {}).get("name_key", crew_id))))
 	var def: Dictionary = state.mission_defs.get(result.get("mission_id", ""), {})
-	_build(tr(str(def.get("name_key", ""))), state, result.get("crew", []))
+	_build(tr(str(def.get("name_key", ""))), state, result.get("crew", []), NpcShips.for_mission(def))
 
 
-func _build(title: String, state: GameState, crew: Array) -> void:
+func _build(title: String, state: GameState, crew: Array, enemy_id: String = NpcShips.FALLBACK) -> void:
 	size = Vector2(VIEW_W, VIEW_H)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	var bg := ColorRect.new()
@@ -67,13 +67,16 @@ func _build(title: String, state: GameState, crew: Array) -> void:
 		n.add_theme_color_override("font_color", UiKit.grade_color(int(cd.get("grade", 1))))
 		n.position = Vector2(r.position.x, r.position.y + 122)
 		add_child(n)
-	var enemy := ColorRect.new()
-	enemy.color = UiKit.c(Palette.WARN).darkened(0.3)
-	enemy.position = OFS + Vector2(680, 112)
-	enemy.size = Vector2(120, 120)
+	# enemy: the mission's faction ship facing the crew (ship_design.md 10-4)
+	var enemy_def: Dictionary = state.npc_defs.get(enemy_id, {})
+	var enemy := NpcShipView.new()
+	enemy.position = OFS + Vector2(560, 60)
+	enemy.size = Vector2(360, 220)
+	enemy.setup_ship(enemy_def, true)
+	enemy.set_meta("npc_ship", enemy_id)
 	add_child(enemy)
-	var en := UiKit.label(tr("ui.enemy"), Palette.WARN)
-	en.position = OFS + Vector2(692, 236)
+	var en := UiKit.label(tr(str(enemy_def.get("name_key", "ui.enemy"))), Palette.WARN)
+	en.position = OFS + Vector2(640, 290)
 	add_child(en)
 	_ally_bar = _bar(OFS + Vector2(80, 400), UiKit.c(Palette.OK))
 	_enemy_bar = _bar(OFS + Vector2(600, 400), UiKit.c(Palette.WARN))

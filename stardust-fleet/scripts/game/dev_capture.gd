@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "battle"]
+var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss"]
 var _wait := 1.5
 var _count := 0
 
@@ -28,7 +28,7 @@ func _process(delta: float) -> void:
 	var step: String = _steps.pop_front()
 	_wait = STEP_SEC
 	_show(screen, step)
-	if step == "battle":
+	if step == "battle" or step == "battle_boss":
 		_wait = 99.0
 		await get_tree().create_timer(1.2).timeout
 		_wait = STEP_SEC
@@ -83,9 +83,20 @@ func _show(screen: Node, step: String) -> void:
 			screen.set_exterior_view(true)
 		"cruiser_in", "flagship_in":
 			screen.set_exterior_view(false)
-		"battle":
+		"meet_trade":
 			screen.reset_camera()
-			var r := {"mission_id": "mission_ch1_patrol", "outcome": "success", "crew": screen.state.crew_roster.ids()}
+			screen.state.progress["notoriety"] = NpcShips.PATROL_NOTORIETY
+			screen.show_encounter({"role": "trade", "outcome": "success"})
+		"meet_robbed":
+			screen.show_encounter({"role": "trade", "outcome": "robbed"})
+		"battle", "battle_boss":
+			screen._close_encounter()
+			if step == "battle_boss":
+				screen.skip_battle()
+				if screen.has_popup():
+					screen.close_popup()
+			var mid := "mission_ch1_patrol" if step == "battle" else "mission_ch2_boss"
+			var r := {"mission_id": mid, "outcome": "success", "crew": screen.state.crew_roster.ids()}
 			screen._play_battle(r)
 
 

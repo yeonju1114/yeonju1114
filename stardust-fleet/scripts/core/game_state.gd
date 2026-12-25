@@ -55,6 +55,7 @@ var module_defs: Dictionary
 var crew_defs: Dictionary
 var deco_defs: Dictionary
 var mission_defs := {}   # id -> mission.json entry (set by the caller)
+var npc_defs := {}       # id -> npc_ship.json entry (set by the caller; drawing only, ship_design.md 10)
 var ship_classes := []   # ship_class.json entries (set by the caller)
 var _work_seconds := 0.0
 var voyage_log: Array = []   # last VOYAGE_LOG_MAX voyage results (not saved)
@@ -1240,3 +1241,12 @@ func set_captain_look(slot: String, index: int) -> int:
 	look[slot] = index
 	progress["captain"] = look
 	return OK
+
+
+# Encounter scenes on voyages (ship_design.md 9 Q13: on, can be turned off). Kept in progress.
+func show_encounters() -> bool:
+	return bool(progress.get("show_encounters", true))
+
+
+func set_show_encounters(on: bool) -> void:
+	progress["show_encounters"] = on

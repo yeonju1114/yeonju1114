@@ -422,3 +422,33 @@ func test_crew_info_popup_and_captain() -> void:
 				captain_seen = true
 	assert_true(captain_seen, "Nova stands on the bridge")
 	s.free()
+
+
+# ship_design.md 10: mission enemies are faction ships; voyages show a short encounter scene.
+func test_battle_enemy_ship_and_voyage_encounter() -> void:
+	var s := _real_screen()
+	s.state.npc_defs = _load("npc_ship.json", "ships")
+	s.slow_refresh()
+	s.state.missions.queue = ["mission_ch1_patrol"]
+	s.open_page("mission")
+	_find(s.buttons_in("mission"), "queue_index", 0).pressed.emit()
+	_find(s.buttons_in("mission"), "crew_id", "crew_human_001").pressed.emit()
+	assert_eq(s.dispatch_selected(), GameState.OK, "dispatched")
+	s.now_override = 1000 + 90
+	assert_eq(s.claim(0), GameState.OK, "claimed")
+	var enemy := ""
+	for ch in s._battle.get_children():
+		if ch.has_meta("npc_ship"):
+			enemy = ch.get_meta("npc_ship")
+	assert_eq(enemy, NpcShips.for_mission(s.state.mission_defs["mission_ch1_patrol"]), "patrol mission enemy ship")
+	s.skip_battle()
+	s.close_popup()
+	s.show_encounter({"role": "trade", "outcome": "robbed"})
+	assert_true(s.is_encounter_showing(), "encounter scene up")
+	assert_eq(s.encounter_ships(), ["raider", "raider", "raider"], "raiders drawn")
+	s.advance_encounter(NpcShips.SCENE_SEC + 0.1)
+	assert_true(not s.is_encounter_showing(), "scene closes by itself")
+	s.state.set_show_encounters(false)
+	s.show_encounter({"role": "trade", "outcome": "success"})
+	assert_true(not s.is_encounter_showing(), "off in settings")
+	s.free()

@@ -1,13 +1,13 @@
 {
   "version": 1,
   "missions": [
-    {"id": "mission_ch1_salvage", "name_key": "mission.ch1_salvage", "chapter": 1, "type": "explore", "difficulty": 10, "duration_sec": 60, "use_battle_view": false, "rewards": {"scrap": 150, "route_coin": 3}},
-    {"id": "mission_ch1_patrol", "name_key": "mission.ch1_patrol", "chapter": 1, "type": "defense", "difficulty": 25, "duration_sec": 90, "use_battle_view": true, "rewards": {"scrap": 250, "ore": 60, "route_coin": 4}},
-    {"id": "mission_ch1_rescue", "name_key": "mission.ch1_rescue", "chapter": 1, "type": "rescue", "difficulty": 20, "duration_sec": 120, "use_battle_view": false, "rewards": {"scrap": 200, "route_coin": 6}},
-    {"id": "mission_ch1_boss", "name_key": "mission.ch1_boss", "chapter": 1, "type": "boss", "difficulty": 60, "duration_sec": 180, "use_battle_view": true, "rewards": {"scrap": 600, "ore": 200, "route_coin": 10, "signal_coin": 5, "story_flag": "ch1_clear"}},
-    {"id": "mission_ch2_asteroid", "name_key": "mission.ch2_asteroid", "chapter": 2, "type": "explore", "difficulty": 90, "duration_sec": 180, "use_battle_view": false, "rewards": {"ore": 600, "fuel": 80, "route_coin": 6}},
-    {"id": "mission_ch2_escort", "name_key": "mission.ch2_escort", "chapter": 2, "type": "escort", "difficulty": 110, "duration_sec": 240, "use_battle_view": true, "rewards": {"scrap": 1500, "route_coin": 10}},
-    {"id": "mission_ch2_ruins", "name_key": "mission.ch2_ruins", "chapter": 2, "type": "ruins", "difficulty": 140, "duration_sec": 300, "use_battle_view": false, "rewards": {"ore": 900, "signal_coin": 2}},
-    {"id": "mission_ch2_boss", "name_key": "mission.ch2_boss", "chapter": 2, "type": "boss", "difficulty": 250, "duration_sec": 300, "use_battle_view": true, "rewards": {"ore": 3000, "fuel": 300, "signal_coin": 10, "story_flag": "ch2_clear"}}
+    {"id": "mission_ch1_salvage", "npc_ship": "derelict", "name_key": "mission.ch1_salvage", "chapter": 1, "type": "explore", "difficulty": 10, "duration_sec": 60, "use_battle_view": false, "rewards": {"scrap": 150, "route_coin": 3}},
+    {"id": "mission_ch1_patrol", "npc_ship": "stray", "name_key": "mission.ch1_patrol", "chapter": 1, "type": "defense", "difficulty": 25, "duration_sec": 90, "use_battle_view": true, "rewards": {"scrap": 250, "ore": 60, "route_coin": 4}},
+    {"id": "mission_ch1_rescue", "npc_ship": "refugee", "name_key": "mission.ch1_rescue", "chapter": 1, "type": "rescue", "difficulty": 20, "duration_sec": 120, "use_battle_view": false, "rewards": {"scrap": 200, "route_coin": 6}},
+    {"id": "mission_ch1_boss", "npc_ship": "stray_boss", "name_key": "mission.ch1_boss", "chapter": 1, "type": "boss", "difficulty": 60, "duration_sec": 180, "use_battle_view": true, "rewards": {"scrap": 600, "ore": 200, "route_coin": 10, "signal_coin": 5, "story_flag": "ch1_clear"}},
+    {"id": "mission_ch2_asteroid", "npc_ship": "collector", "name_key": "mission.ch2_asteroid", "chapter": 2, "type": "explore", "difficulty": 90, "duration_sec": 180, "use_battle_view": false, "rewards": {"ore": 600, "fuel": 80, "route_coin": 6}},
+    {"id": "mission_ch2_escort", "npc_ship": "raider", "name_key": "mission.ch2_escort", "chapter": 2, "type": "escort", "difficulty": 110, "duration_sec": 240, "use_battle_view": true, "rewards": {"scrap": 1500, "route_coin": 10}},
+    {"id": "mission_ch2_ruins", "npc_ship": "derelict", "name_key": "mission.ch2_ruins", "chapter": 2, "type": "ruins", "difficulty": 140, "duration_sec": 300, "use_battle_view": false, "rewards": {"ore": 900, "signal_coin": 2}},
+    {"id": "mission_ch2_boss", "npc_ship": "ashwing", "name_key": "mission.ch2_boss", "chapter": 2, "type": "boss", "difficulty": 250, "duration_sec": 300, "use_battle_view": true, "rewards": {"ore": 3000, "fuel": 300, "signal_coin": 10, "story_flag": "ch2_clear"}}
   ]
 }
