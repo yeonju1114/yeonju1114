@@ -560,3 +560,14 @@ ui.gear_power_change,전투력 %d → %d,Power %d → %d,ui v3.5
 ui.gear_best,가장 좋은 것으로,Best gear,ui v3.5
 ui.gear_apply,장착하기,Equip,ui v3.5
 ui.equipped_tag,장착 중,Equipped,ui v3.5
+ui.card_grade_1,고철판,Scrap,card v3.7
+ui.card_grade_2,구리,Copper,card v3.7
+ui.card_grade_3,강철,Steel,card v3.7
+ui.card_grade_4,에테르,Ether,card v3.7
+ui.card_grade_5,별먼지,Stardust,card v3.7
+ui.card_power,전투력 +%d%%,Power +%d%%,card v3.7
+ui.card_work,생산 +%d%%,Work +%d%%,card v3.7
+ui.card_material,재료,Material,card v3.7
+ui.summon_flip_all,모두 넘기기,Flip all,card v3.7
+ui.summon_tap_hint,카드를 눌러 뒤집으세요,Tap a card to flip it,card v3.7
+ui.card_tap_close,눌러서 닫기,Tap to close,card v3.7

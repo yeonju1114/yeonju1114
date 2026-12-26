@@ -14,6 +14,7 @@ const WALK_CYCLE := 9.0    # walk phase radians per second
 
 var look: Dictionary = {}
 var mode := "figure"      # "figure" or "portrait"
+var dot := false          # in-ship dot sprite (card_design.md 4)
 var art_scale := 1.0
 var walk := true
 var t := 0.0
@@ -53,6 +54,16 @@ func _init() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+# Switch to the small pixel sprite used inside ship rooms.
+func use_dot() -> void:
+	dot = true
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+
+func dot_frame() -> int:
+	return 0 if not moving else 1 + int(t * 5.0) % 2
+
+
 func _process(delta: float) -> void:
 	t += delta
 	if walk and mode == "figure":
@@ -79,6 +90,14 @@ func step(delta: float) -> void:
 
 func _draw() -> void:
 	if look.is_empty():
+		return
+	if dot:
+		var tex := CrewDot.texture(look, dot_frame())
+		var sz := CrewDot.size_px()
+		var px := roundf(x)
+		draw_set_transform(Vector2(px, 0), 0.0, Vector2(-1.0 if facing < 0 else 1.0, 1.0))
+		draw_texture_rect(tex, Rect2(Vector2(-roundf(sz.x * 0.5), size.y - sz.y), sz), false)
+		draw_set_transform(Vector2.ZERO)
 		return
 	if mode == "portrait":
 		CrewArt.draw_portrait(self, Rect2(Vector2.ZERO, size), look, t)

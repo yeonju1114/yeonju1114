@@ -216,6 +216,9 @@ func test_shop_and_summon_tabs() -> void:
 	assert_eq(s.state.coin("route_coin"), 10, "10 spent")
 	assert_true(not s.last_summon.is_empty(), "result kept")
 	assert_eq(s.summon_result_count(), 1, "one card in the result popup")
+	assert_eq(s.summon_face_up_count(), 0, "card starts face down")
+	s.summon_flip_all(false)
+	assert_eq(s.summon_face_up_count(), 1, "flip all")
 	s.close_popup()
 	s.set_summon_kind(Summon.ADVANCED)
 	assert_true(_find(s.buttons_in("summon"), "kind", Summon.ADVANCED).disabled, "no signal coins")
@@ -485,6 +488,15 @@ func test_ui_frame_crew_summon_gear() -> void:
 	ten.pressed.emit()
 	assert_eq(s.state.coin("signal_coin"), 0, "ten pulls cost 10x")
 	assert_eq(s.summon_result_count(), 10, "ten cards")
+	var grades: Array = s.summon_card_grades()
+	for i in range(1, grades.size()):
+		assert_true(int(grades[i - 1]) <= int(grades[i]), "low grade flips first")
+	s.summon_flip_all(false)
+	assert_eq(s.summon_face_up_count(), 10, "all ten face up")
+	s.show_card_detail(s._summon_card_nodes[9])
+	assert_true(s.has_card_detail(), "big card detail")
+	s.close_card_detail()
+	assert_true(not s.has_card_detail(), "detail closed")
 	s.close_popup()
 	s.state.outfit.add_item("item_weapon_02", 1)
 	s.open_gear("crew_human_001")
@@ -514,6 +526,7 @@ func test_room_crew_use_ship_profile() -> void:
 		for ch in b.get_children():
 			if ch is CrewSprite and ch.mode == "figure":
 				assert_true(ch.look.get("ship", false), "room figure uses the ship profile")
+				assert_true(ch.dot, "room crew drawn as dot sprites")
 				found += 1
 	assert_true(found > 0, "some crew stand in rooms")
 	s.free()

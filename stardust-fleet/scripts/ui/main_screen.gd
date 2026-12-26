@@ -91,6 +91,7 @@ var _mission_signature := ""
 var _time_labels := {}  # active index -> Label (-1 = next mission timer)
 var _overlay: Control
 var _popups: Array = []  # [{title, lines}]
+var _summon_card_nodes: Array = []  # CardView in flip order
 var _battle: Control
 var _view_button: Button  # cutaway / exterior toggle on the ship view (ship_design.md 7)
 var _encounter: NpcShipView   # voyage encounter strip (ship_design.md 10-4)
@@ -621,6 +622,7 @@ func _room_tile(r: Dictionary) -> Button:
 			(i + 1) * (b.size.x - 4) / (crew.size() + 1))
 		spr.look["gear"] = CrewArt.gear_look(state.outfit.equipped(crew[i]), state.item_defs)
 		spr.look["ship"] = true  # room profile (art_design.md 10)
+		spr.use_dot()  # in-ship dot sprite (card_design.md 4)
 		spr.position = Vector2(2, 0)
 		spr.set_meta("crew_id", crew[i])
 		b.add_child(spr)
@@ -628,6 +630,7 @@ func _room_tile(r: Dictionary) -> Button:
 		var cap := CrewSprite.figure({}, b.size.x - 4, b.size.y - 10, 11, b.size.x * 0.6)
 		cap.look = CrewArt.captain_look(state.captain_look())
 		cap.look["ship"] = true
+		cap.use_dot()
 		cap.position = Vector2(2, 0)
 		cap.set_meta("captain", true)
 		b.add_child(cap)
@@ -1903,75 +1906,138 @@ func _show_next_popup() -> void:
 
 func _popup_summon(box: VBoxContainer, results: Array) -> void:
 	_summon_cards = results.size()
-	var new_count := 0
-	if results.size() == 1:
-		var r: Dictionary = results[0]
-		var def: Dictionary = state.crew_defs.get(r["crew_id"], {})
-		var stage := UiFrame.Stage.new()
-		stage.look = CrewArt.look_for(def)
-		stage.art_scale = 4.4
-		stage.ray_color = UiKit.grade_color(int(r["grade"]))
-		stage.custom_minimum_size = Vector2(0, 280)
-		box.add_child(stage)
-		var nl := UiKit.label("%s  %s" % [UiKit.stars(int(r["grade"])), tr(str(def.get("name_key", r["crew_id"])))])
-		nl.add_theme_color_override("font_color", UiKit.grade_color(int(r["grade"])))
-		nl.add_theme_font_override("font", _font(FONT_TITLE))
-		nl.add_theme_font_size_override("font_size", FONT_TITLE_SIZE)
-		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(nl)
-		var sub := "%s · %s" % [tr("race." + str(def.get("race", ""))), tr("role." + str(def.get("role", "")))]
-		sub += "   " + (tr("ui.summon_new") if not r["duplicate"] else tr("ui.summon_piece") % int(r["shards"]))
-		var sl := UiKit.label(sub, Palette.TEXT_DIM)
-		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		box.add_child(sl)
-		return
+	_summon_card_nodes = []
+	var single := results.size() == 1
+	var card_size := Vector2(216, 320) if single else Vector2(124, 184)
 	var grid := GridContainer.new()
-	grid.columns = 5
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 8)
+	grid.columns = 1 if single else 5
+	grid.add_theme_constant_override("h_separation", 12)
+	grid.add_theme_constant_override("v_separation", 12)
+	grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	box.add_child(grid)
-	for r in results:
-		var def: Dictionary = state.crew_defs.get(r["crew_id"], {})
-		var g := int(r["grade"])
-		var card := PanelContainer.new()
-		var cs := UiKit.box(Palette.HULL_DARK, Palette.TEXT_DIM, 4)
-		cs.border_color = UiKit.grade_color(g)
-		card.add_theme_stylebox_override("panel", cs)
-		card.custom_minimum_size = Vector2(138, 0)
-		card.set_meta("summon_card", r["crew_id"])
-		var v := UiKit.vlist()
-		v.alignment = BoxContainer.ALIGNMENT_CENTER
-		card.add_child(v)
-		var port := UiFrame.Porthole.make(CrewArt.look_for(def), g, UiKit.c(Palette.HULL_DARK), 84)
-		port.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		v.add_child(port)
-		for text in [UiKit.stars(g), tr(str(def.get("name_key", r["crew_id"]))),
-				tr("ui.summon_new") if not r["duplicate"] else tr("ui.summon_piece") % int(r["shards"])]:
-			var l := UiKit.label(text)
-			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			l.clip_text = true
-			v.add_child(l)
-		(v.get_child(1) as Label).add_theme_color_override("font_color", UiKit.grade_color(g))
-		if not r["duplicate"]:
-			new_count += 1
-			(v.get_child(3) as Label).add_theme_color_override("font_color", Color("#ff6a5a"))
+	var new_count := 0
+	for idx in summon_flip_order(results):
+		var r: Dictionary = results[idx]
+		var card := CardView.crew(state.crew_defs.get(r["crew_id"], {}))
+		card.set_card_size(card_size)
+		card.face_up = false
+		card.charge = int(r["grade"]) >= 4
+		if r["duplicate"]:
+			card.tag_text = tr("ui.summon_piece") % int(r["shards"])
+			card.tag_color = UiFrame.DIM
 		else:
-			(v.get_child(3) as Label).add_theme_color_override("font_color", UiKit.c(Palette.TEXT_DIM))
+			card.tag_text = tr("ui.summon_new")
+			new_count += 1
+		card.set_meta("summon_card", r["crew_id"])
+		card.clicked.connect(_on_summon_card)
 		grid.add_child(card)
-	box.add_child(UiKit.label(tr("ui.summon_ten_note") % new_count, Palette.TEXT_DIM))
+		_summon_card_nodes.append(card)
+	var hint := UiKit.label(tr("ui.summon_tap_hint"), Palette.TEXT_DIM)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(hint)
+	var fa := UiKit.button(tr("ui.summon_flip_all"), summon_flip_all)
+	fa.set_meta("flip_all", true)
+	fa.custom_minimum_size = Vector2(0, 40)
+	box.add_child(fa)
+	if not single:
+		box.add_child(UiKit.label(tr("ui.summon_ten_note") % new_count, Palette.TEXT_DIM))
+
+
+# Lowest grade first so the best card is turned last (card_design.md 5). Stable for equal grades.
+static func summon_flip_order(results: Array) -> Array:
+	var idx: Array = range(results.size())
+	idx.sort_custom(func(a: int, b: int) -> bool:
+		var ga := int(results[a]["grade"])
+		var gb := int(results[b]["grade"])
+		return ga < gb or (ga == gb and a < b))
+	return idx
+
+
+func _on_summon_card(card: CardView) -> void:
+	if not card.face_up:
+		card.flip()
+	else:
+		show_card_detail(card)
+
+
+# Turns every face-down card, low grade first. animate false turns them at once (tests, skip).
+func summon_flip_all(animate: bool = true) -> void:
+	var k := 0
+	for c in _summon_card_nodes:
+		var card := c as CardView
+		if card == null or not is_instance_valid(card) or card.face_up:
+			continue
+		if animate and is_inside_tree():
+			get_tree().create_timer(0.12 * k).timeout.connect(card.flip)
+		else:
+			card.flip(false)
+		k += 1
+
+
+func summon_face_up_count() -> int:
+	var n := 0
+	for c in _summon_card_nodes:
+		if is_instance_valid(c) and (c as CardView).face_up:
+			n += 1
+	return n
+
+
+func summon_card_grades() -> Array:
+	var out: Array = []
+	for c in _summon_card_nodes:
+		if is_instance_valid(c):
+			out.append((c as CardView).grade())
+	return out
+
+
+# Large card over everything; a tap closes it (card_design.md 5-7).
+func show_card_detail(card: CardView) -> void:
+	var shade := ColorRect.new()
+	shade.set_meta("popup", true)
+	shade.set_meta("card_detail", true)
+	shade.color = Color(0.0, 0.0, 0.02, 0.9)
+	shade.size = Vector2(VIEW_W, VIEW_H)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	_overlay.add_child(shade)
+	var big := CardView.crew(card.def, card.look) if card.kind == "crew" else CardView.item(card.def, card.count)
+	big.set_card_size(Vector2(300, 444))
+	big.position = Vector2((VIEW_W - 300) / 2.0, 96)
+	big.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.add_child(big)
+	var l := UiKit.label(tr("ui.card_tap_close"), Palette.TEXT_DIM)
+	l.position = Vector2((VIEW_W - 300) / 2.0, 552)
+	l.size = Vector2(300, 24)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	shade.add_child(l)
+	shade.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseButton and e.pressed:
+			close_card_detail())
+
+
+func close_card_detail() -> void:
+	for ch in _overlay.get_children():
+		if ch.has_meta("card_detail"):
+			_overlay.remove_child(ch)
+			ch.queue_free()
+
+
+func has_card_detail() -> bool:
+	for ch in _overlay.get_children():
+		if ch.has_meta("card_detail"):
+			return true
+	return false
 
 
 # data: {id, count, from}
 func _popup_item(box: VBoxContainer, d: Dictionary) -> void:
 	if str(d.get("from", "")) != "":
 		box.add_child(UiKit.label(str(d["from"]), Palette.TEXT_DIM))
-	var tile := ItemTile.new()
-	tile.item = state.item_defs.get(str(d["id"]), {})
-	tile.count = int(d["count"])
-	tile.item_name = _item_name(str(d["id"]))
-	tile.custom_minimum_size = Vector2(150, 150)
-	tile.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	box.add_child(tile)
+	var card := CardView.item(state.item_defs.get(str(d["id"]), {}), int(d["count"]))
+	card.set_card_size(Vector2(170, 252))
+	card.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	card.set_meta("item_card", str(d["id"]))
+	card.clicked.connect(show_card_detail)
+	box.add_child(card)
 	var note := UiKit.label(tr("ui.item_into_storage") % int(d["count"]), Palette.TEXT_DIM)
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(note)
@@ -1981,7 +2047,23 @@ func _popup_item(box: VBoxContainer, d: Dictionary) -> void:
 func _popup_collect(box: VBoxContainer, gains: Dictionary) -> void:
 	if gains.is_empty():
 		box.add_child(UiKit.label(tr("ui.collect_none"), Palette.TEXT_DIM))
+	var cards := HFlowContainer.new()
+	cards.add_theme_constant_override("h_separation", 8)
+	cards.add_theme_constant_override("v_separation", 8)
 	for id in gains:
+		if not state.item_defs.has(id):
+			continue
+		var v0 = gains[id]
+		var card := CardView.item(state.item_defs[id], int(v0.to_float()) if v0 is BigNum else int(v0))
+		card.set_card_size(Vector2(80, 118))
+		card.set_meta("item_card", str(id))
+		card.clicked.connect(show_card_detail)
+		cards.add_child(card)
+	if cards.get_child_count() > 0:
+		box.add_child(cards)
+	for id in gains:
+		if state.item_defs.has(id):
+			continue
 		var row := PanelContainer.new()
 		row.add_theme_stylebox_override("panel", UiKit.box(Palette.HULL_MID, Palette.HULL_MID, 6))
 		var h := UiKit.hrow()
@@ -2123,13 +2205,14 @@ func _crew_card() -> Control:
 	head.add_child(nl)
 	head.add_child(UiKit.label(tr("status." + state.crew_status(crew_pick)), Palette.OK))
 	card.add_child(head)
-	var stage := UiFrame.Stage.new()
-	stage.look = CrewArt.look_for(def)
-	stage.look["gear"] = CrewArt.gear_look(state.outfit.equipped(crew_pick), state.item_defs)
-	stage.art_scale = 3.6
-	stage.ray_color = UiKit.grade_color(g)
-	stage.custom_minimum_size = Vector2(0, 230)
-	card.add_child(stage)
+	var look := CrewArt.look_for(def)
+	look["gear"] = CrewArt.gear_look(state.outfit.equipped(crew_pick), state.item_defs)
+	var cv := CardView.crew(def, look)
+	cv.set_card_size(Vector2(156, 230))
+	cv.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cv.set_meta("crew_card", crew_pick)
+	cv.clicked.connect(show_card_detail)
+	card.add_child(cv)
 	var bonus := OutfitRules.gear_bonus(state.outfit.equipped(crew_pick), state.item_defs)
 	var lvl := state.crew_roster.level(crew_pick)
 	var stats := [[tr("ui.stat_power"), str(int(round(state.crew_card_power(crew_pick))))],

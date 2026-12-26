@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "summon", "summon_ten", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss"]
+var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss"]
 var _wait := 1.5
 var _count := 0
 
@@ -71,6 +71,14 @@ func _show(screen: Node, step: String) -> void:
 			screen.state.inventory.add_currency("signal_coin", 50)
 			screen.set_summon_kind(Summon.ADVANCED)
 			screen.do_summon(Summon.ADVANCED, 10)
+		"summon_open":
+			screen.summon_flip_all(false)
+		"card":
+			screen.show_card_detail(screen._summon_card_nodes[screen._summon_card_nodes.size() - 1])
+		"item_card":
+			screen.close_card_detail()
+			screen.close_popup()
+			screen._queue_item_popup("item_weapon_03", 1, "")
 		"gear":
 			if screen.has_popup():
 				screen.close_popup()
