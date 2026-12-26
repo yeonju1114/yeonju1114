@@ -1140,7 +1140,7 @@ func _rebuild_mission_page() -> void:
 		b.button_pressed = q["index"] == selected_queue
 		b.set_meta("queue_index", q["index"])
 		list.add_child(b)
-	if state.next_mission_in(t) > 0:
+	if state.next_mission_in(t) > 0 and not state.traveling():
 		var wl := UiKit.label(tr("ui.next_mission_in") % MainScreenModel.format_duration(state.next_mission_in(t)),
 			Palette.TEXT_DIM)
 		_time_labels[-1] = wl
