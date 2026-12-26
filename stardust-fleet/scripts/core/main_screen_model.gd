@@ -13,6 +13,7 @@ const ALWAYS_SHOWN := ["scrap"]
 const ERROR_KEYS := {
 	GameState.OK: "ui.ok",
 	GameState.ERR_COST: "ui.err.cost",
+	GameState.ERR_TRAVEL: "ui.err.travel",
 	ShipLayout.ERR_OUT_OF_GRID: "ui.err.out_of_grid",
 	ShipLayout.ERR_OVERLAP: "ui.err.overlap",
 	ShipLayout.ERR_LOCKED: "ui.err.locked",

@@ -103,6 +103,62 @@
                 "pattern": "^[a-z0-9_]+$"
               }
             }
+          },
+          "system": {
+            "type": "string",
+            "pattern": "^sys_[a-z0-9_]+$"
+          },
+          "giver": {
+            "enum": [
+              "union",
+              "colony",
+              "authority",
+              "company",
+              "rift",
+              "raven",
+              "pirate"
+            ]
+          },
+          "rep": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "union": {
+                "type": "integer",
+                "minimum": -50,
+                "maximum": 50
+              },
+              "colony": {
+                "type": "integer",
+                "minimum": -50,
+                "maximum": 50
+              },
+              "authority": {
+                "type": "integer",
+                "minimum": -50,
+                "maximum": 50
+              },
+              "company": {
+                "type": "integer",
+                "minimum": -50,
+                "maximum": 50
+              },
+              "rift": {
+                "type": "integer",
+                "minimum": -50,
+                "maximum": 50
+              },
+              "raven": {
+                "type": "integer",
+                "minimum": -50,
+                "maximum": 50
+              },
+              "pirate": {
+                "type": "integer",
+                "minimum": -50,
+                "maximum": 50
+              }
+            }
           }
         }
       }

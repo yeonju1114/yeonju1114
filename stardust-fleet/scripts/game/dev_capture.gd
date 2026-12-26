@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss"]
+var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "galaxy_travel", "galaxy_act2", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss"]
 var _wait := 1.5
 var _count := 0
 
@@ -71,6 +71,14 @@ func _show(screen: Node, step: String) -> void:
 			screen.state.inventory.add_currency("signal_coin", 50)
 			screen.set_summon_kind(Summon.ADVANCED)
 			screen.do_summon(Summon.ADVANCED, 10)
+		"galaxy_travel":
+			screen.state.resources["fuel"] = BigNum.from_float(60.0)
+			screen.pick_system("sys_drift")
+			screen.travel_to("sys_drift")
+		"galaxy_act2":
+			screen.state.missions.add_story_flag("ch1_clear")
+			screen.set_galaxy_sector("sector_2")
+			screen.pick_system("sys_black_star")
 		"summon_open":
 			screen.summon_flip_all(false)
 		"card":

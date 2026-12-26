@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "factions": [
+    {
+      "id": "union",
+      "name_key": "faction.union",
+      "color": "#8fa86a",
+      "ship": "trader_barge",
+      "start_rep": 10
+    },
+    {
+      "id": "colony",
+      "name_key": "faction.colony",
+      "color": "#e07a6a",
+      "ship": "pilgrim",
+      "start_rep": 0
+    },
+    {
+      "id": "authority",
+      "name_key": "faction.authority",
+      "color": "#4fb3ff",
+      "ship": "patrol",
+      "start_rep": 0
+    },
+    {
+      "id": "company",
+      "name_key": "faction.company",
+      "color": "#e0b030",
+      "ship": "collector",
+      "start_rep": 0
+    },
+    {
+      "id": "rift",
+      "name_key": "faction.rift",
+      "color": "#b49cf0",
+      "ship": "lantern",
+      "start_rep": 0
+    },
+    {
+      "id": "raven",
+      "name_key": "faction.raven",
+      "color": "#d8503c",
+      "ship": "raider",
+      "start_rep": -40
+    },
+    {
+      "id": "pirate",
+      "name_key": "faction.pirate",
+      "color": "#a08870",
+      "ship": "stray",
+      "start_rep": -60
+    }
+  ]
+}

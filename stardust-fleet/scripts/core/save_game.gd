@@ -34,7 +34,10 @@ const CURRENT_VERSION := 3
 const DATA_KEYS_V2 := ["saved_unix", "resources", "layout", "crew_roster", "inventory", "missions"]
 const DATA_KEYS_V3 := DATA_KEYS_V2 + ["progress"]
 const PROGRESS_DEFAULTS := {"summon_since_hero": 0, "summon_since_legend": 0, "summons": 0,
-	"next_mission_unix": 0, "ship_tier": 0, "voyage_role": 0, "next_voyage_unix": 0, "notoriety": 0, "voyages": 0}
+	"next_mission_unix": 0, "ship_tier": 0, "voyage_role": 0, "next_voyage_unix": 0, "notoriety": 0, "voyages": 0,
+	"system_at": 0, "travel_to": 0, "arrive_unix": 0,
+	"rep_union": 0, "rep_colony": 0, "rep_authority": 0, "rep_company": 0, "rep_rift": 0, "rep_raven": 0, "rep_pirate": 0}
+# galaxy (galaxy_design.md): system_at / travel_to = index + 1 in galaxy.json (0 = start / none); rep_* = rep + 101 (0 = start)
 const PROGRESS_REQUIRED := ["summon_since_hero", "summon_since_legend", "summons", "next_mission_unix"]
 const DEFAULT_DIR := "user://save/"
 const MAIN_FILE := "save.json"

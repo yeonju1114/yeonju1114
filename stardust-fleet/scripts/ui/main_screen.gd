@@ -35,12 +35,12 @@ const FONT_TITLE_SIZE := 24  # Galmuri11 at 2x
 const PORTRAIT := 32
 const TABS := ["room", "deco", "crew"]
 const TAB_KEYS := ["ui.tab.room", "ui.tab.deco", "ui.tab.crew"]
-const MENU_KEYS := ["ui.menu.crew", "ui.menu.expedition", "ui.menu.summon", "ui.menu.voyage", "ui.menu.shipyard",
+const MENU_KEYS := ["ui.menu.crew", "ui.menu.galaxy", "ui.menu.summon", "ui.menu.voyage", "ui.menu.shipyard",
 	"ui.menu.storage", "ui.menu.exterior", "ui.menu.warp"]
 const MENU_PAGES := ["crew", "mission", "summon", "voyage", "shipyard", "storage", "exterior", ""]  # "" = frame only
 const MENU_ICONS := ["crew", "mission", "summon", "voyage", "shipyard", "storage", "exterior", "warp"]
 const PAGES := ["crew", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "gear"]
-const PAGE_TITLE_KEYS := {"crew": "ui.page.crew", "mission": "ui.page.mission", "summon": "ui.page.summon",
+const PAGE_TITLE_KEYS := {"crew": "ui.page.crew", "mission": "ui.page.galaxy", "summon": "ui.page.summon",
 	"shop": "ui.page.shop", "voyage": "ui.page.voyage", "shipyard": "ui.page.shipyard", "storage": "ui.page.storage",
 	"exterior": "ui.page.exterior", "gear": "ui.page.gear"}
 const TEN_PULL := 10
@@ -92,6 +92,11 @@ var _time_labels := {}  # active index -> Label (-1 = next mission timer)
 var _overlay: Control
 var _popups: Array = []  # [{title, lines}]
 var _summon_card_nodes: Array = []  # CardView in flip order
+const REP_TIER_KEYS := {"hostile": "ui.rep_tier.hostile", "wary": "ui.rep_tier.wary", "neutral": "ui.rep_tier.neutral",
+	"friendly": "ui.rep_tier.friendly", "ally": "ui.rep_tier.ally"}
+var _galaxy_col: VBoxContainer
+var galaxy_pick := ""      # system shown in the galaxy panel (galaxy_design.md 8)
+var galaxy_sector := ""
 var _battle: Control
 var _view_button: Button  # cutaway / exterior toggle on the ship view (ship_design.md 7)
 var _encounter: NpcShipView   # voyage encounter strip (ship_design.md 10-4)
@@ -181,7 +186,13 @@ func refresh() -> void:
 
 # Once a second: mission arrivals, structural changes, Mochi hint.
 func slow_refresh() -> void:
-	if state.refresh_missions(now(), rng) > 0:
+	var arrived := state.update_travel(now())
+	if not arrived.is_empty():
+		say("msg.travel_arrived", [_system_name(arrived)])
+		galaxy_pick = arrived
+		selected_queue = -1
+		party.clear()
+	if state.refresh_missions(now(), rng) > 0 and arrived.is_empty():
 		say("msg.new_mission")
 	var voyages := state.update_voyages(now(), rng)
 	if not voyages.is_empty():
@@ -365,8 +376,13 @@ func _build_page(name: String) -> void:
 		var cols := UiKit.hrow()
 		cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		box.add_child(cols)
+		_galaxy_col = UiKit.vlist()
+		_galaxy_col.custom_minimum_size = Vector2(470, 0)
+		_galaxy_col.add_theme_constant_override("separation", 4)
+		cols.add_child(_galaxy_col)
+		cols.add_child(VSeparator.new())
 		var left := UiKit.scroll_list()
-		left[0].custom_minimum_size = Vector2(552, 0)
+		left[0].custom_minimum_size = Vector2(370, 0)
 		left[0].size_flags_horizontal = Control.SIZE_FILL
 		cols.add_child(left[0])
 		_page_lists[name] = left[1]
@@ -1072,7 +1088,8 @@ func _refresh_panel() -> void:
 # ---------------------------------------------------------------- mission page
 
 func _mission_sig() -> String:
-	var parts: PackedStringArray = [str(state.missions.queue), str(state.next_mission_in(now()) > 0)]
+	var parts: PackedStringArray = [str(state.missions.queue), str(state.next_mission_in(now()) > 0), state.current_system(),
+		state.travel_target()]
 	for r in MainScreenModel.active_rows(state, now()):
 		parts.append("%s:%s" % [r["mission_id"], r["ready"]])
 	return "|".join(parts)
@@ -1084,6 +1101,7 @@ func _rebuild_mission_page() -> void:
 	_time_labels.clear()
 	UiKit.clear(list)
 	var t := now()
+	_rebuild_galaxy_col()
 	list.add_child(UiKit.label(tr("ui.active_missions"), Palette.SELECT))
 	var active := MainScreenModel.active_rows(state, t)
 	if active.is_empty():
@@ -1130,7 +1148,130 @@ func _rebuild_mission_page() -> void:
 	if selected_queue >= state.missions.queue.size():
 		selected_queue = -1
 		party.clear()
+	_rep_rows(list)
 	_rebuild_party()
+
+
+# ---------------------------------------------------------------- galaxy (galaxy_design.md 1-3, 8)
+
+func _system_name(id: String) -> String:
+	return tr(str(state.galaxy.get("systems", {}).get(id, {}).get("name_key", id)))
+
+
+func _faction_name(id: String) -> String:
+	return tr(str(state.faction_defs.get(id, {}).get("name_key", "ui.galaxy_no_owner")))
+
+
+func _rep_text(faction: String) -> String:
+	var v := state.rep(faction)
+	return "%s %+d" % [tr(REP_TIER_KEYS[GalaxyRules.rep_tier(v)]), v]
+
+
+func _rebuild_galaxy_col() -> void:
+	if _galaxy_col == null:
+		return
+	UiKit.clear(_galaxy_col)
+	if state.galaxy.is_empty():
+		return
+	var here := state.current_system()
+	if galaxy_pick.is_empty() or not state.galaxy["systems"].has(galaxy_pick):
+		galaxy_pick = here
+	if galaxy_sector.is_empty():
+		galaxy_sector = str(state.galaxy["systems"].get(galaxy_pick, {}).get("sector", "sector_1"))
+	var tabs := UiKit.hrow()
+	tabs.add_theme_constant_override("separation", 4)
+	var sectors: Array = state.galaxy["sectors"].keys()
+	sectors.sort()
+	for sid in sectors:
+		var sd: Dictionary = state.galaxy["sectors"][sid]
+		var b := UiKit.button("%d" % int(sd["chapter"]), set_galaxy_sector.bind(str(sid)), not state.sector_open(str(sid)))
+		b.toggle_mode = true
+		b.button_pressed = str(sid) == galaxy_sector
+		b.tooltip_text = tr(str(sd["name_key"])) if state.sector_open(str(sid)) else tr("ui.galaxy_locked")
+		b.custom_minimum_size = Vector2(44, 0)
+		b.set_meta("sector", str(sid))
+		tabs.add_child(b)
+	var sl := UiKit.label(tr(str(state.galaxy["sectors"].get(galaxy_sector, {}).get("name_key", ""))), Palette.SELECT)
+	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	tabs.add_child(sl)
+	_galaxy_col.add_child(tabs)
+	var map := SectorMap.new()
+	map.custom_minimum_size = Vector2(470, 300)
+	map.setup(state, galaxy_sector, galaxy_pick)
+	map.system_clicked.connect(pick_system)
+	map.set_meta("sector_map", true)
+	_galaxy_col.add_child(map)
+	var d: Dictionary = state.galaxy["systems"].get(galaxy_pick, {})
+	var head := UiKit.hrow()
+	var nl := UiKit.label("%s  (%s)" % [_system_name(galaxy_pick), tr("star." + str(d.get("star", "")))], Palette.SELECT)
+	nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(nl)
+	if galaxy_pick == here and not state.traveling():
+		head.add_child(UiKit.label(tr("ui.galaxy_here"), Palette.OK))
+	_galaxy_col.add_child(head)
+	var owner := str(d.get("owner", "none"))
+	var ol := "%s: %s" % [tr("ui.galaxy_owner"), _faction_name(owner) if owner != "none" else tr("ui.galaxy_no_owner")]
+	if owner != "none":
+		ol += "  ·  " + _rep_text(owner)
+	_galaxy_col.add_child(UiKit.label(ol, Palette.TEXT_DIM))
+	if state.traveling():
+		_galaxy_col.add_child(UiKit.label(tr("ui.galaxy_traveling") % [_system_name(state.travel_target()),
+			MainScreenModel.format_duration(state.travel_left(now()))], Palette.GLOW))
+	elif galaxy_pick != here:
+		var names: PackedStringArray = []
+		for id in state.missions_at(galaxy_pick):
+			names.append(tr(str(state.mission_defs[id].get("name_key", id))))
+		if not names.is_empty():
+			_galaxy_col.add_child(UiKit.wrap_label(tr("ui.galaxy_board_away") + ": " + ", ".join(names), Palette.TEXT_DIM))
+		var tb := UiKit.wide(UiKit.button(tr("ui.galaxy_travel") % [int(GalaxyRules.TRAVEL_FUEL),
+			MainScreenModel.format_duration(GalaxyRules.TRAVEL_SEC)], travel_to.bind(galaxy_pick),
+			state.can_travel(galaxy_pick) == GameState.ERR_TRAVEL))
+		tb.set_meta("travel", galaxy_pick)
+		_galaxy_col.add_child(UiKit.primary(tb) if state.can_travel(galaxy_pick) == GameState.OK else tb)
+		if state.can_travel(galaxy_pick) == GameState.ERR_TRAVEL:
+			_galaxy_col.add_child(UiKit.label(tr("ui.galaxy_lanes"), Palette.TEXT_DIM))
+
+
+func _rep_rows(list: VBoxContainer) -> void:
+	if state.galaxy.is_empty():
+		return
+	list.add_child(HSeparator.new())
+	list.add_child(UiKit.label(tr("ui.galaxy_rep"), Palette.SELECT))
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 12)
+	for f in GalaxyRules.FACTIONS:
+		var l := UiKit.label("%s  %s" % [_faction_name(f), _rep_text(f)])
+		l.add_theme_color_override("font_color", Color(state.faction_defs.get(f, {}).get("color", "#c0c0c0")))
+		l.set_meta("rep", f)
+		grid.add_child(l)
+	list.add_child(grid)
+	list.add_child(UiKit.label(tr("ui.galaxy_friend_bonus"), Palette.TEXT_DIM))
+
+
+func pick_system(id: String) -> void:
+	galaxy_pick = id
+	_rebuild_galaxy_col()
+
+
+func set_galaxy_sector(id: String) -> void:
+	galaxy_sector = id
+	var ids := GalaxyRules.systems_in(state.galaxy, id)
+	if not ids.has(galaxy_pick) and not ids.is_empty():
+		galaxy_pick = state.current_system() if ids.has(state.current_system()) else str(ids[0])
+	_rebuild_galaxy_col()
+
+
+func travel_to(id: String) -> int:
+	var err := state.travel(id, now())
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.travel_started")
+	selected_queue = -1
+	party.clear()
+	_rebuild_mission_page()
+	return GameState.OK
 
 
 func _refresh_mission_times() -> void:
@@ -1252,6 +1393,8 @@ func _queue_result_popup(r: Dictionary) -> void:
 				state.crew_roster.level(crew_id)])
 	if not str(rw["story_flag"]).is_empty():
 		lines.append(tr("story." + str(rw["story_flag"])))
+	for f in r.get("rep", {}):
+		lines.append(tr("ui.galaxy_rep_gain") % [_faction_name(f), int(r["rep"][f])])
 	_queue_popup(tr(str(def.get("name_key", r["mission_id"]))), lines)
 
 

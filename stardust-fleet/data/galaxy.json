@@ -1,0 +1,238 @@
+{
+ "version": 1,
+ "start_system": "sys_dock",
+ "sectors": [
+  {
+   "id": "sector_1",
+   "name_key": "sector.1",
+   "chapter": 1,
+   "faction": "union",
+   "open_flag": ""
+  },
+  {
+   "id": "sector_2",
+   "name_key": "sector.2",
+   "chapter": 2,
+   "faction": "raven",
+   "open_flag": "ch1_clear"
+  },
+  {
+   "id": "sector_3",
+   "name_key": "sector.3",
+   "chapter": 3,
+   "faction": "authority",
+   "open_flag": "ch2_clear"
+  },
+  {
+   "id": "sector_4",
+   "name_key": "sector.4",
+   "chapter": 4,
+   "faction": "colony",
+   "open_flag": "ch3_clear"
+  },
+  {
+   "id": "sector_5",
+   "name_key": "sector.5",
+   "chapter": 5,
+   "faction": "rift",
+   "open_flag": "ch4_clear"
+  },
+  {
+   "id": "sector_6",
+   "name_key": "sector.6",
+   "chapter": 6,
+   "faction": "none",
+   "open_flag": "ch5_clear"
+  }
+ ],
+ "systems": [
+  {
+   "id": "sys_dock",
+   "name_key": "system.dock",
+   "sector": "sector_1",
+   "star": "yellow",
+   "pos": [
+    0.22,
+    0.55
+   ],
+   "owner": "union",
+   "lanes": [
+    "sys_drift",
+    "sys_market"
+   ]
+  },
+  {
+   "id": "sys_drift",
+   "name_key": "system.drift",
+   "sector": "sector_1",
+   "star": "red_dwarf",
+   "pos": [
+    0.42,
+    0.3
+   ],
+   "owner": "none",
+   "lanes": [
+    "sys_dock",
+    "sys_beacon",
+    "sys_kennel"
+   ]
+  },
+  {
+   "id": "sys_market",
+   "name_key": "system.market",
+   "sector": "sector_1",
+   "star": "yellow",
+   "pos": [
+    0.4,
+    0.78
+   ],
+   "owner": "union",
+   "lanes": [
+    "sys_dock",
+    "sys_beacon"
+   ]
+  },
+  {
+   "id": "sys_beacon",
+   "name_key": "system.beacon",
+   "sector": "sector_1",
+   "star": "blue_giant",
+   "pos": [
+    0.62,
+    0.55
+   ],
+   "owner": "authority",
+   "lanes": [
+    "sys_drift",
+    "sys_market",
+    "sys_kennel"
+   ]
+  },
+  {
+   "id": "sys_kennel",
+   "name_key": "system.kennel",
+   "sector": "sector_1",
+   "star": "red_dwarf",
+   "pos": [
+    0.8,
+    0.32
+   ],
+   "owner": "pirate",
+   "lanes": [
+    "sys_drift",
+    "sys_beacon",
+    "sys_anvil"
+   ]
+  },
+  {
+   "id": "sys_anvil",
+   "name_key": "system.anvil",
+   "sector": "sector_2",
+   "star": "red_dwarf",
+   "pos": [
+    0.3,
+    0.42
+   ],
+   "owner": "raven",
+   "lanes": [
+    "sys_kennel",
+    "sys_ember_ring",
+    "sys_broken_light",
+    "sys_company_mine",
+    "sys_den"
+   ]
+  },
+  {
+   "id": "sys_ember_ring",
+   "name_key": "system.ember_ring",
+   "sector": "sector_2",
+   "star": "yellow",
+   "pos": [
+    0.14,
+    0.2
+   ],
+   "owner": "raven",
+   "lanes": [
+    "sys_anvil"
+   ]
+  },
+  {
+   "id": "sys_broken_light",
+   "name_key": "system.broken_light",
+   "sector": "sector_2",
+   "star": "blue_giant",
+   "pos": [
+    0.55,
+    0.16
+   ],
+   "owner": "authority",
+   "lanes": [
+    "sys_anvil",
+    "sys_company_mine"
+   ]
+  },
+  {
+   "id": "sys_company_mine",
+   "name_key": "system.company_mine",
+   "sector": "sector_2",
+   "star": "neutron",
+   "pos": [
+    0.62,
+    0.52
+   ],
+   "owner": "company",
+   "lanes": [
+    "sys_anvil",
+    "sys_broken_light",
+    "sys_pilgrim_road",
+    "sys_black_star"
+   ]
+  },
+  {
+   "id": "sys_den",
+   "name_key": "system.den",
+   "sector": "sector_2",
+   "star": "red_dwarf",
+   "pos": [
+    0.12,
+    0.66
+   ],
+   "owner": "pirate",
+   "lanes": [
+    "sys_anvil",
+    "sys_pilgrim_road"
+   ]
+  },
+  {
+   "id": "sys_pilgrim_road",
+   "name_key": "system.pilgrim_road",
+   "sector": "sector_2",
+   "star": "yellow",
+   "pos": [
+    0.42,
+    0.82
+   ],
+   "owner": "colony",
+   "lanes": [
+    "sys_company_mine",
+    "sys_den",
+    "sys_black_star"
+   ]
+  },
+  {
+   "id": "sys_black_star",
+   "name_key": "system.black_star",
+   "sector": "sector_2",
+   "star": "black_hole",
+   "pos": [
+    0.8,
+    0.84
+   ],
+   "owner": "none",
+   "lanes": [
+    "sys_company_mine",
+    "sys_pilgrim_road"
+   ]
+  }
+ ]
+}

@@ -28,6 +28,7 @@ const ERR_BAD_NAME := 116        # ship name too long
 const ERR_BAD_SPOT := 117        # hardpoint index out of range or taken
 const ERR_FIXED_ROOM := 118      # bridge / engine room are placed by the ship, not by the player (ship_design.md 3-2)
 const ERR_MAX_LEVEL := 119       # room is at its max_level
+const ERR_TRAVEL := 120          # not a lane from here, sector locked or already travelling (galaxy_design.md 1)
 
 # NEEDS CONFIRMATION: initial proposals, tune in prototype.
 const LEVEL_COST_GROWTH := 1.10  # level-up cost = build_cost * growth^level (design.md: 1.07 ~ 1.15)
@@ -55,6 +56,8 @@ var module_defs: Dictionary
 var crew_defs: Dictionary
 var deco_defs: Dictionary
 var mission_defs := {}   # id -> mission.json entry (set by the caller)
+var galaxy := {}         # GalaxyRules.build(galaxy.json) (set by the caller; empty = no galaxy rules, old tests)
+var faction_defs := {}   # id -> faction.json entry
 var npc_defs := {}       # id -> npc_ship.json entry (set by the caller; drawing only, ship_design.md 10)
 var ship_classes := []   # ship_class.json entries (set by the caller)
 var _work_seconds := 0.0
@@ -513,7 +516,115 @@ func summon(kind: String, rng: RandomNumberGenerator) -> Dictionary:
 
 
 func _mission_unlocked(def: Dictionary) -> bool:
-	return int(def.get("chapter", 1)) <= layout.chapter
+	return int(def.get("chapter", 1)) <= layout.chapter and _mission_here(def)
+
+
+# Missions belong to a system (galaxy_design.md 3): the board shows the system the ship is in.
+func _mission_here(def: Dictionary) -> bool:
+	if galaxy.is_empty() or not def.has("system"):
+		return true
+	return not traveling() and str(def["system"]) == current_system()
+
+
+# ---------------------------------------------------------------- galaxy (galaxy_design.md 1-3)
+
+
+func _system_at(key: String) -> String:
+	var order: Array = galaxy.get("order", [])
+	var i := int(progress.get(key, 0)) - 1
+	return str(order[i]) if i >= 0 and i < order.size() else ""
+
+
+func current_system() -> String:
+	if galaxy.is_empty():
+		return ""
+	var at := _system_at("system_at")
+	return at if not at.is_empty() else str(galaxy.get("start_system", ""))
+
+
+func traveling() -> bool:
+	return not _system_at("travel_to").is_empty()
+
+
+func travel_target() -> String:
+	return _system_at("travel_to")
+
+
+func travel_left(now_unix: int) -> int:
+	return maxi(int(progress.get("arrive_unix", 0)) - now_unix, 0) if traveling() else 0
+
+
+func sector_open(sector_id: String) -> bool:
+	var s: Dictionary = galaxy.get("sectors", {}).get(sector_id, {})
+	if s.is_empty():
+		return false
+	var flag := str(s.get("open_flag", ""))
+	return flag.is_empty() or missions.has_story_flag(flag) or layout.chapter >= int(s.get("chapter", 1))
+
+
+func system_open(system_id: String) -> bool:
+	var d: Dictionary = galaxy.get("systems", {}).get(system_id, {})
+	return not d.is_empty() and sector_open(str(d.get("sector", "")))
+
+
+func can_travel(to: String) -> int:
+	if galaxy.is_empty() or traveling() or to == current_system() or not system_open(to):
+		return ERR_TRAVEL
+	if not GalaxyRules.neighbors(galaxy, current_system()).has(to):
+		return ERR_TRAVEL
+	if not get_amount("fuel").gte(BigNum.from_float(GalaxyRules.TRAVEL_FUEL)):
+		return ERR_COST
+	return OK
+
+
+func travel(to: String, now_unix: int) -> int:
+	var err := can_travel(to)
+	if err != OK:
+		return err
+	resources["fuel"] = get_amount("fuel").sub(BigNum.from_float(GalaxyRules.TRAVEL_FUEL))
+	missions.queue.clear()  # the old board stays behind (missions already out keep running)
+	progress["travel_to"] = (galaxy["order"] as Array).find(to) + 1
+	progress["arrive_unix"] = now_unix + GalaxyRules.TRAVEL_SEC
+	return OK
+
+
+# Arrives when the time is up: two missions of the new system show at once.
+# Returns the system id arrived at, or "".
+func update_travel(now_unix: int) -> String:
+	if not traveling() or int(progress.get("arrive_unix", 0)) > now_unix:
+		return ""
+	var to := travel_target()
+	progress["system_at"] = progress["travel_to"]
+	progress["travel_to"] = 0
+	progress["arrive_unix"] = 0
+	progress["next_mission_unix"] = now_unix - MissionRules.SPAWN_SEC
+	return to
+
+
+# Mission ids of a system the player can see (chapter open), for the galaxy panel.
+func missions_at(system_id: String) -> Array:
+	var out: Array = []
+	for id in mission_defs:
+		var d: Dictionary = mission_defs[id]
+		if str(d.get("system", "")) == system_id and int(d.get("chapter", 1)) <= layout.chapter:
+			out.append(str(id))
+	out.sort()
+	return out
+
+
+func rep(faction: String) -> int:
+	var stored := int(progress.get("rep_" + faction, 0))
+	if stored > 0:
+		return stored - GalaxyRules.REP_SAVE_OFFSET
+	return int(faction_defs.get(faction, {}).get("start_rep", 0))
+
+
+func add_rep(faction: String, delta: int) -> int:
+	if not GalaxyRules.FACTIONS.has(faction):
+		return 0
+	var v := clampi(rep(faction) + delta, GalaxyRules.REP_MIN, GalaxyRules.REP_MAX)
+	progress["rep_" + faction] = v + GalaxyRules.REP_SAVE_OFFSET
+	return v
 
 
 # Fills the queue up to QUEUE_MAX, one mission per SPAWN_SEC (offline time counts).
@@ -654,6 +765,16 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 	if outcome.is_empty():
 		outcome = MissionRules.OUTCOME_SUCCESS  # NEEDS CONFIRMATION: unjudged entries (old saves) count as success
 	var rw := MissionRules.rewards(def, outcome)
+	var giver := str(def.get("giver", ""))
+	if not giver.is_empty() and GalaxyRules.is_friendly(rep(giver)):
+		for id in rw["resources"]:
+			rw["resources"][id] = float(rw["resources"][id]) * (1.0 + GalaxyRules.FRIEND_BONUS)
+	var rep_gain := {}
+	if outcome != MissionRules.OUTCOME_FAIL:
+		var reps: Dictionary = def.get("rep", {}) if def.get("rep") is Dictionary else {}
+		for f in reps:
+			add_rep(str(f), int(reps[f]))
+			rep_gain[str(f)] = int(reps[f])
 	for id in rw["resources"]:
 		resources[id] = get_amount(id).add(BigNum.from_float(float(rw["resources"][id])))
 	for cur in rw["currencies"]:
@@ -669,7 +790,7 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 		level_ups[crew_id] = crew_roster.add_exp(crew_id, gain)
 	return {"error": OK, "mission_id": entry["mission_id"], "outcome": outcome,
 		"battle": bool(def.get("use_battle_view", false)), "crew": entry["crew"], "rewards": rw, "exp": gain,
-		"level_ups": level_ups}
+		"level_ups": level_ups, "rep": rep_gain}
 
 
 # ---------------------------------------------------------------- ship class
@@ -891,6 +1012,9 @@ func _apply_voyage(r: Dictionary) -> void:
 	progress["notoriety"] = clampi(int(progress.get("notoriety", 0)) + int(r["notoriety_delta"]), 0,
 		VoyageRules.NOTORIETY_MAX)
 	progress["voyages"] = int(progress.get("voyages", 0)) + 1
+	var vr := GalaxyRules.voyage_rep(str(r["role"]), str(r["outcome"]))
+	for f in vr:
+		add_rep(f, int(vr[f]))
 	if str(r["outcome"]) == VoyageRules.OUTCOME_FAIL or str(r["outcome"]) == VoyageRules.OUTCOME_ROBBED:
 		outfit.wear_patches += 1  # cosmetic patch plates (ship_design.md 6-1)
 	for id in r.get("items", {}):

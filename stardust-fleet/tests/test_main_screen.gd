@@ -530,3 +530,29 @@ func test_room_crew_use_ship_profile() -> void:
 				found += 1
 	assert_true(found > 0, "some crew stand in rooms")
 	s.free()
+
+
+func test_galaxy_page_map_and_travel() -> void:
+	var s := _real_screen()
+	s.state.faction_defs = _load("faction.json", "factions")
+	s.state.galaxy = GalaxyRules.build(JSON.parse_string(FileAccess.get_file_as_string("res://data/galaxy.json")))
+	s.state.resources["fuel"] = BigNum.from_float(30.0)
+	s.open_page("mission")
+	var maps := s.find_children("*", "SectorMap", true, false)
+	assert_eq(maps.size(), 1, "sector map on the galaxy page")
+	var map: SectorMap = maps[0]
+	map.size = Vector2(470, 300)
+	assert_eq(map.system_at(map.point("sys_drift")), "sys_drift", "click finds the system")
+	s.pick_system("sys_drift")
+	var travel_b: Button = null
+	for b in s.find_children("*", "Button", true, false):
+		if b.has_meta("travel"):
+			travel_b = b
+	assert_true(travel_b != null and not travel_b.disabled, "travel button for a lane neighbour")
+	travel_b.pressed.emit()
+	assert_true(s.state.traveling(), "travelling")
+	s.now_override = 1000 + GalaxyRules.TRAVEL_SEC
+	s.slow_refresh()
+	assert_eq(s.state.current_system(), "sys_drift", "arrived")
+	assert_eq(s.status_key, "msg.travel_arrived", "arrival message")
+	s.free()

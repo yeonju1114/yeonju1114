@@ -571,3 +571,72 @@ ui.card_material,재료,Material,card v3.7
 ui.summon_flip_all,모두 넘기기,Flip all,card v3.7
 ui.summon_tap_hint,카드를 눌러 뒤집으세요,Tap a card to flip it,card v3.7
 ui.card_tap_close,눌러서 닫기,Tap to close,card v3.7
+faction.union,수거꾼 조합,Scavenger Union,galaxy v3.8
+faction.colony,떠도는 군체,Drifting Colony,galaxy v3.8
+faction.authority,관리국 AI,Authority AI,galaxy v3.8
+faction.company,개조 회사,Refit Company,galaxy v3.8
+faction.rift,균열 너머,Beyond the Rift,galaxy v3.8
+faction.raven,레이븐 선단,Raven Fleet,galaxy v3.8
+faction.pirate,들개 해적,Stray Pirates,galaxy v3.8
+sector.1,고철 궤도,Scrap Orbit,galaxy v3.8
+sector.2,잿불 소행성대,Ember Belt,galaxy v3.8
+sector.3,성문 고리,Gate Ring,galaxy v3.8
+sector.4,잊힌 식민지,Forgotten Colony,galaxy v3.8
+sector.5,침묵하는 성단,Silent Cluster,galaxy v3.8
+sector.6,별먼지 중심,Stardust Core,galaxy v3.8
+system.dock,고철 부두,Scrap Dock,galaxy v3.8
+system.drift,잔해 띠,Debris Drift,galaxy v3.8
+system.market,조합 장터,Union Market,galaxy v3.8
+system.beacon,꺼진 등대,Dark Beacon,galaxy v3.8
+system.kennel,들개 굴,Stray Den,galaxy v3.8
+system.anvil,붉은 모루,Red Anvil,galaxy v3.8
+system.ember_ring,잿불 고리,Ember Ring,galaxy v3.8
+system.broken_light,부서진 등대,Broken Light,galaxy v3.8
+system.company_mine,회사 채굴장,Company Mine,galaxy v3.8
+system.den,들개 외항,Stray Outport,galaxy v3.8
+system.pilgrim_road,느린 순례길,Pilgrim Road,galaxy v3.8
+system.black_star,검은 별,Black Star,galaxy v3.8
+star.red_dwarf,적색 왜성,Red dwarf,galaxy v3.8
+star.yellow,황색별,Yellow star,galaxy v3.8
+star.blue_giant,청색 거성,Blue giant,galaxy v3.8
+star.neutron,중성자별,Neutron star,galaxy v3.8
+star.black_hole,블랙홀,Black hole,galaxy v3.8
+star.rift,균열,Rift,galaxy v3.8
+mission.ch1_engine,짐배 엔진 수리,Barge engine repair,galaxy v3.8
+mission.ch1_container,떠도는 컨테이너,Drifting containers,galaxy v3.8
+mission.ch1_beacon_log,등대 기록 복구,Beacon log recovery,galaxy v3.8
+mission.ch1_beacon_guard,등대 지키기,Guard the beacon,galaxy v3.8
+mission.ch1_market_escort,장터 물자 호위,Market supply escort,galaxy v3.8
+mission.ch1_company_survey,회사 측량 의뢰,Company survey job,galaxy v3.8
+mission.ch2_anvil_raid,모루 습격 막기,Hold the anvil,galaxy v3.8
+mission.ch2_ember_ore,잿불 광석 채굴,Ember ore run,galaxy v3.8
+mission.ch2_light_signal,등대 신호 해독,Decode the light,galaxy v3.8
+mission.ch2_mine_contract,채굴 계약,Mining contract,galaxy v3.8
+mission.ch2_mine_guard,채굴장 경비,Mine guard,galaxy v3.8
+mission.ch2_den_sweep,외항 소탕,Outport sweep,galaxy v3.8
+mission.ch2_pilgrim_escort,순례선 호위,Pilgrim escort,galaxy v3.8
+mission.ch2_pilgrim_rescue,순례 낙오자 구조,Pilgrim straggler rescue,galaxy v3.8
+mission.ch2_black_survey,검은 별 관측,Black star survey,galaxy v3.8
+ui.menu.galaxy,은하,Galaxy,galaxy v3.8
+ui.page.galaxy,은하 지도,Galaxy map,galaxy v3.8
+ui.galaxy_here,현재 위치,You are here,galaxy v3.8
+ui.galaxy_travel,이동 · 연료 %d · %s,Travel · fuel %d · %s,galaxy v3.8
+ui.galaxy_traveling,%s(으)로 이동 중 · %s 남음,Travelling to %s · %s left,galaxy v3.8
+ui.galaxy_locked,잠김: 앞 막 보스를 깨면 열려요,Locked: clear the previous act boss,galaxy v3.8
+ui.galaxy_owner,주인 세력,Owner,galaxy v3.8
+ui.galaxy_no_owner,주인 없음,No owner,galaxy v3.8
+ui.galaxy_board,이 성계 미션,Missions here,galaxy v3.8
+ui.galaxy_board_away,이 성계에 가면 미션을 받을 수 있어요,Travel here to take missions,galaxy v3.8
+ui.galaxy_rep,세력 평판,Reputation,galaxy v3.8
+ui.galaxy_lanes,항로로 이어진 성계로만 이동할 수 있어요,You can only travel along lanes,galaxy v3.8
+ui.galaxy_giver,의뢰: %s,Request: %s,galaxy v3.8
+ui.galaxy_rep_gain,평판 %s %+d,Reputation %s %+d,galaxy v3.8
+ui.rep_tier.hostile,적대,Hostile,galaxy v3.8
+ui.rep_tier.wary,경계,Wary,galaxy v3.8
+ui.rep_tier.neutral,중립,Neutral,galaxy v3.8
+ui.rep_tier.friendly,우호,Friendly,galaxy v3.8
+ui.rep_tier.ally,동맹,Allied,galaxy v3.8
+ui.galaxy_friend_bonus,우호 세력 의뢰는 보상 +10%,Friendly requests pay +10%,galaxy v3.8
+msg.travel_started,항로를 따라 출발했어요,Set off along the lane,galaxy v3.8
+msg.travel_arrived,%s에 도착했어요,Arrived at %s,galaxy v3.8
+ui.err.travel,지금은 그 성계로 갈 수 없어요,Can't travel there now,galaxy v3.8

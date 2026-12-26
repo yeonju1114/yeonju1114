@@ -20,6 +20,8 @@ TARGETS = [
     ("item.json", "item.schema.json", "items"),
     ("ship_part.json", "ship_part.schema.json", "parts"),
     ("npc_ship.json", "npc_ship.schema.json", "ships"),
+    ("faction.json", "faction.schema.json", "factions"),
+    ("galaxy.json", "galaxy.schema.json", "systems"),
 ]
 
 
@@ -204,6 +206,49 @@ def check_npc_rules(root: Path) -> list:
     return errors
 
 
+def check_galaxy_rules(root: Path) -> list:
+    """Galaxy v3.8: lanes go both ways between known systems, missions sit in a system of their chapter's sector,
+    givers and rep keys are factions, every system of an open beta sector (1-2) has a mission."""
+    errors = []
+    gal = load(root / "data" / "galaxy.json")
+    factions = {f["id"]: f for f in load(root / "data" / "faction.json").get("factions", [])}
+    ships = {s["id"] for s in load(root / "data" / "npc_ship.json").get("ships", [])}
+    sectors = {s["id"]: s for s in gal.get("sectors", [])}
+    systems = {s["id"]: s for s in gal.get("systems", [])}
+    if gal.get("start_system") not in systems:
+        errors.append(f"galaxy.json: start_system {gal.get('start_system')} unknown")
+    for f in factions.values():
+        if f["ship"] not in ships:
+            errors.append(f"faction.json: {f['id']} ship {f['ship']} not in npc_ship.json")
+    for sid, s in systems.items():
+        if s["sector"] not in sectors:
+            errors.append(f"galaxy.json: {sid} sector {s['sector']} unknown")
+        if s["owner"] != "none" and s["owner"] not in factions:
+            errors.append(f"galaxy.json: {sid} owner {s['owner']} unknown")
+        for to in s["lanes"]:
+            if to not in systems:
+                errors.append(f"galaxy.json: {sid} lane to unknown {to}")
+            elif sid not in systems[to]["lanes"]:
+                errors.append(f"galaxy.json: lane {sid} -> {to} has no way back")
+    with_missions = set()
+    for m in load(root / "data" / "mission.json").get("missions", []):
+        sys_id = m.get("system")
+        if sys_id is None:
+            continue
+        if sys_id not in systems:
+            errors.append(f"mission.json: {m['id']} system {sys_id} unknown")
+            continue
+        with_missions.add(sys_id)
+        if sectors.get(systems[sys_id]["sector"], {}).get("chapter") != m["chapter"]:
+            errors.append(f"mission.json: {m['id']} chapter {m['chapter']} not the chapter of {sys_id}")
+        if "giver" in m and m["giver"] not in factions:
+            errors.append(f"mission.json: {m['id']} giver {m['giver']} unknown")
+    for sid, s in systems.items():
+        if sectors.get(s["sector"], {}).get("chapter", 9) <= 2 and sid not in with_missions:
+            errors.append(f"galaxy.json: {sid} has no mission")
+    return errors
+
+
 def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     errors = []
@@ -215,6 +260,7 @@ def main() -> int:
     errors += check_module_rules(root)
     errors += check_item_rules(root)
     errors += check_npc_rules(root)
+    errors += check_galaxy_rules(root)
     locale_errors, notes = check_locale(root)
     errors += locale_errors
     for n in notes:
