@@ -496,3 +496,24 @@ func test_ui_frame_crew_summon_gear() -> void:
 	assert_eq(s.state.outfit.equipped("crew_human_001").get("weapon", ""), "item_weapon_02", "applied")
 	assert_true(s.menu_badge("crew") >= 0, "badge count readable")
 	s.free()
+
+
+# Crew drawn in rooms use the ship profile; battle and cards do not.
+func test_room_crew_use_ship_profile() -> void:
+	var s := _real_screen()
+	var built: Dictionary = {}
+	for col in range(1, 5):
+		built = s.state.build_module("module_scrap_yard", col, 0)
+		if built["error"] == GameState.OK:
+			break
+	assert_eq(built["error"], GameState.OK, "room built")
+	s.state.assign_crew("crew_human_001", int(built["instance_id"]))
+	s._rebuild_grid()
+	var found := 0
+	for b in s.get_room_buttons():
+		for ch in b.get_children():
+			if ch is CrewSprite and ch.mode == "figure":
+				assert_true(ch.look.get("ship", false), "room figure uses the ship profile")
+				found += 1
+	assert_true(found > 0, "some crew stand in rooms")
+	s.free()

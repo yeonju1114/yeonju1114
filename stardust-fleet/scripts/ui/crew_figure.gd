@@ -11,6 +11,11 @@ extends RefCounted
 # 5-head base while the head keeps its size, and narrows widths so short bodies do not read as boxes.
 const HEADS_K := 5.0 / 7.0
 const WIDTH_K := 0.86
+# Ship profile (Ju 2026-12-26, art_design.md 10): figures inside rooms are small, so the head is a bit bigger
+# (4 heads), shoulders narrower and the pose straight and even; cards, summon and battle keep 5 heads.
+const SHIP_HEADS_K := 4.6 / 7.0
+const SHIP_SHOULDER_K := 0.84
+const SHIP_HEAD_SCALE := 1.2  # head drawn 20% bigger: with the shorter body about 4 heads tall
 
 static var t := 0.0
 static var walk_step := 0.0   # -1 .. 1 walk swing (0 = standing)
@@ -52,17 +57,35 @@ static func draw(ci: CanvasItem, feet: Vector2, scale: float, c: Dictionary, tim
 # Top of the head in units above the feet (for name tags, mood bubbles and portraits).
 static func height_units(c: Dictionary) -> float:
 	var race: String = c.get("race", "human")
-	return float(c.get("h", BUILD[race][0])) * 10.0 * HEADS_K * float(c.get("size", 1.0)) + (3.0 if race == "ether" else 0.0)
+	var extra := 2.0 if c.get("ship", false) else 0.0  # bigger ship head reaches a little higher
+	return (float(c.get("h", BUILD[race][0])) * 10.0 * _heads_k(c) + extra) * float(c.get("size", 1.0)) + (3.0 if race == "ether" else 0.0)
+
+
+static func _heads_k(c: Dictionary) -> float:
+	return SHIP_HEADS_K if c.get("ship", false) else HEADS_K
+
+
+# Straight, even pose for the ship profile: no sideways lean, softer slouch, feet at shoulder width, small belly.
+static func ship_body(c: Dictionary) -> Dictionary:
+	var out := c.duplicate()
+	out["lean"] = 0.0
+	out["slouch"] = clampf(float(c.get("slouch", 0.0)) * 0.4, -0.5, 0.5)
+	out["stance"] = 1.0
+	out["belly"] = float(c.get("belly", 0.0)) * 0.5
+	return out
 
 
 static func figure(ci: CanvasItem, pos: Vector2, s: float, c: Dictionary, facing: float = 1.0) -> void:
+	var ship_mode: bool = c.get("ship", false)
+	if ship_mode:
+		c = ship_body(c)
 	var race: String = c.get("race", "human")
 	var b: Array = BUILD[race]
-	var total: float = float(c.get("h", b[0])) * 10.0 * HEADS_K
+	var total: float = float(c.get("h", b[0])) * 10.0 * _heads_k(c)
 	var top := -total
 	var chin := top + 10.0
 	var y := func(h: float) -> float: return chin + (h - 1.0) / 6.0 * (0.0 - chin)
-	var sw: float = b[1] * float(c.get("sw_k", 1.0)) * WIDTH_K
+	var sw: float = b[1] * float(c.get("sw_k", 1.0)) * WIDTH_K * (SHIP_SHOULDER_K if ship_mode else 1.0)
 	var hw: float = b[2] * float(c.get("hw_k", 1.0)) * WIDTH_K
 	var lw: float = b[4] * float(c.get("lw_k", 1.0)) * (0.5 + 0.5 * WIDTH_K)
 	var hx: float = c.get("lean", 0.0)  # shifts head and shoulders sideways (3/4 lean)
@@ -98,15 +121,18 @@ static func figure(ci: CanvasItem, pos: Vector2, s: float, c: Dictionary, facing
 		_poly(ci, [Vector2(-sw + hx, shoulder_y), Vector2(sw + hx, shoulder_y), Vector2(sw + 6, knee_y + 4), Vector2(0, knee_y + 8),
 			Vector2(-sw - 6, knee_y + 4)], Color("#2b2430"))
 	if marks.has("backpack"):
-		_rect(ci, Rect2(-sw - 5 + hx, shoulder_y + 2, 9, 16), Color("#6b6f78"))
+		if ship_mode:  # centered behind the back so both sides peek out evenly
+			_rect(ci, Rect2(-sw - 2, shoulder_y + 2, sw * 2 + 4, 15), Color("#6b6f78"))
+		else:
+			_rect(ci, Rect2(-sw - 5 + hx, shoulder_y + 2, 9, 16), Color("#6b6f78"))
 	if race == "demon":
 		var tail := PackedVector2Array([Vector2(3, crotch_y), Vector2(14, crotch_y + 8), Vector2(18, crotch_y + 2), Vector2(22, crotch_y - 4)])
 		ci.draw_polyline(tail, OUT, 3.4)
 		ci.draw_polyline(tail, skin.darkened(0.1), 2.0)
 		ci.draw_colored_polygon(PackedVector2Array([Vector2(20, crotch_y - 3), Vector2(23, crotch_y - 9), Vector2(25, crotch_y - 2)]), skin.darkened(0.1))
-	if weapon >= 3 and not sortie or marks.has("greatsword"):
-		var a := Vector2(-sw + 2, shoulder_y - 8)
-		var e := Vector2(sw - 2, crotch_y + 6)
+	if (weapon >= 3 and not sortie) or marks.has("greatsword") or (ship_mode and weapon > 0):
+		var a := Vector2(-sw + 2, shoulder_y - 8) if not ship_mode else Vector2(0, shoulder_y - 9)
+		var e := Vector2(sw - 2, crotch_y + 6) if not ship_mode else Vector2(0, crotch_y + 2)
 		ci.draw_line(a, e, OUT, 3.6)
 		ci.draw_line(a, e, STEEL if weapon != 4 else Color("#c9b27a"), 2.0)
 	# --- legs
@@ -244,11 +270,19 @@ static func figure(ci: CanvasItem, pos: Vector2, s: float, c: Dictionary, facing
 			ci.draw_colored_polygon(_circle(hand, 2.2), OUT)
 			ci.draw_colored_polygon(_circle(hand, 1.6), Color("#3a3036") if glove else skin)
 	# --- head (layer 4)
-	_head(ci, Vector2(hx * 1.3, top + 5 + slouch * 1.3), race, skin, c, sortie and armor >= 3)
+	var head_c := Vector2(hx * 1.3, top + 5 + slouch * 1.3)
+	if ship_mode:
+		var fx := signf(facing if facing != 0.0 else 1.0)
+		ci.draw_set_transform(pos + Vector2(0, -lift * s) + Vector2(head_c.x * fx, head_c.y - 1.0) * s, 0.0,
+			Vector2(s * fx, s) * SHIP_HEAD_SCALE)
+		_head(ci, Vector2.ZERO, race, skin, c, sortie and armor >= 3)
+		ci.draw_set_transform(pos + Vector2(0, -lift * s), 0.0, Vector2(s * fx, s))
+	else:
+		_head(ci, head_c, race, skin, c, sortie and armor >= 3)
 	# --- hand items (layer 5)
 	var rhand := Vector2(sw + 0.5 + hx * 0.5 + belly * 0.6, hand_y + reach * 0.3)
 	var lhand := Vector2(-sw - 0.5 + hx * 0.5 - belly * 0.6, hand_y + reach * 0.3)
-	if weapon > 0 and not (race == "cyborg" and sortie):
+	if weapon > 0 and not (race == "cyborg" and sortie) and not ship_mode:  # in the ship the weapon hangs on the back
 		if sortie or weapon <= 2:
 			_weapon(ci, rhand, weapon, sortie, race)
 	if tool > 0:

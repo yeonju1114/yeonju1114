@@ -620,12 +620,14 @@ func _room_tile(r: Dictionary) -> Button:
 		var spr := CrewSprite.figure(state.crew_defs.get(crew[i], {}), b.size.x - 4, b.size.y - 10, hash(crew[i]),
 			(i + 1) * (b.size.x - 4) / (crew.size() + 1))
 		spr.look["gear"] = CrewArt.gear_look(state.outfit.equipped(crew[i]), state.item_defs)
+		spr.look["ship"] = true  # room profile (art_design.md 10)
 		spr.position = Vector2(2, 0)
 		spr.set_meta("crew_id", crew[i])
 		b.add_child(spr)
 	if r["module_id"] == ShipZones.BRIDGE or r["module_id"] == ShipZones.BRIDGE_LARGE:
 		var cap := CrewSprite.figure({}, b.size.x - 4, b.size.y - 10, 11, b.size.x * 0.6)
 		cap.look = CrewArt.captain_look(state.captain_look())
+		cap.look["ship"] = true
 		cap.position = Vector2(2, 0)
 		cap.set_meta("captain", true)
 		b.add_child(cap)

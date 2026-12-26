@@ -148,3 +148,22 @@ func test_five_head_base() -> void:
 	assert_near(10.0 / CrewFigure.height_units(plain), 0.2, 0.001, "head is a fifth of the height")
 	var tall := CrewArt.figure_params(CrewArt.look_for({"race": "xeno", "body": {"h": 8.0, "size": 1.05}}))
 	assert_true(CrewFigure.height_units(tall) * CrewArt.UNIT <= 60.5, "tallest crew still fits a 64 px room")
+
+
+# Ju 2026-12-26: crew inside the ship get their own balanced build (art_design.md 10); cards and summon keep 5-head.
+func test_ship_profile_is_shorter_bigger_headed_and_straight() -> void:
+	var look := CrewArt.look_for({"id": "crew_human_001", "race": "human", "grade": 1, "role": "mining", "identity": "noa"})
+	var card := CrewArt.figure_params(look)
+	look["ship"] = true
+	var ship := CrewArt.figure_params(look)
+	assert_true(ship["ship"], "ship flag reaches the figure")
+	var h_card := CrewFigure.height_units(card)
+	var h_ship := CrewFigure.height_units(ship)
+	assert_true(h_ship < h_card, "ship figure is shorter: %f < %f" % [h_ship, h_card])
+	var body := float(ship.get("h", 7.0)) * 10.0 * CrewFigure.SHIP_HEADS_K
+	var head := 10.0 * CrewFigure.SHIP_HEAD_SCALE
+	assert_true(body / head > 3.6 and body / head < 4.4, "about 4 heads in the ship: %f" % (body / head))
+	var straight := CrewFigure.ship_body(ship)
+	assert_eq(float(straight.get("lean", 0.0)), 0.0, "no sideways lean in the ship")
+	assert_true(absf(float(straight.get("slouch", 0.0))) <= 0.5, "slouch softened")
+	assert_true(float(straight.get("stance", 1.0)) >= 0.95 and float(straight.get("stance", 1.0)) <= 1.05, "feet even")

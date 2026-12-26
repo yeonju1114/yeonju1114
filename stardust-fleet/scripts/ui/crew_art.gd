@@ -132,6 +132,8 @@ static func figure_params(look: Dictionary) -> Dictionary:
 	for slot in worn:
 		gear[slot] = worn[slot]
 	c["gear"] = gear
+	if look.get("ship", false):
+		c["ship"] = true
 	return c
 
 
