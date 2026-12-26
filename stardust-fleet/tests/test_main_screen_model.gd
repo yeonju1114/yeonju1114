@@ -73,7 +73,7 @@ func test_resource_rows_per_sec_text() -> void:
 	var row: Dictionary = MainScreenModel.resource_rows(g)[0]
 	assert_eq(row["id"], "scrap", "first row")
 	assert_near(row["per_sec"].to_float(), g.per_sec()["scrap"].to_float(), 0.0001, "rate from GameState")
-	assert_eq(row["text"], "9950 (+%s/s)" % g.per_sec()["scrap"].format(), "text")
+	assert_eq(row["text"], "9950 (+%s/s)" % g.per_sec()["scrap"].format_rate(), "text")
 
 
 func test_ambience_percent() -> void:
@@ -158,3 +158,82 @@ func test_error_key() -> void:
 	assert_eq(MainScreenModel.error_key(ShipLayout.ERR_OUT_OF_GRID), "ui.err.out_of_grid", "grid")
 	assert_eq(MainScreenModel.error_key(ShipLayout.ERR_NO_MODULE), "ui.err.no_module", "no module")
 	assert_eq(MainScreenModel.error_key(999), "ui.err.unknown", "unknown")
+
+
+func _beta_game() -> GameState:
+	var g := _new_game()
+	g.resources["scrap"] = BigNum.from_float(1000.0)
+	g.crew_defs = {
+		"c_low": {"name_key": "crew.low", "race": "human", "grade": 1, "role": "mining"},
+		"c_high": {"name_key": "crew.high", "race": "demon", "grade": 3, "role": "combat"},
+	}
+	g.deco_defs = {
+		"d_shop": {"name_key": "deco.a", "style": "cozy", "ambience_points": 2, "grade": 1, "source": "shop"},
+		"d_story": {"name_key": "deco.b", "style": "void", "ambience_points": 9, "grade": 5, "source": "story"},
+	}
+	g.mission_defs = {"m1": {"name_key": "mission.m1", "type": "explore", "difficulty": 10, "duration_sec": 60,
+		"use_battle_view": false, "rewards": {"scrap": 10}}}
+	g.crew_roster.add("c_low")
+	g.crew_roster.add("c_high")
+	return g
+
+
+func test_coin_rows() -> void:
+	var g := _beta_game()
+	assert_eq(MainScreenModel.coin_rows(g), [{"id": "route_coin", "amount": 0}, {"id": "signal_coin", "amount": 0}],
+		"route and signal always")
+	g.inventory.add_currency("awakening_shard", 2)
+	assert_eq(MainScreenModel.coin_rows(g).size(), 3, "shards when held")
+
+
+func test_format_duration() -> void:
+	assert_eq(MainScreenModel.format_duration(65), "1:05", "minutes")
+	assert_eq(MainScreenModel.format_duration(3725), "1:02:05", "hours")
+	assert_eq(MainScreenModel.format_duration(-5), "0:00", "negative")
+
+
+func test_crew_rows_and_assignable() -> void:
+	var g := _beta_game()
+	var rows := MainScreenModel.crew_rows(g)
+	assert_eq(rows[0]["crew_id"], "c_high", "best grade first")
+	assert_eq(rows[1]["exp_next"], 20, "exp to next")
+	var room: int = g.build_module("prod", 0, 0)["instance_id"]
+	var cand := MainScreenModel.assignable_crew(g, room)
+	assert_eq(cand[0]["crew_id"], "c_low", "mining role matches the room first")
+	assert_true(cand[0]["match"], "match flag")
+	g.assign_crew("c_low", room)
+	assert_eq(MainScreenModel.room_crew_rows(g, room)[0]["crew_id"], "c_low", "working")
+	assert_eq(MainScreenModel.assignable_crew(g, room).size(), 1, "already there is left out")
+
+
+func test_shop_and_deco_choices() -> void:
+	var g := _beta_game()
+	var rows := MainScreenModel.shop_rows(g)
+	assert_eq(rows[0]["deco_id"], "d_shop", "shop first")
+	assert_eq(rows[0]["error"], GameState.OK, "affordable")
+	assert_eq(rows[1]["error"], GameState.ERR_NOT_FOR_SALE, "story item")
+	assert_eq(MainScreenModel.deco_choices(g), [], "none owned")
+	g.buy_decoration("d_shop")
+	assert_eq(MainScreenModel.deco_choices(g)[0]["available"], 1, "one to place")
+
+
+func test_mission_rows() -> void:
+	var g := _beta_game()
+	g.missions.add_to_queue("m1")
+	assert_eq(MainScreenModel.queue_rows(g)[0]["name_key"], "mission.m1", "queue")
+	var rng := RandomNumberGenerator.new()
+	g.dispatch(0, ["c_low"], 100, rng)
+	var act := MainScreenModel.active_rows(g, 130)
+	assert_eq(act[0]["left_sec"], 30, "left")
+	assert_true(not act[0]["ready"], "not ready")
+	assert_true(MainScreenModel.active_rows(g, 160)[0]["ready"], "ready")
+	assert_eq(MainScreenModel.party_candidates(g).size(), 1, "away crew left out")
+
+
+func test_summon_info() -> void:
+	var g := _beta_game()
+	var info := MainScreenModel.summon_info(g)
+	assert_true(not info[Summon.NORMAL]["can"], "no coins")
+	g.inventory.add_currency("route_coin", 10)
+	assert_true(MainScreenModel.summon_info(g)[Summon.NORMAL]["can"], "enough")
+	assert_eq(info["pity_hero_left"], Summon.PITY_HERO, "pity left")

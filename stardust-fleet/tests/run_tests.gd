@@ -17,6 +17,7 @@ class ErrorCounter:
 
 # _initialize runs after the main loop is set, so tests can add nodes to root.
 func _initialize() -> void:
+	TranslationServer.set_locale("ko")  # UI tests format translated templates
 	var errors := ErrorCounter.new()
 	OS.add_logger(errors)
 	var passed := 0

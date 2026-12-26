@@ -1,0 +1,199 @@
+# Role: Developer screenshot run: shows each screen and saves PNGs, then quits (no effect in normal play)
+# Usage: godot --path . -- --shot-dir=/tmp/shots [--shot-demo]   (add --save-dir=user://shot/ to keep the real save)
+# Author: YeonJu / Version : 1.0
+extends Node
+
+const STEP_SEC := 0.6
+
+var out_dir := ""
+var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
+var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "summon", "summon_ten", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss"]
+var _wait := 1.5
+var _count := 0
+
+
+func _process(delta: float) -> void:
+	_wait -= delta
+	if _wait > 0.0:
+		return
+	var screen := get_tree().current_scene
+	if screen == null or not screen.has_method("open_page"):
+		return
+	if _steps.is_empty():
+		get_tree().quit()
+		return
+	if demo:
+		demo = false
+		_setup_demo(screen)
+	var step: String = _steps.pop_front()
+	_wait = STEP_SEC
+	_show(screen, step)
+	if step == "battle" or step == "battle_boss":
+		_wait = 99.0
+		await get_tree().create_timer(1.2).timeout
+		_wait = STEP_SEC
+	await get_tree().process_frame
+	await get_tree().process_frame
+	_count += 1
+	var path := out_dir.path_join("%02d_%s.png" % [_count, step])
+	get_viewport().get_texture().get_image().save_png(path)
+	print("SHOT ", path)
+
+
+func _show(screen: Node, step: String) -> void:
+	var first_room := 0
+	if not screen.state.layout.instance_ids().is_empty():
+		first_room = screen.state.layout.instance_ids()[0]
+	match step:
+		"ship":
+			screen.close_page()
+			screen.clear_selection()
+		"build":
+			screen.select_cell(5, 0)
+		"hull":
+			screen.select_cell(8, 0)
+		"room", "deco", "crew":
+			if first_room != 0:
+				var m: Dictionary = screen.state.layout.get_module(first_room)
+				screen.select_cell(int(m["col"]), int(m["row"]))
+			screen.set_panel_tab("room" if step == "room" else step)
+		"story":
+			if not screen.state.crew_roster.ids().is_empty():
+				screen.show_crew_info(screen.state.crew_roster.ids()[0])
+		"crewlist":
+			if screen.has_popup():
+				screen.close_popup()
+			screen.state.tick(45.0)
+			screen.open_page("crew")
+		"collect":
+			screen.collect_all()
+		"summon_ten":
+			screen.state.inventory.add_currency("signal_coin", 50)
+			screen.set_summon_kind(Summon.ADVANCED)
+			screen.do_summon(Summon.ADVANCED, 10)
+		"gear":
+			if screen.has_popup():
+				screen.close_popup()
+			screen.state.outfit.add_item("item_weapon_02", 1)
+			screen.state.outfit.add_item("item_armor_02", 1)
+			screen.open_gear(screen.state.crew_roster.ids()[0])
+			screen.preview_item("item_weapon_02")
+		"mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior":
+			if screen.has_popup():
+				screen.close_popup()
+			screen.open_page(step)
+			if step == "mission" and not screen.state.missions.queue.is_empty():
+				screen.select_mission(0)
+				if not screen.state.crew_roster.ids().is_empty():
+					screen.toggle_party(screen.state.crew_roster.ids()[0])
+		"bigship":
+			screen.close_page()
+			screen.buy_ship(2)
+			screen.state.mount_part("part_solar_01")
+			screen.clear_selection()
+		"outside":
+			screen.set_exterior_view(true)
+		"zoom":
+			screen.set_exterior_view(false)
+			screen.zoom_camera(2.2, Vector2(130, 260))
+		"cruiser", "flagship":
+			_buy_class(screen, 7 if step == "cruiser" else 8, "ember" if step == "cruiser" else "works")
+			screen.set_exterior_view(true)
+		"cruiser_in", "flagship_in":
+			screen.set_exterior_view(false)
+		"meet_trade":
+			screen.reset_camera()
+			screen.state.progress["notoriety"] = NpcShips.PATROL_NOTORIETY
+			screen.show_encounter({"role": "trade", "outcome": "success"})
+		"meet_robbed":
+			screen.show_encounter({"role": "trade", "outcome": "robbed"})
+		"battle", "battle_boss":
+			screen._close_encounter()
+			var mid := "mission_ch1_patrol" if step == "battle" else "mission_ch2_boss"
+			var r := {"mission_id": mid, "outcome": "success", "crew": screen.state.crew_roster.ids()}
+			screen._play_battle(r)
+
+
+# Shot-only: adopts a big ship class and an unlocked race style on the throwaway save.
+func _buy_class(screen: Node, tier: int, style: String) -> void:
+	var g: GameState = screen.state
+	for c in g.ship_classes:
+		if g.class_tier(c) == tier:
+			g._adopt_class(c)
+	g.outfit.style = style
+	g.outfit.ship_name = "Ju-%d" % tier
+	g.progress["voyages"] = int(g.progress.get("voyages", 0)) + 60
+	screen.close_page()
+	screen.reset_camera()
+	screen.clear_selection()
+
+
+# Plays a few early moves on the (throwaway) shot save.
+func _setup_demo(screen: Node) -> void:
+	var g: GameState = screen.state
+	g.resources["scrap"] = BigNum.from_float(900.0)
+	g.resources["ore"] = BigNum.from_float(200.0)
+	# v3.1: the engine room sits at column 0 and the bridge right of the start hull (cols 1-5).
+	g.build_module("module_scrap_yard", 1, 0)
+	g.build_module("module_crew_quarters", 3, 0)
+	g.build_module("module_mining_bay", 1, 1)
+	g.build_module("module_crew_quarters", 3, 1)
+	for c in range(1, 5):
+		g.build_hull(c, 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 5
+	g.summon(Summon.NORMAL, rng)
+	g.summon(Summon.NORMAL, rng)
+	var yard := _room(g, "module_scrap_yard")
+	g.assign_crew("crew_human_001", yard)
+	var ids := g.crew_roster.ids()
+	for k in range(1, ids.size()):
+		g.assign_crew(ids[k], _room(g, "module_mining_bay") if k == 1 else yard)
+	g.level_up(yard)
+	g.level_up(yard)
+	g.place_decoration(_room(g, "module_crew_quarters"), 0, "deco_plant_01")
+	g.buy_decoration("deco_lamp_01")
+	g.place_decoration(yard, 0, "deco_lamp_01")
+	g.resources["credit"] = BigNum.from_float(1200.0)
+	var now := int(Time.get_unix_time_from_system())
+	g.set_voyage_role(VoyageRules.TRADE)
+	g.progress["next_voyage_unix"] = now - VoyageRules.VOYAGE_SEC * 2
+	g.update_voyages(now, rng)
+	g.set_voyage_role(VoyageRules.RAID)
+	g.progress["next_voyage_unix"] = now - 1
+	g.update_voyages(now, rng)
+	# v2.3: workshop, crafted gear, paint and exterior parts
+	g.resources["credit"] = BigNum.from_float(4000.0)
+	g.build_module("module_workshop", 1, 2)
+	g.build_module("module_cargo_hold", 3, 2)
+	g.outfit.add_item("item_alloy_01", 12)
+	g.outfit.add_item("item_fabric_01", 6)
+	g.outfit.add_item("item_circuit_01", 4)
+	g.craft("item_weapon_01")
+	g.craft("item_armor_01")
+	g.craft("item_tool_01")
+	for crew_id in g.crew_roster.ids():
+		g.equip_item(crew_id, "weapon", "item_weapon_01")
+		g.equip_item(crew_id, "armor", "item_armor_01")
+		g.equip_item(crew_id, "tool", "item_tool_01")
+	g.outfit.add_item("item_weapon_04")
+	g.outfit.add_item("item_armor_03")
+	var second: String = g.crew_roster.ids()[g.crew_roster.ids().size() - 1]
+	g.equip_item(second, "weapon", "item_weapon_04")
+	g.equip_item(second, "armor", "item_armor_03")
+	g.set_paint("hull", 1)
+	g.set_paint("pattern", 1)
+	g.set_paint("emblem", 1)
+	g.buy_part("part_turret_01")
+	g.buy_part("part_cargo_01")
+	g.mount_part("part_turret_01")
+	g.mount_part("part_cargo_01")
+	g.outfit.add_item("part_solar_01")
+	g.resources["credit"] = BigNum.from_float(1200.0)
+
+
+func _room(g: GameState, module_id: String) -> int:
+	for id in g.layout.instance_ids():
+		if str(g.layout.get_module(id)["def"].get("id", "")) == module_id:
+			return id
+	return 0

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "items": [
+    { "id": "item_alloy_01", "name_key": "item.alloy.01", "kind": "material", "grade": 1 },
+    { "id": "item_fabric_01", "name_key": "item.fabric.01", "kind": "material", "grade": 1 },
+    { "id": "item_circuit_01", "name_key": "item.circuit.01", "kind": "material", "grade": 2 },
+    { "id": "item_crystal_01", "name_key": "item.crystal.01", "kind": "material", "grade": 4 },
+    { "id": "item_weapon_01", "name_key": "item.weapon.01", "kind": "equipment", "slot": "weapon", "grade": 1, "power": 0.10, "work": 0, "craft": { "workshop_level": 1, "materials": { "item_alloy_01": 2 }, "credit": 40 } },
+    { "id": "item_weapon_02", "name_key": "item.weapon.02", "kind": "equipment", "slot": "weapon", "grade": 2, "power": 0.20, "work": 0, "craft": { "workshop_level": 2, "materials": { "item_alloy_01": 4, "item_circuit_01": 1 }, "credit": 150 } },
+    { "id": "item_weapon_03", "name_key": "item.weapon.03", "kind": "equipment", "slot": "weapon", "grade": 3, "power": 0.35, "work": 0, "craft": { "workshop_level": 3, "materials": { "item_alloy_01": 6, "item_circuit_01": 3 }, "credit": 500 } },
+    { "id": "item_weapon_04", "name_key": "item.weapon.04", "kind": "equipment", "slot": "weapon", "grade": 4, "power": 0.50, "work": 0, "craft": { "workshop_level": 4, "materials": { "item_alloy_01": 8, "item_circuit_01": 4, "item_crystal_01": 2 }, "credit": 1500 } },
+    { "id": "item_armor_01", "name_key": "item.armor.01", "kind": "equipment", "slot": "armor", "grade": 1, "power": 0.05, "work": 0, "craft": { "workshop_level": 1, "materials": { "item_fabric_01": 2 }, "credit": 30 } },
+    { "id": "item_armor_02", "name_key": "item.armor.02", "kind": "equipment", "slot": "armor", "grade": 2, "power": 0.10, "work": 0, "craft": { "workshop_level": 2, "materials": { "item_fabric_01": 3, "item_alloy_01": 2 }, "credit": 120 } },
+    { "id": "item_armor_03", "name_key": "item.armor.03", "kind": "equipment", "slot": "armor", "grade": 3, "power": 0.20, "work": 0, "craft": { "workshop_level": 3, "materials": { "item_alloy_01": 6, "item_circuit_01": 2 }, "credit": 450 } },
+    { "id": "item_armor_04", "name_key": "item.armor.04", "kind": "equipment", "slot": "armor", "grade": 4, "power": 0.30, "work": 0, "craft": { "workshop_level": 4, "materials": { "item_crystal_01": 3, "item_circuit_01": 3 }, "credit": 1400 } },
+    { "id": "item_tool_01", "name_key": "item.tool.01", "kind": "equipment", "slot": "tool", "grade": 1, "power": 0, "work": 0.05, "craft": { "workshop_level": 1, "materials": { "item_alloy_01": 1 }, "credit": 30 } },
+    { "id": "item_tool_02", "name_key": "item.tool.02", "kind": "equipment", "slot": "tool", "grade": 2, "power": 0, "work": 0.10, "craft": { "workshop_level": 2, "materials": { "item_circuit_01": 2 }, "credit": 120 } },
+    { "id": "item_tool_03", "name_key": "item.tool.03", "kind": "equipment", "slot": "tool", "grade": 3, "power": 0, "work": 0.15, "craft": { "workshop_level": 3, "materials": { "item_circuit_01": 3, "item_fabric_01": 2 }, "credit": 400 } },
+    { "id": "item_tool_04", "name_key": "item.tool.04", "kind": "equipment", "slot": "tool", "grade": 4, "power": 0, "work": 0.20, "craft": { "workshop_level": 4, "materials": { "item_circuit_01": 4, "item_crystal_01": 2 }, "credit": 1300 } }
+  ]
+}

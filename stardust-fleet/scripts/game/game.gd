@@ -12,13 +12,31 @@ var state: GameState
 var load_source := ""  # "main" / "bak1" / "bak2" from SaveGame, or "new"
 var save_enabled := true
 var load_error := SaveGame.OK  # SaveGame error when save files exist but none loads
+var offline_summary := {}  # {seconds, gained: {id: BigNum}, ready_missions} shown once by the main screen
+var rng := RandomNumberGenerator.new()
 var _save_dir := SaveGame.DEFAULT_DIR
 var _since_save := 0.0
 
 
 func _ready() -> void:
 	TranslationServer.set_locale(DEFAULT_LOCALE)
-	start(SaveGame.DEFAULT_DIR, int(Time.get_unix_time_from_system()))
+	rng.randomize()
+	var save_dir := SaveGame.DEFAULT_DIR
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--save-dir="):
+			save_dir = arg.trim_prefix("--save-dir=")  # developer runs keep the real save untouched
+		elif arg.begins_with("--shot-dir="):
+			var cap: Node = load("res://scripts/game/dev_capture.gd").new()
+			cap.out_dir = arg.trim_prefix("--shot-dir=")
+			cap.demo = OS.get_cmdline_user_args().has("--shot-demo")
+			add_child(cap)
+		elif arg.begins_with("--auto-close="):
+			# Developer check of the quit-save path: same notification as the window close button.
+			var t := get_tree().create_timer(float(arg.trim_prefix("--auto-close=")))
+			t.timeout.connect(func():
+				get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
+				get_tree().quit())
+	start(save_dir, int(Time.get_unix_time_from_system()))
 	if load_error != SaveGame.OK:
 		push_error("Save files could not be loaded (error %d); autosave disabled." % load_error)
 
@@ -41,9 +59,16 @@ func start(save_dir: String, now_unix: int) -> void:
 	var crew_defs := load_defs("crew.json", "crew")
 	var deco_defs := load_defs("decoration.json", "decorations")
 	var r := SaveGame.load_game(save_dir, module_defs)
+	offline_summary = {}
 	if r["error"] == SaveGame.OK:
 		state = GameState.from_save(r["state"], module_defs, crew_defs, deco_defs)
-		state.apply_offline(int(r["state"]["saved_unix"]), now_unix)
+		_attach_defs()
+		var saved := int(r["state"]["saved_unix"])
+		var gained := state.apply_offline(saved, now_unix)
+		state.refresh_missions(now_unix, rng)
+		var voyages := state.update_voyages(now_unix, rng)
+		offline_summary = {"seconds": clampi(now_unix - saved, 0, OfflineReward.MAX_OFFLINE_SEC), "gained": gained,
+			"ready_missions": state.ready_missions(now_unix).size(), "voyages": voyages.size()}
 		load_source = str(r["source"])
 		save_enabled = true
 		load_error = SaveGame.OK
@@ -51,7 +76,20 @@ func start(save_dir: String, now_unix: int) -> void:
 	save_enabled = r["error"] == SaveGame.ERR_NOT_FOUND
 	load_error = SaveGame.OK if save_enabled else int(r["error"])
 	state = GameState.new_game(module_defs, crew_defs, deco_defs, _ship_class(START_CHAPTER))
+	_attach_defs()
+	state.apply_start_pack()
+	state.refresh_missions(now_unix, rng)
+	state.update_voyages(now_unix, rng)
 	load_source = "new"
+
+
+func _attach_defs() -> void:
+	state.mission_defs = load_defs("mission.json", "missions")
+	state.ship_classes = load_defs("ship_class.json", "ship_classes").values()
+	state.item_defs = load_defs("item.json", "items")
+	state.part_defs = load_defs("ship_part.json", "parts")
+	state.npc_defs = load_defs("npc_ship.json", "ships")
+	state.fit_frame()
 
 
 func advance(delta: float, now_unix: int) -> void:

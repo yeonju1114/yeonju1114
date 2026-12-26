@@ -20,6 +20,22 @@
           "role": { "enum": ["mining", "refining", "trade", "combat", "explore", "repair"] },
           "base_efficiency": { "type": "number", "minimum": 0, "maximum": 1 },
           "traits": { "type": "array", "items": { "type": "string", "pattern": "^[a-z_]+$" }, "maxItems": 3 },
+          "identity": { "enum": ["noa", "unit7", "bael", "curie", "steel", "lumen"] },
+          "body": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "h": { "type": "number", "minimum": 6.0, "maximum": 8.5 },
+              "size": { "type": "number", "minimum": 0.8, "maximum": 1.2 },
+              "sw_k": { "type": "number", "minimum": 0.7, "maximum": 1.5 },
+              "hw_k": { "type": "number", "minimum": 0.7, "maximum": 1.5 },
+              "lw_k": { "type": "number", "minimum": 0.7, "maximum": 1.6 },
+              "belly": { "type": "number", "minimum": 0, "maximum": 4 },
+              "stance": { "type": "number", "minimum": 0.5, "maximum": 2 },
+              "slouch": { "type": "number", "minimum": -4, "maximum": 5 },
+              "lean": { "type": "number", "minimum": -5, "maximum": 5 }
+            }
+          },
           "portrait_parts": {
             "type": "object",
             "required": ["base", "head", "eye", "deco"],

@@ -4,9 +4,14 @@
 class_name SaveGame
 extends RefCounted
 
-# state = {resources: {resource_id: BigNum}, layout: ShipLayout, saved_unix: int}
+# state = {resources: {resource_id: BigNum}, layout: ShipLayout, crew_roster: CrewRoster,
+#          inventory: Inventory, missions: MissionLog, progress: Dictionary, saved_unix: int}
+# progress (version 3) = whole-number counters: summon pity, summon count, next mission time,
+# ship tier (0 = chapter default), voyage role index, next voyage time, notoriety, voyage count (missing keys = 0).
 # File  = {format, version, checksum, data_json}; checksum = sha256(data_json).
 # The checksum detects corruption only; it is not tamper-proof.
+# Version 1 files (resources + layout only) are converted on load: placed crew and
+# decorations become owned, no missions (see complete_state).
 
 const OK := 0
 const ERR_NOT_FOUND := 1
@@ -16,23 +21,77 @@ const ERR_VERSION := 4
 const ERR_CHECKSUM := 5
 const ERR_INVALID_LAYOUT := 6
 const ERR_WRITE := 7
+const ERR_INVALID_RESOURCES := 8
+const ERR_INVALID_CREW := 9        # bad roster entry, or placed crew not owned
+const ERR_INVALID_INVENTORY := 10  # bad count, or a decoration placed more often than owned
+const ERR_INVALID_MISSIONS := 11   # bad mission entry, or mission crew not owned / not on expedition
+const ERR_MISSING_FIELD := 12      # version 2+ data without a required section
+const ERR_INVALID_PROGRESS := 13   # version 3 progress counters missing or not whole numbers >= 0
+const ERR_INVALID_OUTFIT := 14     # bad outfit section, or equipment / parts used more often than owned
 
 const FORMAT_ID := "stardust_save"
-const CURRENT_VERSION := 1
+const CURRENT_VERSION := 3
+const DATA_KEYS_V2 := ["saved_unix", "resources", "layout", "crew_roster", "inventory", "missions"]
+const DATA_KEYS_V3 := DATA_KEYS_V2 + ["progress"]
+const PROGRESS_DEFAULTS := {"summon_since_hero": 0, "summon_since_legend": 0, "summons": 0,
+	"next_mission_unix": 0, "ship_tier": 0, "voyage_role": 0, "next_voyage_unix": 0, "notoriety": 0, "voyages": 0}
+const PROGRESS_REQUIRED := ["summon_since_hero", "summon_since_legend", "summons", "next_mission_unix"]
 const DEFAULT_DIR := "user://save/"
 const MAIN_FILE := "save.json"
 const BACKUP_FILES := ["save.bak1.json", "save.bak2.json"]
 const TMP_FILE := "save.tmp"
 
 
+# Fills missing roster / inventory / missions the way version 1 data is converted:
+# placed crew and decorations become owned, no missions. Returns a shallow copy.
+static func complete_state(state: Dictionary) -> Dictionary:
+	var s := state.duplicate()
+	var layout: ShipLayout = s["layout"]
+	if not (s.get("crew_roster") is CrewRoster):
+		s["crew_roster"] = CrewRoster.from_layout(layout)
+	if not (s.get("inventory") is Inventory):
+		s["inventory"] = Inventory.from_layout(layout)
+	if not (s.get("missions") is MissionLog):
+		s["missions"] = MissionLog.new()
+	if not (s.get("progress") is Dictionary):
+		s["progress"] = PROGRESS_DEFAULTS.duplicate()
+	if not (s.get("outfit") is ShipOutfit):
+		s["outfit"] = ShipOutfit.new()
+	return s
+
+
+# Cross-checks a complete state. Returns OK or the matching ERR_INVALID_* code.
+static func validate_state(state: Dictionary) -> int:
+	var layout: ShipLayout = state["layout"]
+	if layout.validate() != ShipLayout.OK:
+		return ERR_INVALID_LAYOUT
+	var roster: CrewRoster = state["crew_roster"]
+	if not roster.covers_layout(layout):
+		return ERR_INVALID_CREW
+	var inv: Inventory = state["inventory"]
+	if not inv.covers_layout(layout):
+		return ERR_INVALID_INVENTORY
+	var missions: MissionLog = state["missions"]
+	if missions.validate(roster, layout) != MissionLog.OK:
+		return ERR_INVALID_MISSIONS
+	var outfit: ShipOutfit = state["outfit"]
+	if not outfit.validate(roster):
+		return ERR_INVALID_OUTFIT
+	return OK
+
+
 static func encode(state: Dictionary, now_unix: int) -> String:
+	var s := complete_state(state)
 	var resources := {}
-	var res: Dictionary = state.get("resources", {})
+	var res: Dictionary = s.get("resources", {})
 	for key in res:
 		var n: BigNum = res[key]
 		resources[str(key)] = {"m": n.mantissa, "e": n.exponent}
-	var layout: ShipLayout = state["layout"]
-	var data := {"saved_unix": now_unix, "resources": resources, "layout": layout.to_dict()}
+	var layout: ShipLayout = s["layout"]
+	var data := {"saved_unix": now_unix, "resources": resources, "layout": layout.to_dict(),
+		"crew_roster": s["crew_roster"].to_dict(), "inventory": s["inventory"].to_dict(),
+		"missions": s["missions"].to_dict(), "progress": _progress_out(s["progress"]),
+		"outfit": s["outfit"].to_dict()}
 	# sort_keys + full_precision: deterministic text, no BigNum mantissa loss.
 	var data_json := JSON.stringify(data, "", true, true)
 	var envelope := {
@@ -44,14 +103,14 @@ static func encode(state: Dictionary, now_unix: int) -> String:
 	return JSON.stringify(envelope)
 
 
-# Returns {error, state}; state is empty on error.
+# Returns {error, state}; state is empty on error. Version 1 data is converted (complete_state).
 static func decode(text: String, module_defs: Dictionary) -> Dictionary:
 	var fail := func(code: int) -> Dictionary: return {"error": code, "state": {}}
 	var parser := JSON.new()
 	if parser.parse(text) != OK or typeof(parser.data) != TYPE_DICTIONARY:
 		return fail.call(ERR_PARSE)
 	var env: Dictionary = parser.data
-	if env.get("format", "") != FORMAT_ID or not env.has("version") \
+	if env.get("format", "") != FORMAT_ID or not JsonCheck.is_number(env.get("version")) \
 			or typeof(env.get("data_json")) != TYPE_STRING or typeof(env.get("checksum")) != TYPE_STRING:
 		return fail.call(ERR_FORMAT)
 	var version: int = int(env["version"])
@@ -64,19 +123,88 @@ static func decode(text: String, module_defs: Dictionary) -> Dictionary:
 	if inner.parse(data_json) != OK or typeof(inner.data) != TYPE_DICTIONARY:
 		return fail.call(ERR_PARSE)
 	var data: Dictionary = inner.data
-	var resources := {}
-	var res: Dictionary = data.get("resources", {})
-	for key in res:
-		resources[str(key)] = BigNum.from_parts(float(res[key].get("m", 0.0)), int(res[key].get("e", 0)))
-	var layout := ShipLayout.from_dict(data.get("layout", {}), module_defs)
-	if layout == null or layout.validate() != ShipLayout.OK:
+	if version >= 2:
+		for key in (DATA_KEYS_V3 if version >= 3 else DATA_KEYS_V2):
+			if not data.has(key):
+				return fail.call(ERR_MISSING_FIELD)
+		if not JsonCheck.whole(data["saved_unix"], 0):
+			return fail.call(ERR_MISSING_FIELD)
+	var resources = _parse_resources(data.get("resources", {}))
+	if resources == null:
+		return fail.call(ERR_INVALID_RESOURCES)
+	if not JsonCheck.is_dict(data.get("layout", {})):
 		return fail.call(ERR_INVALID_LAYOUT)
-	return {"error": OK, "state": {
-		"resources": resources, "layout": layout, "saved_unix": int(data.get("saved_unix", 0))}}
+	var layout := ShipLayout.from_dict(data.get("layout", {}), module_defs)
+	if layout == null:
+		return fail.call(ERR_INVALID_LAYOUT)
+	var state := {"resources": resources, "layout": layout, "saved_unix": int(data.get("saved_unix", 0))}
+	if version >= 2:
+		state["crew_roster"] = CrewRoster.from_dict(data["crew_roster"])
+		if state["crew_roster"] == null:
+			return fail.call(ERR_INVALID_CREW)
+		state["inventory"] = Inventory.from_dict(data["inventory"])
+		if state["inventory"] == null:
+			return fail.call(ERR_INVALID_INVENTORY)
+		state["missions"] = MissionLog.from_dict(data["missions"])
+		if state["missions"] == null:
+			return fail.call(ERR_INVALID_MISSIONS)
+	if version >= 3:
+		state["progress"] = _parse_progress(data["progress"])
+		if state["progress"] == null:
+			return fail.call(ERR_INVALID_PROGRESS)
+		state["outfit"] = ShipOutfit.from_dict(data.get("outfit"))  # optional: added after version 3 shipped
+		if state["outfit"] == null:
+			return fail.call(ERR_INVALID_OUTFIT)
+	state = complete_state(state)
+	var err := validate_state(state)
+	if err != OK:
+		return fail.call(err)
+	return {"error": OK, "state": state}
+
+
+# Every PROGRESS_DEFAULTS key as an int (missing keys take the default).
+static func _progress_out(p: Dictionary) -> Dictionary:
+	var out := {}
+	for key in PROGRESS_DEFAULTS:
+		out[key] = int(p.get(key, PROGRESS_DEFAULTS[key]))
+	return out
+
+
+# Dictionary of whole numbers >= 0 for every PROGRESS_DEFAULTS key, or null.
+static func _parse_progress(p):
+	if not JsonCheck.is_dict(p):
+		return null
+	var out := {}
+	for key in PROGRESS_DEFAULTS:
+		if not p.has(key) and not PROGRESS_REQUIRED.has(key):
+			out[key] = int(PROGRESS_DEFAULTS[key])  # added after version 3 shipped (ship tier, voyages)
+			continue
+		if not JsonCheck.whole(p.get(key), 0):
+			return null
+		out[key] = int(p[key])
+	return out
+
+
+# {id: BigNum}, or null if an entry is not {m: number, e: whole number}.
+static func _parse_resources(res):
+	if not JsonCheck.is_dict(res):
+		return null
+	var resources := {}
+	for key in res:
+		var v = res[key]
+		if not JsonCheck.is_dict(v) or not JsonCheck.is_number(v.get("m")) \
+				or not JsonCheck.whole(v.get("e"), -JsonCheck.MAX_WHOLE):
+			return null
+		resources[str(key)] = BigNum.from_parts(float(v["m"]), int(v["e"]))
+	return resources
 
 
 # WARNING: overwrites save files. Writes tmp, rotates main -> bak1 -> bak2, then tmp -> main.
+# An invalid state (validate_state) is refused before any file is touched.
 static func save(dir: String, state: Dictionary, now_unix: int) -> int:
+	var err := validate_state(complete_state(state))
+	if err != OK:
+		return err
 	DirAccess.make_dir_recursive_absolute(dir)
 	var f := FileAccess.open(dir + TMP_FILE, FileAccess.WRITE)
 	if f == null:

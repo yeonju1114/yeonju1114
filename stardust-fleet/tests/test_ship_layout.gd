@@ -181,3 +181,62 @@ func test_instance_ids_sorted() -> void:
 	var c: int = layout.place_module(def, 2, 0)["instance_id"]
 	layout.remove_module(b)
 	assert_eq(layout.instance_ids(), [a, c])
+
+
+# ---------------------------------------------------------------- hull building (design.md 3-5)
+
+func test_new_layout_is_full_hull() -> void:
+	var layout := _layout()
+	assert_eq(layout.hull_count(), 8, "4x2 all hull")
+	assert_true(layout.is_hull(3, 1), "corner is hull")
+
+
+func test_rooms_need_hull() -> void:
+	var layout := ShipLayout.new(6, 3, 1)
+	layout.set_hull_rect(0, 0, 4, 2)
+	assert_eq(layout.hull_count(), 8, "start hull 4x2")
+	assert_eq(layout.can_place(_defs()["mod_a"], 3, 0), ShipLayout.ERR_NO_HULL, "half on frame")
+	assert_eq(layout.can_place(_defs()["mod_b"], 0, 2), ShipLayout.ERR_NO_HULL, "frame row")
+	assert_eq(layout.can_place(_defs()["mod_a"], 2, 1), ShipLayout.OK, "inside hull")
+
+
+func test_build_hull_rules() -> void:
+	var layout := ShipLayout.new(6, 3, 1)
+	layout.set_hull_rect(0, 0, 4, 2)
+	assert_eq(layout.can_build_hull(4, 0), ShipLayout.OK, "right of hull")
+	assert_eq(layout.can_build_hull(0, 2), ShipLayout.OK, "below hull")
+	assert_eq(layout.can_build_hull(5, 0), ShipLayout.ERR_NOT_ADJACENT, "gap")
+	assert_eq(layout.can_build_hull(1, 1), ShipLayout.ERR_HULL_EXISTS, "already hull")
+	assert_eq(layout.can_build_hull(6, 0), ShipLayout.ERR_OUT_OF_GRID, "outside frame")
+	assert_eq(layout.build_hull(4, 0), ShipLayout.OK, "build")
+	assert_eq(layout.can_build_hull(5, 0), ShipLayout.OK, "now adjacent")
+	assert_eq(layout.hull_count(), 9, "9 cells")
+	assert_eq(layout.can_place(_defs()["mod_a"], 3, 0), ShipLayout.OK, "room fits on new hull")
+
+
+func test_hull_survives_resize_and_save() -> void:
+	var layout := ShipLayout.new(6, 3, 1)
+	layout.set_hull_rect(0, 0, 4, 2)
+	layout.build_hull(4, 1)
+	assert_eq(layout.resize_grid(8, 3, 2), ShipLayout.OK, "grow frame")
+	assert_eq(layout.hull_count(), 9, "hull unchanged by resize")
+	assert_true(not layout.is_hull(7, 2), "new frame is empty")
+	var d := layout.to_dict()
+	var copy := ShipLayout.from_dict(JSON.parse_string(JSON.stringify(d)), _defs())
+	assert_eq(copy.hull_cells(), layout.hull_cells(), "hull round trip")
+	assert_eq(copy.validate(), ShipLayout.OK, "valid")
+
+
+func test_old_save_without_hull_is_full_grid() -> void:
+	var copy := ShipLayout.from_dict({"cols": 4, "rows": 2, "chapter": 1, "next_id": 1}, _defs())
+	assert_eq(copy.hull_count(), 8, "full grid")
+
+
+func test_validate_rejects_room_off_hull() -> void:
+	var layout := _layout()
+	layout.place_module(_defs()["mod_b"], 3, 1)
+	var d := layout.to_dict()
+	d["hull"] = [[0, 0]]
+	assert_eq(ShipLayout.from_dict(d, _defs()).validate(), ShipLayout.ERR_NO_HULL, "room off hull")
+	d["hull"] = [[9, 9]]
+	assert_eq(ShipLayout.from_dict(d, _defs()).validate(), ShipLayout.ERR_OUT_OF_GRID, "hull outside grid")

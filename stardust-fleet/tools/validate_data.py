@@ -17,6 +17,9 @@ TARGETS = [
     ("module.json", "module.schema.json", "modules"),
     ("decoration.json", "decoration.schema.json", "decorations"),
     ("mission.json", "mission.schema.json", "missions"),
+    ("item.json", "item.schema.json", "items"),
+    ("ship_part.json", "ship_part.schema.json", "parts"),
+    ("npc_ship.json", "npc_ship.schema.json", "ships"),
 ]
 
 
@@ -68,16 +71,51 @@ def check_crew_rules(root: Path) -> list:
 def check_ship_class_rules(root: Path) -> list:
     errors = []
     classes = load(root / "data" / "ship_class.json").get("ship_classes", [])
-    chapters = [c["chapter"] for c in classes]
-    if len(set(chapters)) != len(chapters):
-        errors.append("ship_class.json: duplicate chapter")
-    ordered = sorted(classes, key=lambda c: c["chapter"])
-    prev_area = 0
+    tiers = [c["tier"] for c in classes]
+    if len(set(tiers)) != len(tiers):
+        errors.append("ship_class.json: duplicate tier")
+    chapters = {c["chapter"] for c in classes}
+    if chapters != set(range(1, len(chapters) + 1)):
+        errors.append("ship_class.json: every chapter from 1 needs at least one ship class")
+    ordered = sorted(classes, key=lambda c: c["tier"])
+    prev = (0, 0, 0)
     for c in ordered:
-        area = c["grid_cols"] * c["grid_rows"]
-        if area < prev_area:
-            errors.append(f"ship_class.json: {c['id']} grid area must not shrink as chapter increases")
-        prev_area = area
+        if c["chapter"] < prev[2]:
+            errors.append(f"ship_class.json: {c['id']} chapter must not drop as tier increases")
+        if c["grid_cols"] < prev[0] or c["grid_rows"] < prev[1]:
+            errors.append(f"ship_class.json: {c['id']} frame must not shrink as tier increases")
+        prev = (c["grid_cols"], c["grid_rows"], c["chapter"])
+        start = c.get("start_hull")
+        if start and (start["cols"] > c["grid_cols"] or start["rows"] > c["grid_rows"]):
+            errors.append(f"ship_class.json: {c['id']} start_hull must fit inside the grid")
+    if ordered and ordered[0].get("buy_price"):
+        errors.append("ship_class.json: the first ship is not sold")
+    for c in ordered[1:]:
+        if not c.get("buy_price"):
+            errors.append(f"ship_class.json: {c['id']} needs buy_price (shipyard)")
+    return errors
+
+
+def check_item_rules(root: Path) -> list:
+    errors = []
+    items = load(root / "data" / "item.json").get("items", [])
+    materials = {i["id"] for i in items if i["kind"] == "material"}
+    for i in items:
+        if i["kind"] == "equipment":
+            if "slot" not in i or "craft" not in i:
+                errors.append(f"item.json: {i['id']} equipment needs slot and craft")
+                continue
+            if i.get("power", 0) <= 0 and i.get("work", 0) <= 0:
+                errors.append(f"item.json: {i['id']} equipment needs power or work > 0")
+            for m in i["craft"]["materials"]:
+                if m not in materials:
+                    errors.append(f"item.json: {i['id']} craft uses unknown material {m}")
+        elif "slot" in i or "craft" in i or "power" in i or "work" in i:
+            errors.append(f"item.json: {i['id']} material must not have slot, craft, power or work")
+    for p in load(root / "data" / "ship_part.json").get("parts", []):
+        for k in p["cost"]:
+            if k != "credit" and k not in materials:
+                errors.append(f"ship_part.json: {p['id']} cost uses unknown material {k}")
     return errors
 
 
@@ -140,6 +178,9 @@ def check_locale(root: Path) -> tuple:
             required.add("res." + m["main_resource"])
         for res_id in m.get("build_cost", {}):
             required.add("res." + res_id)
+    for data_name, _schema, key in TARGETS:  # beta: every data name_key has text (no optional ones left)
+        for item in load(root / "data" / data_name).get(key, []):
+            required.add(item["name_key"])
     for script in (root / "scripts").rglob("*.gd"):
         required.update(UI_KEY_PATTERN.findall(script.read_text(encoding="utf-8")))
     for key in sorted(required - set(strings)):
@@ -153,6 +194,16 @@ def check_locale(root: Path) -> tuple:
     return errors, notes
 
 
+def check_npc_rules(root: Path) -> list:
+    """Every mission npc_ship names a ship in npc_ship.json (ship_design.md 10)."""
+    ships = {e["id"] for e in load(root / "data" / "npc_ship.json").get("ships", [])}
+    errors = []
+    for m in load(root / "data" / "mission.json").get("missions", []):
+        if m.get("npc_ship") and m["npc_ship"] not in ships:
+            errors.append(f"mission.json: {m['id']} npc_ship {m['npc_ship']} not in npc_ship.json")
+    return errors
+
+
 def main() -> int:
     root = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parent.parent
     errors = []
@@ -162,6 +213,8 @@ def main() -> int:
     errors += check_crew_rules(root)
     errors += check_ship_class_rules(root)
     errors += check_module_rules(root)
+    errors += check_item_rules(root)
+    errors += check_npc_rules(root)
     locale_errors, notes = check_locale(root)
     errors += locale_errors
     for n in notes:
