@@ -66,6 +66,7 @@ func start(save_dir: String, now_unix: int) -> void:
 		var saved := int(r["state"]["saved_unix"])
 		var gained := state.apply_offline(saved, now_unix)
 		state.update_travel(now_unix)
+		state.update_nodes(now_unix)
 		state.refresh_missions(now_unix, rng)
 		var voyages := state.update_voyages(now_unix, rng)
 		offline_summary = {"seconds": clampi(now_unix - saved, 0, OfflineReward.MAX_OFFLINE_SEC), "gained": gained,
@@ -90,8 +91,7 @@ func _attach_defs() -> void:
 	state.item_defs = load_defs("item.json", "items")
 	state.part_defs = load_defs("ship_part.json", "parts")
 	state.npc_defs = load_defs("npc_ship.json", "ships")
-	state.faction_defs = load_defs("faction.json", "factions")
-	state.galaxy = GalaxyRules.build(JSON.parse_string(FileAccess.get_file_as_string(DATA_DIR + "galaxy.json")))
+	state.set_galaxy(JSON.parse_string(FileAccess.get_file_as_string(DATA_DIR + "galaxy.json")), load_defs("faction.json", "factions"))
 	state.fit_frame()
 
 

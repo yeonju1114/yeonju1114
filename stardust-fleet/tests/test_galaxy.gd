@@ -104,3 +104,83 @@ func test_voyage_roles_move_reputation() -> void:
 	assert_eq(GalaxyRules.voyage_rep("trade", "success"), {"union": 1}, "trading helps the union")
 	assert_eq(GalaxyRules.voyage_rep("trade", "robbed"), {}, "robbed trade changes nothing")
 	assert_eq(GalaxyRules.voyage_rep("raid", "fail"), {"union": -2, "authority": -1}, "raids anger the union")
+
+
+func _game_p2() -> GameState:
+	var g := _game()
+	g.set_galaxy(JSON.parse_string(FileAccess.get_file_as_string("res://data/galaxy.json")), _defs("faction.json", "factions"))
+	return g
+
+
+func test_nodes_and_contest_missions_built() -> void:
+	var g := _game_p2()
+	assert_true(g.galaxy["nodes"].size() >= 12, "every system has a node")
+	assert_eq(g.nodes_at("sys_anvil").size(), 3, "red anvil: ore, gas, debris")
+	assert_true(g.mission_defs.has("mission_contest_dock_station"), "contest mission registered")
+	var rng := RandomNumberGenerator.new()
+	g.refresh_missions(10000, rng)
+	for id in g.missions.queue:
+		assert_true(not g.mission_defs[id].get("contest", false), "contests never join the board")
+	assert_eq(GalaxyRules.node_difficulty(2, 2, "raven"), 120.0, "act 2 level 2 held node")
+	assert_eq(GalaxyRules.node_difficulty(1, 1, "none"), 12.0, "free node is easier")
+
+
+func test_contest_takes_the_node_and_stash_fills() -> void:
+	var g := _game_p2()
+	var rng := RandomNumberGenerator.new()
+	assert_eq(g.can_contest("node_drift_debris"), GameState.ERR_NODE, "not in this system")
+	assert_eq(g.dispatch_contest("node_dock_station", ["crew_human_001"], 100, rng)["error"], GameState.OK, "sent")
+	assert_eq(g.can_contest("node_dock_station"), GameState.ERR_NODE, "already contested")
+	g.missions.set_outcome(0, MissionRules.OUTCOME_SUCCESS)
+	var c := g.claim_mission(0, 1000)
+	assert_eq(c["node"], "node_dock_station", "taken")
+	assert_eq(g.node_owner("node_dock_station"), "me", "mine")
+	assert_eq(g.rep("union"), 10 + GalaxyRules.TAKE_REP, "union minds")
+	assert_eq(g.node_stash("node_dock_station", 1000 + 3600), 30.0, "30 credits an hour")
+	assert_eq(g.node_stash("node_dock_station", 1000 + 20 * 3600), 30.0 * 8.0, "capped at 8 hours")
+	var before: float = g.get_amount("credit").to_float()
+	var got := g.collect_all(1000 + 3600)
+	assert_true(got.has("credit"), "collect-all shows node income")
+	assert_eq(g.get_amount("credit").to_float(), before + 30.0, "credits added")
+	assert_eq(g.node_stash("node_dock_station", 1000 + 3600), 0.0, "stash emptied")
+
+
+func test_node_cap_follows_ship_tier() -> void:
+	var g := _game_p2()
+	g.nodes["node_drift_debris"] = {"lv": 1, "since": 0, "raid": 99999999}
+	assert_eq(g.node_cap(), 1, "scavenger holds one node")
+	assert_eq(g.can_contest("node_dock_station"), GameState.ERR_NODE_CAP, "full")
+
+
+func test_crystal_pays_whole_coins_and_keeps_the_rest_growing() -> void:
+	var g := _game_p2()
+	g.nodes["node_beacon_crystal"] = {"lv": 1, "since": 0, "raid": 99999999}
+	var coins := g.coin("route_coin")
+	g.harvest_nodes(3 * 3600)
+	assert_eq(g.coin("route_coin"), coins, "0.75 coin: nothing yet")
+	g.harvest_nodes(4 * 3600)
+	assert_eq(g.coin("route_coin"), coins + 1, "one coin after 4 hours")
+	assert_eq(int(g.nodes["node_beacon_crystal"]["since"]), 4 * 3600, "time for that coin used")
+
+
+func test_upgrade_and_raids() -> void:
+	var g := _game_p2()
+	g.nodes["node_kennel_ore"] = {"lv": 1, "since": 0, "raid": GalaxyRules.RAID_EVERY_SEC}
+	g.resources["scrap"] = BigNum.from_float(1000.0)
+	g.resources["ore"] = BigNum.from_float(1000.0)
+	assert_eq(g.upgrade_node("node_kennel_ore"), GameState.OK, "upgraded")
+	assert_eq(g.node_level("node_kennel_ore"), 2, "level 2")
+	var events := g.update_nodes(GalaxyRules.RAID_EVERY_SEC * 30)
+	assert_true(int(g.nodes.get("node_kennel_ore", {"raid": 1 << 40})["raid"]) > GalaxyRules.RAID_EVERY_SEC * 30 \
+		or not g.nodes.has("node_kennel_ore"), "raid timer caught up")
+	for ev in events:
+		assert_eq(ev["node"], "node_kennel_ore", "event names the node")
+
+
+func test_nodes_survive_save() -> void:
+	var g := _game_p2()
+	g.nodes["node_dock_station"] = {"lv": 2, "since": 500, "raid": 900}
+	var text := SaveGame.encode(g.to_save(), 1000)
+	var r := SaveGame.decode(text, _defs("module.json", "modules"))
+	assert_eq(r["error"], SaveGame.OK, "loads")
+	assert_eq(r["state"]["nodes"], {"node_dock_station": {"lv": 2, "since": 500, "raid": 900}}, "nodes kept")

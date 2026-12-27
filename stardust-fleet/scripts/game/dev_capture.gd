@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "galaxy_travel", "galaxy_act2", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss"]
+var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss"]
 var _wait := 1.5
 var _count := 0
 
@@ -71,14 +71,22 @@ func _show(screen: Node, step: String) -> void:
 			screen.state.inventory.add_currency("signal_coin", 50)
 			screen.set_summon_kind(Summon.ADVANCED)
 			screen.do_summon(Summon.ADVANCED, 10)
+		"galaxy_node":
+			screen.pick_system("sys_dock")
+			screen.select_node("node_dock_station")
+			if not screen.state.crew_roster.ids().is_empty():
+				screen.toggle_party(screen.state.crew_roster.ids()[0])
 		"galaxy_travel":
+			screen.select_mission(-1)
 			screen.state.resources["fuel"] = BigNum.from_float(60.0)
 			screen.pick_system("sys_drift")
 			screen.travel_to("sys_drift")
 		"galaxy_act2":
 			screen.state.missions.add_story_flag("ch1_clear")
+			screen.state.nodes["node_anvil_gas"] = {"lv": 1, "since": int(Time.get_unix_time_from_system()) - 3 * 3600,
+				"raid": int(Time.get_unix_time_from_system()) + 3600}
 			screen.set_galaxy_sector("sector_2")
-			screen.pick_system("sys_black_star")
+			screen.pick_system("sys_anvil")
 		"summon_open":
 			screen.summon_flip_all(false)
 		"card":

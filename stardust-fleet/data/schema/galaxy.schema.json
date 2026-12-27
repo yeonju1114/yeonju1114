@@ -74,7 +74,8 @@
           "star",
           "pos",
           "owner",
-          "lanes"
+          "lanes",
+          "nodes"
         ],
         "additionalProperties": false,
         "properties": {
@@ -128,6 +129,51 @@
             "items": {
               "type": "string",
               "pattern": "^sys_[a-z0-9_]+$"
+            }
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "kind",
+                "level",
+                "owner"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^node_[a-z0-9_]+$"
+                },
+                "kind": {
+                  "enum": [
+                    "ore",
+                    "gas",
+                    "debris",
+                    "station",
+                    "crystal"
+                  ]
+                },
+                "level": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3
+                },
+                "owner": {
+                  "enum": [
+                    "union",
+                    "colony",
+                    "authority",
+                    "company",
+                    "rift",
+                    "raven",
+                    "pirate",
+                    "none"
+                  ]
+                }
+              }
             }
           }
         }

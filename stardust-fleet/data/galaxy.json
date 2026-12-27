@@ -59,6 +59,14 @@
    "lanes": [
     "sys_drift",
     "sys_market"
+   ],
+   "nodes": [
+    {
+     "id": "node_dock_station",
+     "kind": "station",
+     "level": 1,
+     "owner": "union"
+    }
    ]
   },
   {
@@ -75,6 +83,14 @@
     "sys_dock",
     "sys_beacon",
     "sys_kennel"
+   ],
+   "nodes": [
+    {
+     "id": "node_drift_debris",
+     "kind": "debris",
+     "level": 1,
+     "owner": "none"
+    }
    ]
   },
   {
@@ -90,6 +106,14 @@
    "lanes": [
     "sys_dock",
     "sys_beacon"
+   ],
+   "nodes": [
+    {
+     "id": "node_market_station",
+     "kind": "station",
+     "level": 1,
+     "owner": "union"
+    }
    ]
   },
   {
@@ -106,6 +130,14 @@
     "sys_drift",
     "sys_market",
     "sys_kennel"
+   ],
+   "nodes": [
+    {
+     "id": "node_beacon_crystal",
+     "kind": "crystal",
+     "level": 1,
+     "owner": "authority"
+    }
    ]
   },
   {
@@ -122,6 +154,14 @@
     "sys_drift",
     "sys_beacon",
     "sys_anvil"
+   ],
+   "nodes": [
+    {
+     "id": "node_kennel_ore",
+     "kind": "ore",
+     "level": 1,
+     "owner": "pirate"
+    }
    ]
   },
   {
@@ -140,6 +180,26 @@
     "sys_broken_light",
     "sys_company_mine",
     "sys_den"
+   ],
+   "nodes": [
+    {
+     "id": "node_anvil_ore",
+     "kind": "ore",
+     "level": 2,
+     "owner": "raven"
+    },
+    {
+     "id": "node_anvil_gas",
+     "kind": "gas",
+     "level": 1,
+     "owner": "none"
+    },
+    {
+     "id": "node_anvil_debris",
+     "kind": "debris",
+     "level": 1,
+     "owner": "none"
+    }
    ]
   },
   {
@@ -154,6 +214,14 @@
    "owner": "raven",
    "lanes": [
     "sys_anvil"
+   ],
+   "nodes": [
+    {
+     "id": "node_ember_ring_ore",
+     "kind": "ore",
+     "level": 1,
+     "owner": "raven"
+    }
    ]
   },
   {
@@ -169,6 +237,14 @@
    "lanes": [
     "sys_anvil",
     "sys_company_mine"
+   ],
+   "nodes": [
+    {
+     "id": "node_broken_light_crystal",
+     "kind": "crystal",
+     "level": 2,
+     "owner": "authority"
+    }
    ]
   },
   {
@@ -186,6 +262,20 @@
     "sys_broken_light",
     "sys_pilgrim_road",
     "sys_black_star"
+   ],
+   "nodes": [
+    {
+     "id": "node_company_mine_ore",
+     "kind": "ore",
+     "level": 2,
+     "owner": "company"
+    },
+    {
+     "id": "node_company_mine_debris",
+     "kind": "debris",
+     "level": 1,
+     "owner": "none"
+    }
    ]
   },
   {
@@ -201,6 +291,14 @@
    "lanes": [
     "sys_anvil",
     "sys_pilgrim_road"
+   ],
+   "nodes": [
+    {
+     "id": "node_den_debris",
+     "kind": "debris",
+     "level": 1,
+     "owner": "pirate"
+    }
    ]
   },
   {
@@ -217,6 +315,14 @@
     "sys_company_mine",
     "sys_den",
     "sys_black_star"
+   ],
+   "nodes": [
+    {
+     "id": "node_pilgrim_road_gas",
+     "kind": "gas",
+     "level": 1,
+     "owner": "colony"
+    }
    ]
   },
   {
@@ -232,6 +338,14 @@
    "lanes": [
     "sys_company_mine",
     "sys_pilgrim_road"
+   ],
+   "nodes": [
+    {
+     "id": "node_black_star_crystal",
+     "kind": "crystal",
+     "level": 2,
+     "owner": "none"
+    }
    ]
   }
  ]

@@ -640,3 +640,28 @@ ui.galaxy_friend_bonus,우호 세력 의뢰는 보상 +10%,Friendly requests pay
 msg.travel_started,항로를 따라 출발했어요,Set off along the lane,galaxy v3.8
 msg.travel_arrived,%s에 도착했어요,Arrived at %s,galaxy v3.8
 ui.err.travel,지금은 그 성계로 갈 수 없어요,Can't travel there now,galaxy v3.8
+ui.node.ore,광맥,Ore vein,galaxy v3.8 p2
+ui.node.gas,가스 성운,Gas nebula,galaxy v3.8 p2
+ui.node.debris,잔해장,Debris field,galaxy v3.8 p2
+ui.node.station,정거장,Station,galaxy v3.8 p2
+ui.node.crystal,유적 결정,Ruin crystal,galaxy v3.8 p2
+contest.ore,광맥 쟁탈,Ore vein contest,galaxy v3.8 p2
+contest.gas,가스 성운 쟁탈,Gas nebula contest,galaxy v3.8 p2
+contest.debris,잔해장 쟁탈,Debris field contest,galaxy v3.8 p2
+contest.station,정거장 쟁탈,Station contest,galaxy v3.8 p2
+contest.crystal,유적 결정 쟁탈,Ruin crystal contest,galaxy v3.8 p2
+ui.node_title,자원 거점 (내 거점 %d/%d),Resource nodes (mine %d/%d),galaxy v3.8 p2
+ui.node_row,%s Lv%d · %s %s/시,%s Lv%d · %s %s/h,galaxy v3.8 p2
+ui.node_mine,내 거점 · 쌓임 %s,Mine · stored %s,galaxy v3.8 p2
+ui.node_contest,쟁탈,Contest,galaxy v3.8 p2
+ui.node_upgrade,강화,Upgrade,galaxy v3.8 p2
+ui.node_collect,거두기,Collect,galaxy v3.8 p2
+ui.node_contest_title,%s 쟁탈,Contest: %s,galaxy v3.8 p2
+ui.node_contest_help,승무원을 보내 거점을 지키는 배와 싸워요. 이기면 거점을 차지해요.,Send crew to fight the node's guards. Win to take the node.,galaxy v3.8 p2
+ui.node_rules,"차지한 거점은 꺼 둔 동안에도 최대 %d시간 쌓여요. %d시간마다 되찾으러 올 수 있고, 잃어도 쌓인 자원은 받아요.","A node stores up to %d hours, even while the game is off. Raids may come every %d hours; if lost, you still get what was stored.",galaxy v3.8 p2
+ui.node_taken,거점 차지: %s,Node taken: %s,galaxy v3.8 p2
+ui.err.node,지금은 그 거점을 쟁탈할 수 없어요,You can't contest that node now,galaxy v3.8 p2
+ui.err.node_cap,거점 한도가 찼어요 (함급만큼 가질 수 있어요),Node limit reached (one per ship tier),galaxy v3.8 p2
+msg.node_held,%s 습격을 막았어요,Held off a raid on %s,galaxy v3.8 p2
+msg.node_lost,%s를 빼앗겼어요. 쌓인 자원은 받았어요,Lost %s. You kept what it stored,galaxy v3.8 p2
+msg.node_upgraded,%s를 강화했어요,Upgraded %s,galaxy v3.8 p2

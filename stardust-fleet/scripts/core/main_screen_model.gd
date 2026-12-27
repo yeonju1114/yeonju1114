@@ -14,6 +14,8 @@ const ERROR_KEYS := {
 	GameState.OK: "ui.ok",
 	GameState.ERR_COST: "ui.err.cost",
 	GameState.ERR_TRAVEL: "ui.err.travel",
+	GameState.ERR_NODE: "ui.err.node",
+	GameState.ERR_NODE_CAP: "ui.err.node_cap",
 	ShipLayout.ERR_OUT_OF_GRID: "ui.err.out_of_grid",
 	ShipLayout.ERR_OVERLAP: "ui.err.overlap",
 	ShipLayout.ERR_LOCKED: "ui.err.locked",

@@ -23,13 +23,30 @@ const VOYAGE_REP := {  # per voyage, by role (design 3-6 notoriety goes with it)
 
 # {start_system, sectors: {id: def}, systems: {id: def}, order: [system ids in file order]}
 static func build(data: Dictionary) -> Dictionary:
-	var out := {"start_system": str(data.get("start_system", "")), "sectors": {}, "systems": {}, "order": []}
+	var out := {"start_system": str(data.get("start_system", "")), "sectors": {}, "systems": {}, "order": [], "nodes": {}}
 	for s in data.get("sectors", []):
 		out["sectors"][str(s["id"])] = s
 	for s in data.get("systems", []):
 		out["systems"][str(s["id"])] = s
 		out["order"].append(str(s["id"]))
+		var chapter := int(out["sectors"].get(str(s.get("sector", "")), {}).get("chapter", 1))
+		for n in s.get("nodes", []):
+			var d: Dictionary = (n as Dictionary).duplicate()
+			d["system"] = str(s["id"])
+			d["chapter"] = chapter
+			out["nodes"][str(n["id"])] = d
 	return out
+
+
+# Mission def used to send crew at a node (kept in GameState.mission_defs so saves can claim it).
+static func contest_mission(node: Dictionary, factions: Dictionary) -> Dictionary:
+	var owner := str(node.get("owner", "none"))
+	var ship := str(factions.get(owner, {}).get("ship", "stray")) if owner != "none" else "stray"
+	var chapter := int(node.get("chapter", 1))
+	return {"id": "mission_contest_" + str(node["id"]).trim_prefix("node_"), "name_key": "contest." + str(node["kind"]),
+		"chapter": chapter, "type": "defense", "npc_ship": ship, "system": str(node["system"]), "contest": true,
+		"node": str(node["id"]), "difficulty": node_difficulty(chapter, int(node.get("level", 1)), owner),
+		"duration_sec": CONTEST_SEC_PER_ACT * chapter, "use_battle_view": true, "rewards": {}}
 
 
 static func rep_tier(value: int) -> String:
@@ -62,3 +79,56 @@ static func voyage_rep(role: String, outcome: String) -> Dictionary:
 	if role == "trade" and outcome != "success" and outcome != "great":
 		return {}
 	return (VOYAGE_REP.get(role, {}) as Dictionary).duplicate()
+
+
+# ---------------------------------------------------------------- resource nodes (galaxy_design.md 4)
+
+const NODE_KINDS := {  # resource or coin, amount per hour at level 1
+	"ore": {"res": "ore", "rate": 40.0}, "gas": {"res": "fuel", "rate": 8.0}, "debris": {"res": "scrap", "rate": 60.0},
+	"station": {"res": "credit", "rate": 30.0}, "crystal": {"res": "route_coin", "rate": 0.25},
+}
+const NODE_CAP_SEC := 8 * 3600     # stash fills for 8 hours, then waits
+const NODE_MAX_LEVEL := 3
+const NODE_DIFF_PER_LEVEL := 20.0  # x act factor (1, 3, 5 ...), x0.6 when nobody holds it
+const NODE_FREE_MULT := 0.6
+const CONTEST_SEC_PER_ACT := 120
+const RAID_EVERY_SEC := 6 * 3600
+const RAID_CHANCE := 0.2
+const RAID_THREAT_MULT := 0.8      # raid threat = the node's starting defence x 0.8
+const GARRISON_PER_LEVEL := 12.0   # x act factor; upgrading the node raises it
+const TAKE_REP := -5               # taking a node from a faction
+const NODE_UPGRADE_COST := {"scrap": 300.0, "ore": 100.0}  # x level x act
+const RAID_CATCH_UP := 40
+
+
+static func act_factor(chapter: int) -> float:
+	return 1.0 + 2.0 * float(maxi(chapter, 1) - 1)
+
+
+static func node_rate(kind: String, level: int) -> float:
+	return float(NODE_KINDS.get(kind, {}).get("rate", 0.0)) * float(maxi(level, 1))
+
+
+static func node_resource(kind: String) -> String:
+	return str(NODE_KINDS.get(kind, {}).get("res", ""))
+
+
+static func node_difficulty(chapter: int, level: int, owner: String) -> float:
+	var d := NODE_DIFF_PER_LEVEL * float(level) * act_factor(chapter)
+	return d * NODE_FREE_MULT if owner == "none" else d
+
+
+static func garrison(chapter: int, level: int) -> float:
+	return GARRISON_PER_LEVEL * float(level) * act_factor(chapter)
+
+
+static func upgrade_cost(chapter: int, level: int) -> Dictionary:
+	var out := {}
+	for id in NODE_UPGRADE_COST:
+		out[id] = float(NODE_UPGRADE_COST[id]) * float(level) * act_factor(chapter)
+	return out
+
+
+# Amount in the stash after held_sec (capped at NODE_CAP_SEC).
+static func stash(kind: String, level: int, held_sec: int) -> float:
+	return node_rate(kind, level) * float(clampi(held_sec, 0, NODE_CAP_SEC)) / 3600.0

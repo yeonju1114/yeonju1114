@@ -556,3 +556,21 @@ func test_galaxy_page_map_and_travel() -> void:
 	assert_eq(s.state.current_system(), "sys_drift", "arrived")
 	assert_eq(s.status_key, "msg.travel_arrived", "arrival message")
 	s.free()
+
+
+func test_node_contest_from_galaxy_panel() -> void:
+	var s := _real_screen()
+	s.state.set_galaxy(JSON.parse_string(FileAccess.get_file_as_string("res://data/galaxy.json")), _load("faction.json", "factions"))
+	s.open_page("mission")
+	var cb: Button = null
+	for b in s.find_children("*", "Button", true, false):
+		if b.get_meta("node_contest", "") == "node_dock_station":
+			cb = b
+	assert_true(cb != null and not cb.disabled, "contest button for the dock station")
+	cb.pressed.emit()
+	assert_eq(s.selected_node, "node_dock_station", "node picked")
+	s.toggle_party("crew_human_001")
+	assert_eq(s.dispatch_selected(), GameState.OK, "crew sent")
+	assert_eq(s.state.missions.active.size(), 1, "contest under way")
+	assert_true(s.state.node_contested("node_dock_station"), "marked as contested")
+	s.free()

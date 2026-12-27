@@ -92,10 +92,13 @@ var _time_labels := {}  # active index -> Label (-1 = next mission timer)
 var _overlay: Control
 var _popups: Array = []  # [{title, lines}]
 var _summon_card_nodes: Array = []  # CardView in flip order
+const NODE_KEYS := {"ore": "ui.node.ore", "gas": "ui.node.gas", "debris": "ui.node.debris", "station": "ui.node.station",
+	"crystal": "ui.node.crystal"}
 const REP_TIER_KEYS := {"hostile": "ui.rep_tier.hostile", "wary": "ui.rep_tier.wary", "neutral": "ui.rep_tier.neutral",
 	"friendly": "ui.rep_tier.friendly", "ally": "ui.rep_tier.ally"}
 var _galaxy_col: VBoxContainer
 var galaxy_pick := ""      # system shown in the galaxy panel (galaxy_design.md 8)
+var selected_node := ""    # node picked for a contest (galaxy_design.md 4)
 var galaxy_sector := ""
 var _battle: Control
 var _view_button: Button  # cutaway / exterior toggle on the ship view (ship_design.md 7)
@@ -192,6 +195,10 @@ func slow_refresh() -> void:
 		galaxy_pick = arrived
 		selected_queue = -1
 		party.clear()
+	for ev in state.update_nodes(now()):
+		say("msg.node_held" if ev["held"] else "msg.node_lost", [_node_name(str(ev["node"]))])
+		if page == "mission":
+			_rebuild_mission_page()
 	if state.refresh_missions(now(), rng) > 0 and arrived.is_empty():
 		say("msg.new_mission")
 	var voyages := state.update_voyages(now(), rng)
@@ -1089,7 +1096,7 @@ func _refresh_panel() -> void:
 
 func _mission_sig() -> String:
 	var parts: PackedStringArray = [str(state.missions.queue), str(state.next_mission_in(now()) > 0), state.current_system(),
-		state.travel_target()]
+		state.travel_target(), str(state.nodes.keys())]
 	for r in MainScreenModel.active_rows(state, now()):
 		parts.append("%s:%s" % [r["mission_id"], r["ready"]])
 	return "|".join(parts)
@@ -1231,6 +1238,78 @@ func _rebuild_galaxy_col() -> void:
 		_galaxy_col.add_child(UiKit.primary(tb) if state.can_travel(galaxy_pick) == GameState.OK else tb)
 		if state.can_travel(galaxy_pick) == GameState.ERR_TRAVEL:
 			_galaxy_col.add_child(UiKit.label(tr("ui.galaxy_lanes"), Palette.TEXT_DIM))
+	_node_rows()
+
+
+func _node_name(id: String) -> String:
+	var n: Dictionary = state.galaxy.get("nodes", {}).get(id, {})
+	return "%s · %s" % [_system_name(str(n.get("system", ""))), tr(NODE_KEYS.get(str(n.get("kind", "")), "ui.none"))]
+
+
+func _node_rows() -> void:
+	var ids := state.nodes_at(galaxy_pick)
+	var head := UiKit.hrow()
+	var hl := UiKit.label(tr("ui.node_title") % [state.nodes.size(), state.node_cap()], Palette.SELECT)
+	hl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(hl)
+	if not state.nodes.is_empty():
+		var cb := UiKit.button(tr("ui.node_collect"), collect_all)
+		cb.set_meta("node_collect", true)
+		head.add_child(cb)
+	_galaxy_col.add_child(head)
+	for id in ids:
+		var n: Dictionary = state.galaxy["nodes"][id]
+		var kind := str(n["kind"])
+		var lv := state.node_level(id)
+		var owner := state.node_owner(id)
+		var row := UiKit.hrow()
+		var res := GalaxyRules.node_resource(kind)
+		var rate := GalaxyRules.node_rate(kind, lv)
+		var text := tr("ui.node_row") % [tr(NODE_KEYS.get(kind, "ui.none")), lv, tr("res." + res), ("%.2f" % rate) if rate < 1.0 else str(int(rate))]
+		var l := UiKit.label(text)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l.clip_text = true
+		row.add_child(l)
+		if owner == "me":
+			var sl := UiKit.label(tr("ui.node_mine") % _amount_text(state.node_stash(id, now())))
+			sl.add_theme_color_override("font_color", Color("#3fd0c0"))
+			row.add_child(sl)
+			var ub := UiKit.button(tr("ui.node_upgrade"), upgrade_node.bind(id), lv >= GalaxyRules.NODE_MAX_LEVEL)
+			ub.tooltip_text = UiKit.reward_text(self, GalaxyRules.upgrade_cost(int(n["chapter"]), lv))
+			ub.set_meta("node_upgrade", id)
+			row.add_child(ub)
+		else:
+			var ol := UiKit.label(_faction_name(owner) if owner != "none" else tr("ui.galaxy_no_owner"), Palette.TEXT_DIM)
+			row.add_child(ol)
+			var err := state.can_contest(id)
+			var b := UiKit.button(tr("ui.node_contest"), select_node.bind(id), err != GameState.OK)
+			b.toggle_mode = true
+			b.button_pressed = selected_node == id
+			b.set_meta("node_contest", id)
+			b.tooltip_text = tr(MainScreenModel.error_key(err)) if err != GameState.OK else ""
+			row.add_child(b)
+		_galaxy_col.add_child(row)
+
+
+func _amount_text(v: float) -> String:
+	return ("%.1f" % v) if v < 10.0 else str(int(v))
+
+
+func select_node(id: String) -> void:
+	selected_node = id
+	selected_queue = -1
+	party.clear()
+	_rebuild_mission_page()
+
+
+func upgrade_node(id: String) -> int:
+	var err := state.upgrade_node(id)
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.node_upgraded", [_node_name(id)])
+	_rebuild_mission_page()
+	refresh()
+	return GameState.OK
 
 
 func _rep_rows(list: VBoxContainer) -> void:
@@ -1285,6 +1364,7 @@ func _refresh_mission_times() -> void:
 
 func select_mission(index: int) -> void:
 	selected_queue = index
+	selected_node = ""
 	party.clear()
 	_rebuild_mission_page()
 
@@ -1301,6 +1381,9 @@ func toggle_party(crew_id: String) -> void:
 
 func _rebuild_party() -> void:
 	UiKit.clear(_party_list)
+	if not selected_node.is_empty():
+		_rebuild_contest_party()
+		return
 	if selected_queue < 0 or selected_queue >= state.missions.queue.size():
 		_party_list.add_child(UiKit.wrap_label(tr("ui.pick_mission"), Palette.TEXT_DIM))
 		return
@@ -1328,7 +1411,44 @@ func _rebuild_party() -> void:
 	_party_list.add_child(UiKit.wrap_label(tr("ui.dispatch_help"), Palette.TEXT_DIM))
 
 
+func _rebuild_contest_party() -> void:
+	var n: Dictionary = state.galaxy["nodes"].get(selected_node, {})
+	_party_list.add_child(UiKit.label(tr("ui.node_contest_title") % _node_name(selected_node), Palette.SELECT))
+	_party_list.add_child(UiKit.wrap_label(tr("ui.node_contest_help"), Palette.TEXT_DIM))
+	var pv := state.contest_preview(selected_node, party)
+	if pv.is_empty():
+		return
+	_party_list.add_child(UiKit.label(tr("ui.power") % [int(pv["power"]), int(pv["difficulty"])]))
+	_party_list.add_child(UiKit.label(tr("ui.chance") % int(round(float(pv["chance"]) * 100.0)),
+		Palette.OK if float(pv["chance"]) >= 0.7 else Palette.GLOW))
+	var err := state.can_contest(selected_node)
+	var go := UiKit.wide(UiKit.button(tr("ui.dispatch") + " (%d/%d) · %s" % [party.size(), MissionRules.PARTY_MAX,
+		MainScreenModel.format_duration(int(pv["duration_sec"]))], dispatch_selected, party.is_empty() or err != GameState.OK))
+	go.set_meta("dispatch", true)
+	_party_list.add_child(go)
+	if err != GameState.OK:
+		_party_list.add_child(UiKit.label(tr(MainScreenModel.error_key(err)), Palette.GLOW))
+	for c in MainScreenModel.party_candidates(state):
+		var picked := party.has(c["crew_id"])
+		var text := "%s%s %s Lv%d" % ["[v]" if picked else "[ ]", UiKit.stars(c["grade"]), tr(c["name_key"]), c["level"]]
+		var b := UiKit.wide(UiKit.button(text, toggle_party.bind(c["crew_id"])))
+		b.add_theme_color_override("font_color", UiKit.grade_color(c["grade"]))
+		b.set_meta("crew_id", c["crew_id"])
+		_party_list.add_child(b)
+	_party_list.add_child(UiKit.wrap_label(tr("ui.node_rules") % [GalaxyRules.NODE_CAP_SEC / 3600, int(GalaxyRules.RAID_EVERY_SEC / 3600)],
+		Palette.TEXT_DIM))
+
+
 func dispatch_selected() -> int:
+	if not selected_node.is_empty():
+		var rc := state.dispatch_contest(selected_node, party, now(), rng)
+		if rc["error"] != GameState.OK:
+			return say_code(int(rc["error"]))
+		selected_node = ""
+		party.clear()
+		say("msg.dispatched")
+		_rebuild_mission_page()
+		return GameState.OK
 	var r := state.dispatch(selected_queue, party, now(), rng)
 	if r["error"] != GameState.OK:
 		return say_code(int(r["error"]))
@@ -1393,6 +1513,10 @@ func _queue_result_popup(r: Dictionary) -> void:
 				state.crew_roster.level(crew_id)])
 	if not str(rw["story_flag"]).is_empty():
 		lines.append(tr("story." + str(rw["story_flag"])))
+	if not str(r.get("node", "")).is_empty():
+		lines.append(tr("ui.node_taken") % _node_name(str(r["node"])))
+	elif bool(def.get("contest", false)) and str(r["outcome"]) != MissionRules.OUTCOME_FAIL:
+		lines.append(tr("ui.err.node_cap"))
 	for f in r.get("rep", {}):
 		lines.append(tr("ui.galaxy_rep_gain") % [_faction_name(f), int(r["rep"][f])])
 	_queue_popup(tr(str(def.get("name_key", r["mission_id"]))), lines)
@@ -2228,7 +2352,7 @@ func _queue_item_popup(item_id: String, count: int, from: String) -> void:
 
 
 func collect_all() -> int:
-	var gains := state.collect_all()
+	var gains := state.collect_all(now())
 	_popups.append({"title": tr("ui.collect_title"), "lines": [], "kind": "collect", "data": gains})
 	if _popups.size() == 1:
 		_show_next_popup()

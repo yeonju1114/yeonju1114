@@ -94,7 +94,7 @@ static func encode(state: Dictionary, now_unix: int) -> String:
 	var data := {"saved_unix": now_unix, "resources": resources, "layout": layout.to_dict(),
 		"crew_roster": s["crew_roster"].to_dict(), "inventory": s["inventory"].to_dict(),
 		"missions": s["missions"].to_dict(), "progress": _progress_out(s["progress"]),
-		"outfit": s["outfit"].to_dict()}
+		"outfit": s["outfit"].to_dict(), "nodes": _nodes_out(s.get("nodes", {}))}
 	# sort_keys + full_precision: deterministic text, no BigNum mantissa loss.
 	var data_json := JSON.stringify(data, "", true, true)
 	var envelope := {
@@ -158,11 +158,38 @@ static func decode(text: String, module_defs: Dictionary) -> Dictionary:
 		state["outfit"] = ShipOutfit.from_dict(data.get("outfit"))  # optional: added after version 3 shipped
 		if state["outfit"] == null:
 			return fail.call(ERR_INVALID_OUTFIT)
+		state["nodes"] = _parse_nodes(data.get("nodes", {}))  # optional: galaxy v3.8 phase 2
+		if state["nodes"] == null:
+			return fail.call(ERR_INVALID_PROGRESS)
 	state = complete_state(state)
 	var err := validate_state(state)
 	if err != OK:
 		return fail.call(err)
 	return {"error": OK, "state": state}
+
+
+# My resource nodes (galaxy_design.md 4): {node id: {lv, since, raid}} as whole numbers.
+static func _nodes_out(n) -> Dictionary:
+	var out := {}
+	if n is Dictionary:
+		for id in n:
+			out[str(id)] = {"lv": int(n[id].get("lv", 1)), "since": int(n[id].get("since", 0)), "raid": int(n[id].get("raid", 0))}
+	return out
+
+
+static func _parse_nodes(n):
+	if not JsonCheck.is_dict(n):
+		return null
+	var out := {}
+	for id in n:
+		var e = n[id]
+		if not JsonCheck.is_dict(e):
+			return null
+		for k in ["lv", "since", "raid"]:
+			if not JsonCheck.whole(e.get(k), 0):
+				return null
+		out[str(id)] = {"lv": clampi(int(e["lv"]), 1, 3), "since": int(e["since"]), "raid": int(e["raid"])}
+	return out
 
 
 # Every PROGRESS_DEFAULTS key as an int (missing keys take the default).
