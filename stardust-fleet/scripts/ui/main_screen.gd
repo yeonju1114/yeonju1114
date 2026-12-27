@@ -92,6 +92,8 @@ var _time_labels := {}  # active index -> Label (-1 = next mission timer)
 var _overlay: Control
 var _popups: Array = []  # [{title, lines}]
 var _summon_card_nodes: Array = []  # CardView in flip order
+const KIND_KEYS := {"artillery": "ui.kind.artillery", "guard": "ui.kind.guard", "assault": "ui.kind.assault"}
+const ROW_KEYS := {"front": "ui.row.front", "back": "ui.row.back"}
 const NODE_KEYS := {"ore": "ui.node.ore", "gas": "ui.node.gas", "debris": "ui.node.debris", "station": "ui.node.station",
 	"crystal": "ui.node.crystal"}
 const REP_TIER_KEYS := {"hostile": "ui.rep_tier.hostile", "wary": "ui.rep_tier.wary", "neutral": "ui.rep_tier.neutral",
@@ -1415,9 +1417,13 @@ func _rebuild_contest_party() -> void:
 	var n: Dictionary = state.galaxy["nodes"].get(selected_node, {})
 	_party_list.add_child(UiKit.label(tr("ui.node_contest_title") % _node_name(selected_node), Palette.SELECT))
 	_party_list.add_child(UiKit.wrap_label(tr("ui.node_contest_help"), Palette.TEXT_DIM))
-	var pv := state.contest_preview(selected_node, party)
+	var pv := state.contest_preview(selected_node, party, now())
 	if pv.is_empty():
 		return
+	var owner := str(n.get("owner", "none"))
+	_party_list.add_child(UiKit.label(tr("ui.fleet_line") % [int(pv["escorts"]), _faction_name(owner) if owner != "none"
+		else tr("ui.galaxy_no_owner"), tr(KIND_KEYS[str(pv["enemy_kind"])])], Palette.TEXT_DIM))
+	_party_list.add_child(UiKit.label(tr("ui.fleet_power") % [int(pv["power"]), int(pv["crew_power"]), int(pv["escort_power"])]))
 	_party_list.add_child(UiKit.label(tr("ui.power") % [int(pv["power"]), int(pv["difficulty"])]))
 	_party_list.add_child(UiKit.label(tr("ui.chance") % int(round(float(pv["chance"]) * 100.0)),
 		Palette.OK if float(pv["chance"]) >= 0.7 else Palette.GLOW))
@@ -1484,7 +1490,8 @@ func skip_battle() -> void:
 func _play_battle(result: Dictionary) -> void:
 	if _battle != null:
 		_battle.queue_free()
-	_battle = BattleViewScript.new()
+	var def: Dictionary = state.mission_defs.get(result.get("mission_id", ""), {})
+	_battle = FleetBattleView.new() if def.get("contest", false) else BattleViewScript.new()
 	_overlay.add_child(_battle)
 	_battle.finished.connect(_on_battle_finished.bind(result))
 	_battle.play(result, state, _font(FONT_TITLE))
@@ -1515,6 +1522,11 @@ func _queue_result_popup(r: Dictionary) -> void:
 		lines.append(tr("story." + str(rw["story_flag"])))
 	if not str(r.get("node", "")).is_empty():
 		lines.append(tr("ui.node_taken") % _node_name(str(r["node"])))
+	if not (r.get("damaged", []) as Array).is_empty():
+		var names: PackedStringArray = []
+		for i in r["damaged"]:
+			names.append(_escort_name(int(i)))
+		lines.append(tr("ui.fleet_damage_line") % ", ".join(names))
 	elif bool(def.get("contest", false)) and str(r["outcome"]) != MissionRules.OUTCOME_FAIL:
 		lines.append(tr("ui.err.node_cap"))
 	for f in r.get("rep", {}):
@@ -1743,6 +1755,93 @@ func _rebuild_shipyard_page() -> void:
 		b.set_meta("ship_tier", GameState.class_tier(c))
 		h.add_child(b)
 		list.add_child(h)
+	_fleet_rows(list)
+
+
+func _escort_name(index: int) -> String:
+	if index < 0 or index >= state.fleet.size():
+		return ""
+	return tr(str(state.escort_defs.get(str(state.fleet[index]["id"]), {}).get("name_key", "")))
+
+
+# Escorts in the shipyard (galaxy_design.md 6-1): owned ones with row and repair, then those for sale.
+func _fleet_rows(list: VBoxContainer) -> void:
+	if state.escort_defs.is_empty():
+		return
+	var t := now()
+	list.add_child(HSeparator.new())
+	list.add_child(UiKit.label(tr("ui.fleet_title") % [state.fleet.size(), state.escort_slots()], Palette.SELECT))
+	list.add_child(UiKit.wrap_label(tr("ui.fleet_help"), Palette.TEXT_DIM))
+	if state.escort_slots() == 0:
+		list.add_child(UiKit.label(tr("ui.fleet_none_slot"), Palette.GLOW))
+	for i in state.fleet.size():
+		var e: Dictionary = state.fleet[i]
+		var d: Dictionary = state.escort_defs.get(str(e["id"]), {})
+		var h := UiKit.hrow()
+		var l := UiKit.label("%s [%s] %d · %s" % [tr(str(d.get("name_key", ""))), tr(KIND_KEYS.get(str(d.get("kind", "")), "ui.none")),
+			int(d.get("power", 0)), tr(ROW_KEYS.get(str(e["row"]), "ui.row.front"))])
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		var status := tr("ui.fleet_ready")
+		if str(e.get("out", "")) != "":
+			status = tr("ui.fleet_out")
+		elif int(e.get("repair", 0)) > t:
+			status = tr("ui.fleet_damaged") % MainScreenModel.format_duration(int(e["repair"]) - t)
+		h.add_child(UiKit.label(status, Palette.TEXT_DIM))
+		var other := "back" if str(e["row"]) == "front" else "front"
+		var rb := UiKit.button(tr("ui.fleet_row_toggle") % tr(ROW_KEYS[other]), set_escort_row.bind(i, other))
+		rb.set_meta("escort_row", i)
+		h.add_child(rb)
+		if int(e.get("repair", 0)) > t and str(e.get("out", "")) == "":
+			var cost := FleetRules.repair_cost(int(e["repair"]) - t)
+			var fb := UiKit.button(tr("ui.fleet_repair") % _mixed_cost_text(cost), repair_escort.bind(i))
+			fb.set_meta("escort_repair", i)
+			h.add_child(fb)
+		list.add_child(h)
+	var ids: Array = state.escort_defs.keys()
+	ids.sort()
+	for id in ids:
+		var d: Dictionary = state.escort_defs[id]
+		if int(d.get("chapter", 1)) > state.layout.chapter:
+			continue
+		var h := UiKit.hrow()
+		var l := UiKit.label("%s [%s] %s %d" % [tr(str(d["name_key"])), tr(KIND_KEYS.get(str(d["kind"]), "ui.none")), tr("ui.stat_power"),
+			int(d["power"])], Palette.TEXT_DIM)
+		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(l)
+		var b := UiKit.button(tr("ui.fleet_buy") % [tr(str(d["name_key"])), _mixed_cost_text(d["cost"])], buy_escort.bind(str(id)),
+			state.fleet.size() >= state.escort_slots())
+		b.custom_minimum_size = Vector2(280, 0)
+		b.set_meta("escort_buy", str(id))
+		h.add_child(b)
+		list.add_child(h)
+
+
+func buy_escort(id: String) -> int:
+	var err := state.buy_escort(id)
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.escort_bought", [tr(str(state.escort_defs[id]["name_key"]))])
+	_rebuild_shipyard_page()
+	refresh()
+	return GameState.OK
+
+
+func set_escort_row(index: int, row: String) -> int:
+	var err := state.set_escort_row(index, row)
+	if err == GameState.OK:
+		_rebuild_shipyard_page()
+	return err
+
+
+func repair_escort(index: int) -> int:
+	var err := state.repair_escort(index, now())
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.escort_repaired", [_escort_name(index)])
+	_rebuild_shipyard_page()
+	refresh()
+	return GameState.OK
 
 
 func buy_ship(tier: int) -> int:

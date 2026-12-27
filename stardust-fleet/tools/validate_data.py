@@ -22,6 +22,7 @@ TARGETS = [
     ("npc_ship.json", "npc_ship.schema.json", "ships"),
     ("faction.json", "faction.schema.json", "factions"),
     ("galaxy.json", "galaxy.schema.json", "systems"),
+    ("escort.json", "escort.schema.json", "escorts"),
 ]
 
 

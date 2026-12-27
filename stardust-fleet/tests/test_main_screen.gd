@@ -574,3 +574,34 @@ func test_node_contest_from_galaxy_panel() -> void:
 	assert_eq(s.state.missions.active.size(), 1, "contest under way")
 	assert_true(s.state.node_contested("node_dock_station"), "marked as contested")
 	s.free()
+
+
+func test_shipyard_escorts_and_fleet_battle_show() -> void:
+	var s := _real_screen()
+	s.state.escort_defs = _load("escort.json", "escorts")
+	s.state.npc_defs = _load("npc_ship.json", "ships")
+	s.state.set_galaxy(JSON.parse_string(FileAccess.get_file_as_string("res://data/galaxy.json")), _load("faction.json", "factions"))
+	s.state.progress["ship_tier"] = 2
+	s.state.resources["ore"] = BigNum.from_float(2000.0)
+	s.open_page("shipyard")
+	var buy: Button = null
+	for b in s.find_children("*", "Button", true, false):
+		if b.get_meta("escort_buy", "") == "escort_guard_1":
+			buy = b
+	assert_true(buy != null and not buy.disabled, "escort for sale")
+	buy.pressed.emit()
+	assert_eq(s.state.fleet.size(), 1, "bought from the shipyard")
+	s.close_page()
+	s.select_node("node_dock_station")
+	s.toggle_party("crew_human_001")
+	assert_eq(s.dispatch_selected(), GameState.OK, "fleet sent")
+	s.state.missions.set_outcome(0, MissionRules.OUTCOME_SUCCESS)
+	s.now_override = 100000
+	assert_eq(s.claim(0), GameState.OK, "claimed")
+	var views := s.find_children("*", "FleetBattleView", true, false)
+	assert_eq(views.size(), 1, "fleet battle show plays")
+	var v: FleetBattleView = views[0]
+	assert_eq(v.mine.size(), 2, "flagship + escort")
+	v.skip()
+	assert_true(v.done, "skip ends it")
+	s.free()

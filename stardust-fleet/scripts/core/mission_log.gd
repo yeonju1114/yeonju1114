@@ -19,7 +19,7 @@ const ERR_NOT_ON_EXPEDITION := 4  # crew not placed on EXPEDITION in the layout
 const ERR_NO_MISSION := 5
 
 # "" = not judged yet; the others follow design.md 4-2 (great success / success / failure).
-const OUTCOMES := ["", "great", "success", "fail"]
+const OUTCOMES := ["", "great", "success", "fail", "close"]  # close = narrow fleet win (galaxy_design.md 6-2)
 
 var queue: Array = []        # available mission ids, oldest first
 var active: Array = []       # {mission_id, crew: Array, start_unix, end_unix, outcome}

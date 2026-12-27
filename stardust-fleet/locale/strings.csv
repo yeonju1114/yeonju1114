@@ -665,3 +665,35 @@ ui.err.node_cap,거점 한도가 찼어요 (함급만큼 가질 수 있어요),N
 msg.node_held,%s 습격을 막았어요,Held off a raid on %s,galaxy v3.8 p2
 msg.node_lost,%s를 빼앗겼어요. 쌓인 자원은 받았어요,Lost %s. You kept what it stored,galaxy v3.8 p2
 msg.node_upgraded,%s를 강화했어요,Upgraded %s,galaxy v3.8 p2
+escort.gun_1,포격정,Gunboat,galaxy v3.8 p3
+escort.guard_1,방패정,Shield boat,galaxy v3.8 p3
+escort.strike_1,돌격정,Strike boat,galaxy v3.8 p3
+escort.gun_2,중포 호위함,Heavy gun escort,galaxy v3.8 p3
+escort.guard_2,방벽 호위함,Bulwark escort,galaxy v3.8 p3
+escort.strike_2,돌격 호위함,Strike escort,galaxy v3.8 p3
+ui.kind.artillery,포격형,Artillery,galaxy v3.8 p3
+ui.kind.guard,방어형,Guard,galaxy v3.8 p3
+ui.kind.assault,돌격형,Assault,galaxy v3.8 p3
+ui.row.front,앞줄,Front,galaxy v3.8 p3
+ui.row.back,뒷줄,Back,galaxy v3.8 p3
+ui.fleet_title,호위함 (%d/%d칸),Escorts (%d/%d slots),galaxy v3.8 p3
+ui.fleet_help,"호위함은 거점 쟁탈 함대전에 함께 나가요. 상성(포격형 > 방어형 > 돌격형 > 포격형)이 맞으면 +25%, 밀리면 −20%. 방어형·돌격형은 앞줄, 포격형은 뒷줄에서 +10%.","Escorts join node contests. Counter +25%, countered -20%. Guard and assault +10% in front, artillery +10% in back.",galaxy v3.8 p3
+ui.fleet_none_slot,지금 함급은 호위함 칸이 없어요. 운반선부터 1칸이 생겨요.,Your ship class has no escort slot yet. The hauler adds one.,galaxy v3.8 p3
+ui.fleet_buy,%s 사기 %s,Buy %s %s,galaxy v3.8 p3
+ui.fleet_row_toggle,%s로 옮기기,Move to %s,galaxy v3.8 p3
+ui.fleet_repair,수리 %s,Repair %s,galaxy v3.8 p3
+ui.fleet_damaged,손상 · %s 남음,Damaged · %s left,galaxy v3.8 p3
+ui.fleet_ready,출전 가능,Ready,galaxy v3.8 p3
+ui.fleet_out,출전 중,Out,galaxy v3.8 p3
+ui.fleet_line,함대: 호위함 %d척 · 상대 %s(%s),Fleet: %d escorts · enemy %s (%s),galaxy v3.8 p3
+ui.fleet_power,함대 전투력 %d (승무원 %d + 호위함 %d),Fleet power %d (crew %d + escorts %d),galaxy v3.8 p3
+ui.fleet_damage_line,손상된 호위함: %s,Damaged escorts: %s,galaxy v3.8 p3
+ui.err.fleet_full,호위함 칸이 찼어요,No free escort slot,galaxy v3.8 p3
+ui.err.fleet,지금은 할 수 없어요,Not possible now,galaxy v3.8 p3
+ui.fleet_phase_1,포격,Bombard,galaxy v3.8 p3
+ui.fleet_phase_2,접근,Close in,galaxy v3.8 p3
+ui.fleet_phase_3,승선·마무리,Board,galaxy v3.8 p3
+ui.fleet_battle,함대전,Fleet battle,galaxy v3.8 p3
+msg.escort_bought,%s를 샀어요,Bought %s,galaxy v3.8 p3
+msg.escort_repaired,%s를 고쳤어요,Repaired %s,galaxy v3.8 p3
+outcome.close,박빙 승리! 호위함 1척이 손상됐어요.,Narrow win! One escort was damaged.,galaxy v3.8 p3

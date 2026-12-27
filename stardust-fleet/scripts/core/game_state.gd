@@ -31,6 +31,8 @@ const ERR_MAX_LEVEL := 119       # room is at its max_level
 const ERR_TRAVEL := 120          # not a lane from here, sector locked or already travelling (galaxy_design.md 1)
 const ERR_NODE := 121            # node not here, already yours or already contested (galaxy_design.md 4)
 const ERR_NODE_CAP := 122        # node count is at the ship tier
+const ERR_FLEET_FULL := 123      # every escort slot of this ship tier is used (galaxy_design.md 6-1)
+const ERR_FLEET := 124           # no such escort, not damaged, or out on a contest
 
 # NEEDS CONFIRMATION: initial proposals, tune in prototype.
 const LEVEL_COST_GROWTH := 1.10  # level-up cost = build_cost * growth^level (design.md: 1.07 ~ 1.15)
@@ -60,6 +62,8 @@ var deco_defs: Dictionary
 var mission_defs := {}   # id -> mission.json entry (set by the caller)
 var galaxy := {}         # GalaxyRules.build(galaxy.json) (set by the caller; empty = no galaxy rules, old tests)
 var faction_defs := {}   # id -> faction.json entry
+var escort_defs := {}    # id -> escort.json entry
+var fleet: Array = []    # my escorts: [{id, row, repair (unix until repaired, 0 = ready), out (mission id or "")}] (save "fleet")
 var nodes := {}          # my resource nodes: node id -> {lv, since, raid} (unix seconds; save field "nodes")
 var npc_defs := {}       # id -> npc_ship.json entry (set by the caller; drawing only, ship_design.md 10)
 var ship_classes := []   # ship_class.json entries (set by the caller)
@@ -104,6 +108,7 @@ static func from_save(state: Dictionary, p_module_defs: Dictionary, p_crew_defs:
 	g.progress = s["progress"].duplicate()
 	g.outfit = s["outfit"]
 	g.nodes = (s.get("nodes", {}) as Dictionary).duplicate(true)
+	g.fleet = (s.get("fleet", []) as Array).duplicate(true)
 	var res: Dictionary = state.get("resources", {})
 	for id in res:
 		g.resources[str(id)] = res[id]
@@ -112,7 +117,7 @@ static func from_save(state: Dictionary, p_module_defs: Dictionary, p_crew_defs:
 
 func to_save() -> Dictionary:
 	return {"resources": resources, "layout": layout, "crew_roster": crew_roster, "inventory": inventory,
-		"missions": missions, "progress": progress, "outfit": outfit, "nodes": nodes}
+		"missions": missions, "progress": progress, "outfit": outfit, "nodes": nodes, "fleet": fleet}
 
 
 # Gives the beta start pack (crew, decoration, coins) to a new game.
@@ -672,13 +677,18 @@ func contest_mission_id(node_id: String) -> String:
 
 
 # {power, chance, difficulty, duration_sec, type} for crew sent at a node.
-func contest_preview(node_id: String, crew_ids: Array) -> Dictionary:
+func contest_preview(node_id: String, crew_ids: Array, now_unix: int = 0) -> Dictionary:
 	var def: Dictionary = mission_defs.get(contest_mission_id(node_id), {})
 	if def.is_empty():
 		return {}
-	var power := MissionRules.party_power(_party(crew_ids), str(def["type"]))
+	var crew_power := MissionRules.party_power(_party(crew_ids), str(def["type"]))
+	var escorts := ready_escorts(now_unix)
+	var enemy := node_enemy_kind(node_id)
+	var escort_power := FleetRules.escorts_power(escorts, enemy)
+	var power := crew_power + escort_power
 	var difficulty := float(def["difficulty"])
-	return {"power": power, "chance": MissionRules.success_chance(power, difficulty) if not crew_ids.is_empty() else 0.0,
+	return {"power": power, "crew_power": crew_power, "escort_power": escort_power, "escorts": escorts.size(), "enemy_kind": enemy,
+		"chance": MissionRules.success_chance(power, difficulty) if not crew_ids.is_empty() else 0.0,
 		"difficulty": difficulty, "duration_sec": int(def["duration_sec"]), "type": str(def["type"])}
 
 
@@ -694,8 +704,8 @@ func dispatch_contest(node_id: String, crew_ids: Array, now_unix: int, rng: Rand
 			return {"error": ERR_NOT_OWNED, "end_unix": 0}
 		if missions.busy_crew().has(crew_id):
 			return {"error": ERR_ON_MISSION, "end_unix": 0}
-	var preview := contest_preview(node_id, crew_ids)
-	var outcome := MissionRules.judge(float(preview["chance"]), rng.randf())
+	var preview := contest_preview(node_id, crew_ids, now_unix)
+	var outcome := FleetRules.judge(float(preview["chance"]), rng.randf())
 	var end_unix := now_unix + int(preview["duration_sec"])
 	for crew_id in crew_ids:
 		layout.unassign_crew(crew_id)
@@ -705,6 +715,8 @@ func dispatch_contest(node_id: String, crew_ids: Array, now_unix: int, rng: Rand
 			layout.unassign_crew(crew_id)
 		return {"error": ERR_NODE, "end_unix": 0}
 	missions.set_outcome(missions.active.size() - 1, outcome)
+	for e in ready_escorts(now_unix):
+		fleet[int(e["index"])]["out"] = contest_mission_id(node_id)
 	return {"error": OK, "end_unix": end_unix}
 
 
@@ -796,6 +808,69 @@ func update_nodes(now_unix: int) -> Array:
 				nodes.erase(id)
 			events.append({"node": str(id), "held": held, "unix": at})
 	return events
+
+
+# ---------------------------------------------------------------- fleet (galaxy_design.md 6)
+
+
+func escort_slots() -> int:
+	return FleetRules.slots(ship_tier())
+
+
+func escort_ready(index: int, now_unix: int) -> bool:
+	if index < 0 or index >= fleet.size():
+		return false
+	return str(fleet[index].get("out", "")) == "" and int(fleet[index].get("repair", 0)) <= now_unix
+
+
+func buy_escort(escort_id: String) -> int:
+	var def: Dictionary = escort_defs.get(escort_id, {})
+	if def.is_empty() or int(def.get("chapter", 1)) > layout.chapter:
+		return ERR_FLEET
+	if fleet.size() >= escort_slots():
+		return ERR_FLEET_FULL
+	var cost: Dictionary = def.get("cost", {})
+	for id in cost:
+		if not get_amount(id).gte(BigNum.from_float(float(cost[id]))):
+			return ERR_COST
+	for id in cost:
+		resources[id] = get_amount(id).sub(BigNum.from_float(float(cost[id])))
+	var kind := str(def.get("kind", "guard"))
+	fleet.append({"id": escort_id, "row": str(FleetRules.BEST_ROW.get(kind, "front")), "repair": 0, "out": ""})
+	return OK
+
+
+func set_escort_row(index: int, row: String) -> int:
+	if index < 0 or index >= fleet.size() or (row != "front" and row != "back"):
+		return ERR_FLEET
+	fleet[index]["row"] = row
+	return OK
+
+
+func repair_escort(index: int, now_unix: int) -> int:
+	if index < 0 or index >= fleet.size() or int(fleet[index]["repair"]) <= now_unix:
+		return ERR_FLEET
+	var cost := FleetRules.repair_cost(int(fleet[index]["repair"]) - now_unix)
+	for id in cost:
+		if not get_amount(id).gte(BigNum.from_float(float(cost[id]))):
+			return ERR_COST
+	for id in cost:
+		resources[id] = get_amount(id).sub(BigNum.from_float(float(cost[id])))
+	fleet[index]["repair"] = 0
+	return OK
+
+
+# Escorts that would sail now: [{index, def, row}].
+func ready_escorts(now_unix: int) -> Array:
+	var out: Array = []
+	for i in fleet.size():
+		if escort_ready(i, now_unix) and escort_defs.has(str(fleet[i]["id"])):
+			out.append({"index": i, "def": escort_defs[str(fleet[i]["id"])], "row": str(fleet[i]["row"])})
+	return out
+
+
+func node_enemy_kind(node_id: String) -> String:
+	return FleetRules.faction_kind(str(galaxy.get("nodes", {}).get(node_id, {}).get("owner", "none")))
 
 
 func rep(faction: String) -> int:
@@ -957,6 +1032,17 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 			rw["resources"][id] = float(rw["resources"][id]) * (1.0 + GalaxyRules.FRIEND_BONUS)
 	var rep_gain := {}
 	var taken := ""
+	var escorts_back: Array = []
+	var damaged: Array = []
+	for i in fleet.size():
+		if str(fleet[i].get("out", "")) == str(entry["mission_id"]):
+			fleet[i]["out"] = ""
+			escorts_back.append(i)
+	var hurt := FleetRules.damaged_count(outcome, escorts_back.size())
+	for k in hurt:
+		var i: int = escorts_back[k]
+		fleet[i]["repair"] = now_unix + int(escort_defs.get(str(fleet[i]["id"]), {}).get("repair_sec", 1200))
+		damaged.append(i)
 	var node_id := str(def.get("node", ""))
 	if not node_id.is_empty() and outcome != MissionRules.OUTCOME_FAIL and not nodes.has(node_id) \
 			and nodes.size() < node_cap() and galaxy.get("nodes", {}).has(node_id):
@@ -987,7 +1073,8 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 		level_ups[crew_id] = crew_roster.add_exp(crew_id, gain)
 	return {"error": OK, "mission_id": entry["mission_id"], "outcome": outcome,
 		"battle": bool(def.get("use_battle_view", false)), "crew": entry["crew"], "rewards": rw, "exp": gain,
-		"level_ups": level_ups, "rep": rep_gain, "node": taken}
+		"level_ups": level_ups, "rep": rep_gain, "node": taken, "escorts": escorts_back,
+		"damaged": damaged}
 
 
 # ---------------------------------------------------------------- ship class

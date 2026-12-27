@@ -184,3 +184,66 @@ func test_nodes_survive_save() -> void:
 	var r := SaveGame.decode(text, _defs("module.json", "modules"))
 	assert_eq(r["error"], SaveGame.OK, "loads")
 	assert_eq(r["state"]["nodes"], {"node_dock_station": {"lv": 2, "since": 500, "raid": 900}}, "nodes kept")
+
+
+func _game_p3() -> GameState:
+	var g := _game_p2()
+	g.escort_defs = _defs("escort.json", "escorts")
+	return g
+
+
+func test_escort_slots_follow_ship_tier() -> void:
+	assert_eq(FleetRules.slots(1), 0, "scavenger: no escorts")
+	assert_eq(FleetRules.slots(2), 1, "hauler: one")
+	assert_eq(FleetRules.slots(8), 4, "flagship: four")
+	var g := _game_p3()
+	g.resources["scrap"] = BigNum.from_float(5000.0)
+	g.resources["ore"] = BigNum.from_float(5000.0)
+	assert_eq(g.buy_escort("escort_gun_1"), GameState.ERR_FLEET_FULL, "no slot on a scavenger")
+	g.progress["ship_tier"] = 2
+	assert_eq(g.buy_escort("escort_gun_2"), GameState.ERR_FLEET, "act 2 escort not sold in act 1")
+	assert_eq(g.buy_escort("escort_gun_1"), GameState.OK, "bought")
+	assert_eq(g.get_amount("scrap").to_float(), 4600.0, "paid")
+	assert_eq(str(g.fleet[0]["row"]), "back", "artillery starts in the back row")
+	assert_eq(g.buy_escort("escort_guard_1"), GameState.ERR_FLEET_FULL, "one slot")
+
+
+func test_counters_and_rows() -> void:
+	var gun := {"kind": "artillery", "power": 10.0}
+	assert_eq(FleetRules.escort_power(gun, "back", "guard"), 10.0 * 1.25 * 1.1, "beats guard, best row")
+	assert_eq(FleetRules.escort_power(gun, "front", "assault"), 10.0 * 0.8, "assault beats artillery")
+	assert_eq(FleetRules.escort_power(gun, "front", "artillery"), 10.0, "same kind")
+	assert_eq(FleetRules.judge(0.8, 0.1), "great", "great")
+	assert_eq(FleetRules.judge(0.8, 0.5), "success", "win")
+	assert_eq(FleetRules.judge(0.8, 0.7), "close", "close win")
+	assert_eq(FleetRules.judge(0.8, 0.9), "fail", "loss")
+
+
+func test_contest_sends_escorts_and_damage_needs_repair() -> void:
+	var g := _game_p3()
+	g.progress["ship_tier"] = 2
+	g.resources["scrap"] = BigNum.from_float(5000.0)
+	g.resources["ore"] = BigNum.from_float(5000.0)
+	g.buy_escort("escort_guard_1")
+	var crew_only := g.contest_preview("node_dock_station", ["crew_human_001"], 100)
+	assert_true(float(crew_only["escort_power"]) > 0.0, "escort adds power")
+	assert_eq(crew_only["enemy_kind"], "guard", "union guards the station")
+	var rng := RandomNumberGenerator.new()
+	assert_eq(g.dispatch_contest("node_dock_station", ["crew_human_001"], 100, rng)["error"], GameState.OK, "sent")
+	assert_true(not g.escort_ready(0, 100), "escort is out")
+	g.missions.set_outcome(0, FleetRules.OUTCOME_CLOSE)
+	var c := g.claim_mission(0, 1000)
+	assert_eq(c["node"], "node_dock_station", "close win still takes the node")
+	assert_eq(c["damaged"], [0], "one escort damaged")
+	assert_true(not g.escort_ready(0, 1000), "under repair")
+	assert_true(g.escort_ready(0, 1000 + 1200), "repaired by time")
+	assert_eq(g.repair_escort(0, 1000), GameState.OK, "or repaired with scrap")
+	assert_true(g.escort_ready(0, 1000), "ready again")
+
+
+func test_fleet_survives_save() -> void:
+	var g := _game_p3()
+	g.fleet = [{"id": "escort_gun_1", "row": "back", "repair": 1500, "out": ""}]
+	var r := SaveGame.decode(SaveGame.encode(g.to_save(), 1000), _defs("module.json", "modules"))
+	assert_eq(r["error"], SaveGame.OK, "loads")
+	assert_eq(r["state"]["fleet"], g.fleet, "fleet kept")

@@ -91,6 +91,7 @@ func _attach_defs() -> void:
 	state.item_defs = load_defs("item.json", "items")
 	state.part_defs = load_defs("ship_part.json", "parts")
 	state.npc_defs = load_defs("npc_ship.json", "ships")
+	state.escort_defs = load_defs("escort.json", "escorts")
 	state.set_galaxy(JSON.parse_string(FileAccess.get_file_as_string(DATA_DIR + "galaxy.json")), load_defs("faction.json", "factions"))
 	state.fit_frame()
 

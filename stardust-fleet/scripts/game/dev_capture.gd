@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss"]
+var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle"]
 var _wait := 1.5
 var _count := 0
 
@@ -28,7 +28,7 @@ func _process(delta: float) -> void:
 	var step: String = _steps.pop_front()
 	_wait = STEP_SEC
 	_show(screen, step)
-	if step == "battle" or step == "battle_boss":
+	if step == "battle" or step == "battle_boss" or step == "fleet_battle":
 		_wait = 99.0
 		await get_tree().create_timer(1.2).timeout
 		_wait = STEP_SEC
@@ -131,6 +131,28 @@ func _show(screen: Node, step: String) -> void:
 			screen.show_encounter({"role": "trade", "outcome": "success"})
 		"meet_robbed":
 			screen.show_encounter({"role": "trade", "outcome": "robbed"})
+		"fleet_yard":
+			if screen._battle != null:
+				screen._battle.queue_free()  # shot-only: drop the fake boss show without its result popup
+				screen._battle = null
+			while screen.has_popup():
+				screen.close_popup()
+			var g: GameState = screen.state
+			g.resources["scrap"] = BigNum.from_float(9000.0)
+			g.resources["ore"] = BigNum.from_float(3000.0)
+			for id in ["escort_guard_1", "escort_gun_1", "escort_strike_1"]:
+				g.buy_escort(id)
+			g.fleet[0]["repair"] = int(Time.get_unix_time_from_system()) + 900
+			screen.open_page("shipyard")
+		"fleet_battle":
+			screen.close_page()
+			var g2: GameState = screen.state
+			for e in g2.fleet:
+				e["repair"] = 0
+			var r2 := {"mission_id": "mission_contest_anvil_ore", "outcome": "close", "crew": g2.crew_roster.ids(), "escorts": [0, 1, 2],
+				"damaged": [0], "rewards": {"resources": {}, "currencies": {}, "story_flag": ""}, "exp": 10, "level_ups": {},
+				"rep": {"raven": -5}, "node": "node_anvil_ore", "battle": true}
+			screen._play_battle(r2)
 		"battle", "battle_boss":
 			screen._close_encounter()
 			var mid := "mission_ch1_patrol" if step == "battle" else "mission_ch2_boss"

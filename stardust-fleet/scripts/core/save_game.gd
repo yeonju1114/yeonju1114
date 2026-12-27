@@ -94,7 +94,8 @@ static func encode(state: Dictionary, now_unix: int) -> String:
 	var data := {"saved_unix": now_unix, "resources": resources, "layout": layout.to_dict(),
 		"crew_roster": s["crew_roster"].to_dict(), "inventory": s["inventory"].to_dict(),
 		"missions": s["missions"].to_dict(), "progress": _progress_out(s["progress"]),
-		"outfit": s["outfit"].to_dict(), "nodes": _nodes_out(s.get("nodes", {}))}
+		"outfit": s["outfit"].to_dict(), "nodes": _nodes_out(s.get("nodes", {})),
+		"fleet": _fleet_out(s.get("fleet", []))}
 	# sort_keys + full_precision: deterministic text, no BigNum mantissa loss.
 	var data_json := JSON.stringify(data, "", true, true)
 	var envelope := {
@@ -161,6 +162,9 @@ static func decode(text: String, module_defs: Dictionary) -> Dictionary:
 		state["nodes"] = _parse_nodes(data.get("nodes", {}))  # optional: galaxy v3.8 phase 2
 		if state["nodes"] == null:
 			return fail.call(ERR_INVALID_PROGRESS)
+		state["fleet"] = _parse_fleet(data.get("fleet", []))  # optional: galaxy v3.8 phase 3
+		if state["fleet"] == null:
+			return fail.call(ERR_INVALID_PROGRESS)
 	state = complete_state(state)
 	var err := validate_state(state)
 	if err != OK:
@@ -189,6 +193,28 @@ static func _parse_nodes(n):
 			if not JsonCheck.whole(e.get(k), 0):
 				return null
 		out[str(id)] = {"lv": clampi(int(e["lv"]), 1, 3), "since": int(e["since"]), "raid": int(e["raid"])}
+	return out
+
+
+# My escorts (galaxy_design.md 6): [{id, row, repair, out}].
+static func _fleet_out(f) -> Array:
+	var out: Array = []
+	if f is Array:
+		for e in f:
+			out.append({"id": str(e.get("id", "")), "row": str(e.get("row", "front")), "repair": int(e.get("repair", 0)),
+				"out": str(e.get("out", ""))})
+	return out
+
+
+static func _parse_fleet(f):
+	if typeof(f) != TYPE_ARRAY:
+		return null
+	var out: Array = []
+	for e in f:
+		if not JsonCheck.is_dict(e) or typeof(e.get("id")) != TYPE_STRING or typeof(e.get("out", "")) != TYPE_STRING \
+				or not JsonCheck.whole(e.get("repair", 0), 0) or not (str(e.get("row", "")) in ["front", "back"]):
+			return null
+		out.append({"id": str(e["id"]), "row": str(e["row"]), "repair": int(e.get("repair", 0)), "out": str(e.get("out", ""))})
 	return out
 
 
