@@ -697,3 +697,20 @@ ui.fleet_battle,함대전,Fleet battle,galaxy v3.8 p3
 msg.escort_bought,%s를 샀어요,Bought %s,galaxy v3.8 p3
 msg.escort_repaired,%s를 고쳤어요,Repaired %s,galaxy v3.8 p3
 outcome.close,박빙 승리! 호위함 1척이 손상됐어요.,Narrow win! One escort was damaged.,galaxy v3.8 p3
+siege.title,항성 쟁탈,Star siege,galaxy v3.8 p4
+ui.control_line,내 지배율 %d%% (쟁탈 %d%% · 관리자 %d%%),My control %d%% (siege %d%% · manager %d%%),galaxy v3.8 p4
+ui.control_manager,"성계 관리자: 거점 산출 +%d%%, 통행세 %s/시간","System manager: nodes +%d%%, toll %s/h",galaxy v3.8 p4
+ui.control_pact,동맹 협약: 통행세 %s/시간,Alliance pact: toll %s/h,galaxy v3.8 p4
+ui.control_toll,쌓인 통행세 %s,Toll waiting %s,galaxy v3.8 p4
+ui.control_free,주인 없는 성계예요. 지배율 %d%%가 되면 관리자가 돼요.,Nobody holds this system. Reach %d%% control to manage it.,galaxy v3.8 p4
+ui.control_gain,%s 지배율 +%d%%,%s control +%d%%,galaxy v3.8 p4
+ui.control_help,"이 성계에서 미션을 이기면 +%d%%, 거점을 차지하면 +%d%%, 습격을 막으면 +%d%%. 하루에 %d%%씩 줄지만 관리자는 %d%% 아래로 내려가지 않아요.","Winning a mission here gives +%d%%, taking a node +%d%%, holding off a raid +%d%%. Control drops %d%% a day, but a manager never falls under %d%%.",galaxy v3.8 p4
+ui.siege_button,항성 쟁탈,Star siege,galaxy v3.8 p4
+ui.siege_locked,지배율 %d%%부터 열려요,Opens at %d%% control,galaxy v3.8 p4
+ui.siege_title,%s 항성 쟁탈,Star siege: %s,galaxy v3.8 p4
+ui.siege_help,"주인 세력의 기함 함대와 싸워요. 이기면 지배율 +%d%%, 박빙이면 +%d%%. %d%%를 넘으면 성계 관리자가 돼요.","Fight the owner's flagship group. A win gives +%d%% control, a narrow win +%d%%. Past %d%% you manage the system.",galaxy v3.8 p4
+ui.pact_button,동맹 협약,Alliance pact,galaxy v3.8 p4
+ui.err.siege,지금은 항성 쟁탈을 할 수 없어요,Star siege is not open here now,galaxy v3.8 p4
+ui.err.pact,동맹 협약 조건이 안 돼요 (우호 이상 + 지배율 30%),Pact needs a friendly owner and 30% control,galaxy v3.8 p4
+msg.pact_signed,%s 세력과 동맹 협약을 맺었어요.,You signed an alliance pact with %s.,galaxy v3.8 p4
+msg.manager,%s 성계 관리자가 됐어요!,You now manage %s!,galaxy v3.8 p4

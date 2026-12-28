@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle"]
+var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "galaxy_control", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle", "siege_battle"]
 var _wait := 1.5
 var _count := 0
 
@@ -28,7 +28,7 @@ func _process(delta: float) -> void:
 	var step: String = _steps.pop_front()
 	_wait = STEP_SEC
 	_show(screen, step)
-	if step == "battle" or step == "battle_boss" or step == "fleet_battle":
+	if step == "battle" or step == "battle_boss" or step == "fleet_battle" or step == "siege_battle":
 		_wait = 99.0
 		await get_tree().create_timer(1.2).timeout
 		_wait = STEP_SEC
@@ -87,6 +87,14 @@ func _show(screen: Node, step: String) -> void:
 				"raid": int(Time.get_unix_time_from_system()) + 3600}
 			screen.set_galaxy_sector("sector_2")
 			screen.pick_system("sys_anvil")
+		"galaxy_control":
+			var gc: GameState = screen.state
+			var t0 := int(Time.get_unix_time_from_system())
+			gc.add_control("sys_dock", 58, t0 - 2 * 3600)
+			gc.add_control("sys_market", 34, t0)
+			gc.add_control("sys_beacon", 12, t0)
+			screen.set_galaxy_sector("sector_1")
+			screen.pick_system("sys_dock")
 		"summon_open":
 			screen.summon_flip_all(false)
 		"card":
@@ -153,6 +161,14 @@ func _show(screen: Node, step: String) -> void:
 				"damaged": [0], "rewards": {"resources": {}, "currencies": {}, "story_flag": ""}, "exp": 10, "level_ups": {},
 				"rep": {"raven": -5}, "node": "node_anvil_ore", "battle": true}
 			screen._play_battle(r2)
+		"siege_battle":
+			if screen._battle != null:
+				screen._battle.queue_free()  # shot-only: drop the fleet show without its result popup
+				screen._battle = null
+			var r3 := {"mission_id": "mission_siege_market", "outcome": "success", "crew": screen.state.crew_roster.ids(),
+				"escorts": [0, 1, 2], "damaged": [], "rewards": {"resources": {}, "currencies": {}, "story_flag": ""}, "exp": 10,
+				"level_ups": {}, "rep": {"union": -10}, "node": "", "control": {"sys_market": 25}, "battle": true}
+			screen._play_battle(r3)
 		"battle", "battle_boss":
 			screen._close_encounter()
 			var mid := "mission_ch1_patrol" if step == "battle" else "mission_ch2_boss"

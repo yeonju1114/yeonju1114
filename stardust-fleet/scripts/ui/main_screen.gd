@@ -101,6 +101,7 @@ const REP_TIER_KEYS := {"hostile": "ui.rep_tier.hostile", "wary": "ui.rep_tier.w
 var _galaxy_col: VBoxContainer
 var galaxy_pick := ""      # system shown in the galaxy panel (galaxy_design.md 8)
 var selected_node := ""    # node picked for a contest (galaxy_design.md 4)
+var selected_siege := ""   # system picked for a star siege (galaxy_design.md 5)
 var galaxy_sector := ""
 var _battle: Control
 var _view_button: Button  # cutaway / exterior toggle on the ship view (ship_design.md 7)
@@ -197,6 +198,7 @@ func slow_refresh() -> void:
 		galaxy_pick = arrived
 		selected_queue = -1
 		party.clear()
+	state.update_control(now())
 	for ev in state.update_nodes(now()):
 		say("msg.node_held" if ev["held"] else "msg.node_lost", [_node_name(str(ev["node"]))])
 		if page == "mission":
@@ -1224,6 +1226,7 @@ func _rebuild_galaxy_col() -> void:
 	if owner != "none":
 		ol += "  ·  " + _rep_text(owner)
 	_galaxy_col.add_child(UiKit.label(ol, Palette.TEXT_DIM))
+	_control_rows(owner)
 	if state.traveling():
 		_galaxy_col.add_child(UiKit.label(tr("ui.galaxy_traveling") % [_system_name(state.travel_target()),
 			MainScreenModel.format_duration(state.travel_left(now()))], Palette.GLOW))
@@ -1241,6 +1244,72 @@ func _rebuild_galaxy_col() -> void:
 		if state.can_travel(galaxy_pick) == GameState.ERR_TRAVEL:
 			_galaxy_col.add_child(UiKit.label(tr("ui.galaxy_lanes"), Palette.TEXT_DIM))
 	_node_rows()
+
+
+# Control bar, manager / pact line, siege and pact buttons (galaxy_design.md 5).
+func _control_rows(owner: String) -> void:
+	var ctl := state.control_of(galaxy_pick)
+	var row := UiKit.hrow()
+	var cl := UiKit.label(tr("ui.control_line") % [ctl, GalaxyRules.CONTROL_SIEGE_OPEN, GalaxyRules.CONTROL_MANAGER])
+	cl.add_theme_color_override("font_color", Color("#3fd0c0"))
+	cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cl.set_meta("control", galaxy_pick)
+	row.add_child(cl)
+	var bar := ProgressBar.new()
+	bar.max_value = GalaxyRules.CONTROL_MAX
+	bar.value = ctl
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(150, 12)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(bar)
+	_galaxy_col.add_child(row)
+	var chapter := state.system_chapter(galaxy_pick)
+	if state.is_manager(galaxy_pick) or state.has_pact(galaxy_pick):
+		var pact := state.has_pact(galaxy_pick)
+		var rate := _amount_text(GalaxyRules.toll_rate(chapter, pact))
+		var text := (tr("ui.control_pact") % rate) if pact else (tr("ui.control_manager") % [
+			int(round((GalaxyRules.MANAGER_NODE_MULT - 1.0) * 100.0)), rate])
+		var ml := UiKit.label(text + "  ·  " + tr("ui.control_toll") % _amount_text(state.toll_stash(galaxy_pick, now())), Palette.OK)
+		ml.set_meta("manager", galaxy_pick)
+		_galaxy_col.add_child(ml)
+		return
+	if not GalaxyRules.FACTIONS.has(owner):
+		if ctl > 0 or galaxy_pick == state.current_system():
+			_galaxy_col.add_child(UiKit.label(tr("ui.control_free") % GalaxyRules.CONTROL_MANAGER, Palette.TEXT_DIM))
+		return
+	var btns := UiKit.hrow()
+	var err := state.can_siege(galaxy_pick)
+	var sb := UiKit.button(tr("ui.siege_button"), select_siege.bind(galaxy_pick), err != GameState.OK)
+	sb.toggle_mode = true
+	sb.button_pressed = selected_siege == galaxy_pick
+	sb.set_meta("siege", galaxy_pick)
+	sb.tooltip_text = tr("ui.siege_locked") % GalaxyRules.CONTROL_SIEGE_OPEN if err != GameState.OK else ""
+	btns.add_child(UiKit.primary(sb) if err == GameState.OK else sb)
+	if GalaxyRules.is_friendly(state.rep(owner)):
+		var pb := UiKit.button(tr("ui.pact_button"), sign_pact.bind(galaxy_pick), state.can_pact(galaxy_pick) != GameState.OK)
+		pb.set_meta("pact", galaxy_pick)
+		btns.add_child(pb)
+	if ctl < GalaxyRules.CONTROL_SIEGE_OPEN:
+		var hl := UiKit.label(tr("ui.siege_locked") % GalaxyRules.CONTROL_SIEGE_OPEN, Palette.TEXT_DIM)
+		btns.add_child(hl)
+	_galaxy_col.add_child(btns)
+
+
+func select_siege(system_id: String) -> void:
+	selected_siege = system_id
+	selected_node = ""
+	selected_queue = -1
+	party.clear()
+	_rebuild_mission_page()
+
+
+func sign_pact(system_id: String) -> int:
+	var err := state.sign_pact(system_id, now())
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.pact_signed", [_faction_name(state.system_owner(system_id))])
+	_rebuild_mission_page()
+	return GameState.OK
 
 
 func _node_name(id: String) -> String:
@@ -1299,6 +1368,7 @@ func _amount_text(v: float) -> String:
 
 func select_node(id: String) -> void:
 	selected_node = id
+	selected_siege = ""
 	selected_queue = -1
 	party.clear()
 	_rebuild_mission_page()
@@ -1367,6 +1437,7 @@ func _refresh_mission_times() -> void:
 func select_mission(index: int) -> void:
 	selected_queue = index
 	selected_node = ""
+	selected_siege = ""
 	party.clear()
 	_rebuild_mission_page()
 
@@ -1383,6 +1454,9 @@ func toggle_party(crew_id: String) -> void:
 
 func _rebuild_party() -> void:
 	UiKit.clear(_party_list)
+	if not selected_siege.is_empty():
+		_rebuild_siege_party()
+		return
 	if not selected_node.is_empty():
 		_rebuild_contest_party()
 		return
@@ -1411,6 +1485,39 @@ func _rebuild_party() -> void:
 		b.set_meta("crew_id", c["crew_id"])
 		_party_list.add_child(b)
 	_party_list.add_child(UiKit.wrap_label(tr("ui.dispatch_help"), Palette.TEXT_DIM))
+
+
+func _rebuild_siege_party() -> void:
+	var owner := state.system_owner(selected_siege)
+	_party_list.add_child(UiKit.label(tr("ui.siege_title") % _system_name(selected_siege), Palette.SELECT))
+	_party_list.add_child(UiKit.wrap_label(tr("ui.siege_help") % [int(GalaxyRules.CONTROL_SIEGE["success"]),
+		int(GalaxyRules.CONTROL_SIEGE["close"]), GalaxyRules.CONTROL_MANAGER], Palette.TEXT_DIM))
+	var pv := state.siege_preview(selected_siege, party, now())
+	if pv.is_empty():
+		return
+	_party_list.add_child(UiKit.label(tr("ui.fleet_line") % [int(pv["escorts"]), _faction_name(owner),
+		tr(KIND_KEYS[str(pv["enemy_kind"])])], Palette.TEXT_DIM))
+	_party_list.add_child(UiKit.label(tr("ui.fleet_power") % [int(pv["power"]), int(pv["crew_power"]), int(pv["escort_power"])]))
+	_party_list.add_child(UiKit.label(tr("ui.power") % [int(pv["power"]), int(pv["difficulty"])]))
+	_party_list.add_child(UiKit.label(tr("ui.chance") % int(round(float(pv["chance"]) * 100.0)),
+		Palette.OK if float(pv["chance"]) >= 0.7 else Palette.GLOW))
+	var err := state.can_siege(selected_siege)
+	var go := UiKit.wide(UiKit.button(tr("ui.dispatch") + " (%d/%d) · %s" % [party.size(), MissionRules.PARTY_MAX,
+		MainScreenModel.format_duration(int(pv["duration_sec"]))], dispatch_selected, party.is_empty() or err != GameState.OK))
+	go.set_meta("dispatch", true)
+	_party_list.add_child(go)
+	if err != GameState.OK:
+		_party_list.add_child(UiKit.label(tr(MainScreenModel.error_key(err)), Palette.GLOW))
+	for c in MainScreenModel.party_candidates(state):
+		var picked := party.has(c["crew_id"])
+		var text := "%s%s %s Lv%d" % ["[v]" if picked else "[ ]", UiKit.stars(c["grade"]), tr(c["name_key"]), c["level"]]
+		var b := UiKit.wide(UiKit.button(text, toggle_party.bind(c["crew_id"])))
+		b.add_theme_color_override("font_color", UiKit.grade_color(c["grade"]))
+		b.set_meta("crew_id", c["crew_id"])
+		_party_list.add_child(b)
+	_party_list.add_child(UiKit.wrap_label(tr("ui.control_help") % [int(GalaxyRules.CONTROL_GAIN["mission"]),
+		int(GalaxyRules.CONTROL_GAIN["node"]), int(GalaxyRules.CONTROL_GAIN["hold"]), GalaxyRules.CONTROL_DECAY_PER_DAY,
+		GalaxyRules.CONTROL_MANAGER], Palette.TEXT_DIM))
 
 
 func _rebuild_contest_party() -> void:
@@ -1446,6 +1553,15 @@ func _rebuild_contest_party() -> void:
 
 
 func dispatch_selected() -> int:
+	if not selected_siege.is_empty():
+		var rs := state.dispatch_siege(selected_siege, party, now(), rng)
+		if rs["error"] != GameState.OK:
+			return say_code(int(rs["error"]))
+		selected_siege = ""
+		party.clear()
+		say("msg.dispatched")
+		_rebuild_mission_page()
+		return GameState.OK
 	if not selected_node.is_empty():
 		var rc := state.dispatch_contest(selected_node, party, now(), rng)
 		if rc["error"] != GameState.OK:
@@ -1527,8 +1643,13 @@ func _queue_result_popup(r: Dictionary) -> void:
 		for i in r["damaged"]:
 			names.append(_escort_name(int(i)))
 		lines.append(tr("ui.fleet_damage_line") % ", ".join(names))
-	elif bool(def.get("contest", false)) and str(r["outcome"]) != MissionRules.OUTCOME_FAIL:
+	elif bool(def.get("contest", false)) and not bool(def.get("siege", false)) and str(r["outcome"]) != MissionRules.OUTCOME_FAIL \
+			and str(r.get("node", "")).is_empty():
 		lines.append(tr("ui.err.node_cap"))
+	for sys in r.get("control", {}):
+		lines.append(tr("ui.control_gain") % [_system_name(str(sys)), int(r["control"][sys])])
+		if state.is_manager(str(sys)) and state.control_of(str(sys)) - int(r["control"][sys]) < GalaxyRules.CONTROL_MANAGER:
+			lines.append(tr("msg.manager") % _system_name(str(sys)))
 	for f in r.get("rep", {}):
 		lines.append(tr("ui.galaxy_rep_gain") % [_faction_name(f), int(r["rep"][f])])
 	_queue_popup(tr(str(def.get("name_key", r["mission_id"]))), lines)

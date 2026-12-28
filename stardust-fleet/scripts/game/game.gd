@@ -67,6 +67,7 @@ func start(save_dir: String, now_unix: int) -> void:
 		var gained := state.apply_offline(saved, now_unix)
 		state.update_travel(now_unix)
 		state.update_nodes(now_unix)
+		state.update_control(now_unix)
 		state.refresh_missions(now_unix, rng)
 		var voyages := state.update_voyages(now_unix, rng)
 		offline_summary = {"seconds": clampi(now_unix - saved, 0, OfflineReward.MAX_OFFLINE_SEC), "gained": gained,

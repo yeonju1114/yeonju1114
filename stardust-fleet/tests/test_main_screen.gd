@@ -605,3 +605,28 @@ func test_shipyard_escorts_and_fleet_battle_show() -> void:
 	v.skip()
 	assert_true(v.done, "skip ends it")
 	s.free()
+
+
+func test_siege_from_the_galaxy_panel() -> void:
+	var s := _real_screen()
+	s.state.npc_defs = _load("npc_ship.json", "ships")
+	s.state.set_galaxy(JSON.parse_string(FileAccess.get_file_as_string("res://data/galaxy.json")), _load("faction.json", "factions"))
+	s.state.add_control("sys_dock", 35, 0)
+	s.open_page("mission")
+	s.pick_system("sys_dock")
+	var sb: Button = null
+	for b in s.find_children("*", "Button", true, false):
+		if b.get_meta("siege", "") == "sys_dock":
+			sb = b
+	assert_true(sb != null and not sb.disabled, "siege button open at 35%")
+	sb.pressed.emit()
+	s.toggle_party("crew_human_001")
+	assert_eq(s.dispatch_selected(), GameState.OK, "siege fleet sent")
+	s.state.missions.set_outcome(0, MissionRules.OUTCOME_SUCCESS)
+	s.now_override = 100000
+	assert_eq(s.claim(0), GameState.OK, "claimed")
+	var views := s.find_children("*", "FleetBattleView", true, false)
+	assert_eq(views.size(), 1, "fleet battle show")
+	assert_eq((views[0] as FleetBattleView).enemy.size(), GalaxyRules.SIEGE_SHIPS, "flagship group")
+	assert_true(s.state.is_manager("sys_dock"), "now the manager")
+	s.free()

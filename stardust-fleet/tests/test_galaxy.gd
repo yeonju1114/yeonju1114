@@ -247,3 +247,79 @@ func test_fleet_survives_save() -> void:
 	var r := SaveGame.decode(SaveGame.encode(g.to_save(), 1000), _defs("module.json", "modules"))
 	assert_eq(r["error"], SaveGame.OK, "loads")
 	assert_eq(r["state"]["fleet"], g.fleet, "fleet kept")
+
+
+func test_siege_needs_an_owner_and_30_control() -> void:
+	var g := _game_p2()
+	assert_true(g.mission_defs.has("mission_siege_dock"), "owned system has a siege")
+	assert_true(not g.mission_defs.has("mission_siege_drift"), "free system has none")
+	assert_eq(g.mission_defs["mission_siege_dock"]["difficulty"], 70.0, "act 1 siege threat")
+	assert_eq(g.can_siege("sys_dock"), GameState.ERR_SIEGE, "closed at 0%")
+	g.add_control("sys_dock", 30, 100)
+	assert_eq(g.can_siege("sys_dock"), GameState.OK, "open at 30%")
+	assert_eq(g.can_siege("sys_market"), GameState.ERR_SIEGE, "only where the ship is")
+
+
+func test_siege_win_makes_me_manager_with_toll() -> void:
+	var g := _game_p2()
+	g.add_control("sys_dock", 30, 100)
+	var rng := RandomNumberGenerator.new()
+	assert_eq(g.dispatch_siege("sys_dock", ["crew_human_001"], 100, rng)["error"], GameState.OK, "fleet sent")
+	assert_eq(g.can_siege("sys_dock"), GameState.ERR_SIEGE, "one siege at a time")
+	g.missions.set_outcome(0, MissionRules.OUTCOME_SUCCESS)
+	var c := g.claim_mission(0, 1000)
+	assert_eq(c["control"], {"sys_dock": 25}, "+25 control")
+	assert_true(g.is_manager("sys_dock"), "55% = manager")
+	assert_eq(g.rep("union"), 0, "union rep 10 - 10")
+	assert_eq(g.node_mult("node_dock_station"), GalaxyRules.MANAGER_NODE_MULT, "nodes there +10%")
+	assert_eq(g.toll_stash("sys_dock", 1000 + 3600), 20.0, "toll 20 credits an hour in act 1")
+	var before := g.get_amount("credit").to_float()
+	var got := g.harvest_nodes(1000 + 3600)
+	assert_eq(float(got["credit"]), 20.0, "toll collected")
+	assert_eq(g.get_amount("credit").to_float(), before + 20.0, "credits paid")
+	assert_eq(g.can_siege("sys_dock"), GameState.ERR_SIEGE, "no siege once managed")
+
+
+func test_mission_and_node_wins_raise_control() -> void:
+	var g := _game_p2()
+	var rng := RandomNumberGenerator.new()
+	g.dispatch_contest("node_dock_station", ["crew_human_001"], 100, rng)
+	g.missions.set_outcome(0, MissionRules.OUTCOME_SUCCESS)
+	var c := g.claim_mission(0, 1000)
+	assert_eq(c["control"], {"sys_dock": 10}, "taking a node +10")
+	assert_eq(g.control_of("sys_dock"), 10, "kept")
+
+
+func test_control_drifts_back_but_manager_holds() -> void:
+	var g := _game_p2()
+	g.update_control(1000)
+	g.add_control("sys_market", 20, 1000)
+	g.add_control("sys_dock", 55, 1000)
+	g.update_control(1000 + 86400 - 1)
+	assert_eq(g.control_of("sys_market"), 20, "less than a day: no drift")
+	g.update_control(1000 + 2 * 86400)
+	assert_eq(g.control_of("sys_market"), 14, "-3 a day")
+	assert_eq(g.control_of("sys_dock"), 51, "manager floor")
+
+
+func test_pact_with_a_friendly_owner() -> void:
+	var g := _game_p2()
+	g.add_control("sys_dock", 30, 100)
+	assert_eq(g.can_pact("sys_dock"), GameState.ERR_PACT, "union only neutral at start")
+	g.add_rep("union", 30)
+	assert_eq(g.sign_pact("sys_dock", 100), GameState.OK, "signed")
+	assert_true(g.has_pact("sys_dock") and not g.is_manager("sys_dock"), "pact, not manager")
+	assert_eq(g.rep("union"), 50, "+10 rep")
+	assert_eq(g.can_siege("sys_dock"), GameState.ERR_SIEGE, "no siege after a pact")
+	assert_eq(g.toll_stash("sys_dock", 100 + 3600), 10.0, "half toll")
+	g.update_control(1000)
+	g.update_control(1000 + 5 * 86400)
+	assert_eq(g.control_of("sys_dock"), 30, "pact does not drift")
+
+
+func test_control_survives_save() -> void:
+	var g := _game_p2()
+	g.add_control("sys_dock", 60, 500)
+	var r := SaveGame.decode(SaveGame.encode(g.to_save(), 1000), _defs("module.json", "modules"))
+	assert_eq(r["error"], SaveGame.OK, "loads")
+	assert_eq(r["state"]["control"], {"sys_dock": {"pct": 60, "pact": 0, "toll": 500}}, "control kept")

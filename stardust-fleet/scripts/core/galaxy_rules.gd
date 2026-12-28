@@ -132,3 +132,43 @@ static func upgrade_cost(chapter: int, level: int) -> Dictionary:
 # Amount in the stash after held_sec (capped at NODE_CAP_SEC).
 static func stash(kind: String, level: int, held_sec: int) -> float:
 	return node_rate(kind, level) * float(clampi(held_sec, 0, NODE_CAP_SEC)) / 3600.0
+
+
+# ---------------------------------------------------------------- control and star siege (galaxy_design.md 5)
+
+const CONTROL_MAX := 100
+const CONTROL_SIEGE_OPEN := 30      # my control that opens the star siege
+const CONTROL_MANAGER := 51         # my control that makes me the system manager
+const CONTROL_GAIN := {"mission": 5, "node": 10, "hold": 3}  # mission win there, node taken there, raid held there
+const CONTROL_SIEGE := {"great": 30, "success": 25, "close": 15, "fail": 0}
+const CONTROL_DECAY_PER_DAY := 3    # back toward the owner; a manager never drops under CONTROL_MANAGER
+const SIEGE_DIFF := 70.0            # x act factor (boss-sized fleet battle)
+const SIEGE_SEC_PER_ACT := 300
+const SIEGE_REP := -10              # the owner does not like it
+const SIEGE_SHIPS := 4              # show only: the owner's flagship group
+const MANAGER_NODE_MULT := 1.10     # my nodes in a managed system
+const TOLL_PER_HOUR := 20.0         # credits x act factor, stored up to NODE_CAP_SEC like a node
+const PACT_TOLL_SHARE := 0.5        # alliance pact: half the toll, the owner keeps the system
+const PACT_REP := 10
+
+
+static func siege_mission(system: Dictionary, chapter: int, factions: Dictionary) -> Dictionary:
+	var owner := str(system.get("owner", "none"))
+	return {"id": "mission_siege_" + str(system["id"]).trim_prefix("sys_"), "name_key": "siege.title", "chapter": chapter,
+		"type": "boss", "npc_ship": str(factions.get(owner, {}).get("ship", "stray")), "system": str(system["id"]),
+		"contest": true, "siege": true, "node": "", "difficulty": SIEGE_DIFF * act_factor(chapter),
+		"duration_sec": SIEGE_SEC_PER_ACT * chapter, "use_battle_view": true, "rewards": {}}
+
+
+# Control after some whole days of drift (pact systems do not drift; the caller skips them).
+static func control_decay(pct: int, days: int) -> int:
+	var floor_pct := CONTROL_MANAGER if pct >= CONTROL_MANAGER else 0
+	return maxi(pct - CONTROL_DECAY_PER_DAY * maxi(days, 0), floor_pct)
+
+
+static func toll_rate(chapter: int, pact: bool) -> float:
+	return TOLL_PER_HOUR * act_factor(chapter) * (PACT_TOLL_SHARE if pact else 1.0)
+
+
+static func toll(chapter: int, pact: bool, held_sec: int) -> float:
+	return toll_rate(chapter, pact) * float(clampi(held_sec, 0, NODE_CAP_SEC)) / 3600.0

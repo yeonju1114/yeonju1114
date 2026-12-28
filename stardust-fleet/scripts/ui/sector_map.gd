@@ -99,6 +99,15 @@ func _draw() -> void:
 			draw_circle(p, 6, Color(sc, a))
 		if id == picked:
 			draw_arc(p, 24, 0, TAU, 40, UiFrame.GOLD, 2)
+		if state.is_manager(id):  # galaxy_design.md 5: my colour on the map
+			draw_arc(p, 14, 0, TAU, 28, Color(ME, a), 3)
+			draw_colored_polygon(PackedVector2Array([p + Vector2(-18, -30), p + Vector2(-8, -26), p + Vector2(-18, -22)]), ME)
+			draw_line(p + Vector2(-18, -30), p + Vector2(-18, -16), ME, 2)
+		elif state.has_pact(id):
+			draw_dashed_line(p + Vector2(-16, -26), p + Vector2(16, -26), Color(ME, a), 2, 3)
+		var ctl := state.control_of(id)
+		if ctl > 0:
+			draw_string(font, p + Vector2(-60, 48), "%d%%" % ctl, HORIZONTAL_ALIGNMENT_CENTER, 120, 12, Color(ME, a))
 		var n := state.missions_at(id).size()
 		for k in mini(n, 3):
 			draw_rect(Rect2(p + Vector2(14 + k * 7, -24), Vector2(5, 5)), Color("#e0b040", a))

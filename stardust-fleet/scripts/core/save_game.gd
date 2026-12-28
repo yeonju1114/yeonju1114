@@ -36,7 +36,8 @@ const DATA_KEYS_V3 := DATA_KEYS_V2 + ["progress"]
 const PROGRESS_DEFAULTS := {"summon_since_hero": 0, "summon_since_legend": 0, "summons": 0,
 	"next_mission_unix": 0, "ship_tier": 0, "voyage_role": 0, "next_voyage_unix": 0, "notoriety": 0, "voyages": 0,
 	"system_at": 0, "travel_to": 0, "arrive_unix": 0,
-	"rep_union": 0, "rep_colony": 0, "rep_authority": 0, "rep_company": 0, "rep_rift": 0, "rep_raven": 0, "rep_pirate": 0}
+	"rep_union": 0, "rep_colony": 0, "rep_authority": 0, "rep_company": 0, "rep_rift": 0, "rep_raven": 0, "rep_pirate": 0,
+	"control_unix": 0}
 # galaxy (galaxy_design.md): system_at / travel_to = index + 1 in galaxy.json (0 = start / none); rep_* = rep + 101 (0 = start)
 const PROGRESS_REQUIRED := ["summon_since_hero", "summon_since_legend", "summons", "next_mission_unix"]
 const DEFAULT_DIR := "user://save/"
@@ -95,7 +96,7 @@ static func encode(state: Dictionary, now_unix: int) -> String:
 		"crew_roster": s["crew_roster"].to_dict(), "inventory": s["inventory"].to_dict(),
 		"missions": s["missions"].to_dict(), "progress": _progress_out(s["progress"]),
 		"outfit": s["outfit"].to_dict(), "nodes": _nodes_out(s.get("nodes", {})),
-		"fleet": _fleet_out(s.get("fleet", []))}
+		"fleet": _fleet_out(s.get("fleet", [])), "control": _control_out(s.get("control", {}))}
 	# sort_keys + full_precision: deterministic text, no BigNum mantissa loss.
 	var data_json := JSON.stringify(data, "", true, true)
 	var envelope := {
@@ -165,6 +166,9 @@ static func decode(text: String, module_defs: Dictionary) -> Dictionary:
 		state["fleet"] = _parse_fleet(data.get("fleet", []))  # optional: galaxy v3.8 phase 3
 		if state["fleet"] == null:
 			return fail.call(ERR_INVALID_PROGRESS)
+		state["control"] = _parse_control(data.get("control", {}))  # optional: galaxy v3.8 phase 4
+		if state["control"] == null:
+			return fail.call(ERR_INVALID_PROGRESS)
 	state = complete_state(state)
 	var err := validate_state(state)
 	if err != OK:
@@ -193,6 +197,31 @@ static func _parse_nodes(n):
 			if not JsonCheck.whole(e.get(k), 0):
 				return null
 		out[str(id)] = {"lv": clampi(int(e["lv"]), 1, 3), "since": int(e["since"]), "raid": int(e["raid"])}
+	return out
+
+
+# My control per system (galaxy_design.md 5): {system id: {pct, pact, toll}} as whole numbers.
+static func _control_out(c) -> Dictionary:
+	var out := {}
+	if c is Dictionary:
+		for id in c:
+			out[str(id)] = {"pct": int(c[id].get("pct", 0)), "pact": int(c[id].get("pact", 0)), "toll": int(c[id].get("toll", 0))}
+	return out
+
+
+static func _parse_control(c):
+	if not JsonCheck.is_dict(c):
+		return null
+	var out := {}
+	for id in c:
+		var e = c[id]
+		if not JsonCheck.is_dict(e):
+			return null
+		for k in ["pct", "pact", "toll"]:
+			if not JsonCheck.whole(e.get(k, 0), 0):
+				return null
+		out[str(id)] = {"pct": clampi(int(e.get("pct", 0)), 0, 100), "pact": clampi(int(e.get("pact", 0)), 0, 1),
+			"toll": int(e.get("toll", 0))}
 	return out
 
 

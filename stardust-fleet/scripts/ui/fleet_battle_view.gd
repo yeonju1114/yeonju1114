@@ -23,6 +23,7 @@ var done := false
 var title := ""
 var mine: Array = []    # [{def (npc-style dict), row}]
 var enemy: Array = []   # npc_ship defs
+var siege := false      # star siege: the first enemy is the owner's flagship, drawn big
 var damaged: Array = []  # indexes into mine (escorts only) that end damaged
 var _font: Font
 var _phase_labels: Array = []
@@ -44,7 +45,9 @@ func play(result: Dictionary, state: GameState, title_font: Font = null) -> void
 	for i in result.get("damaged", []):
 		damaged.append(int(i))
 	var ship_id := str(def.get("npc_ship", NpcShips.FALLBACK))
-	var count := 1 + int(state.node_level(str(def.get("node", "")))) * FleetRules.ENEMY_SHIPS_PER_LEVEL
+	siege = bool(def.get("siege", false))
+	var count := GalaxyRules.SIEGE_SHIPS if siege \
+		else 1 + int(state.node_level(str(def.get("node", "")))) * FleetRules.ENEMY_SHIPS_PER_LEVEL
 	for k in mini(count, 4):
 		enemy.append(state.npc_defs.get(ship_id, state.npc_defs.get(NpcShips.FALLBACK, {})))
 	_build()
@@ -118,7 +121,9 @@ func _slot(side: int, i: int, n: int, row: String) -> Rect2:
 		x = VIEW_W - x - 200.0
 	x += approach * (1 if side < 0 else -1)
 	var y := 140.0 + (float(i) + 0.5) * (440.0 / float(maxi(n, 1))) - 50.0
-	var w := 220.0 if i == 0 and side < 0 else 150.0
+	var w := 220.0 if i == 0 and (side < 0 or siege) else 150.0
+	if side > 0 and w > 200.0:
+		x -= 70.0
 	return Rect2(Vector2(x, y + sin(k * 6.0 + i) * 4.0), Vector2(w, 90 if w > 200 else 64))
 
 
