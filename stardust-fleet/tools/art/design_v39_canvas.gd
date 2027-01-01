@@ -364,3 +364,73 @@ func _sheet_onboarding(S: Dictionary) -> void:
 		_txt(Vector2(r.position.x + 16, y), str(e[0]), 14, GOLD)
 		_txt(Vector2(r.position.x + 16, y + 20), str(e[1]), 13, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 230)
 		y += 52
+
+
+# ---------------------------------------------------------------- e. Steam Auto-Cloud and the quit / start flow
+func _box(r: Rect2, text: String, col: Color, fill := Color("#1d2540")) -> void:
+	draw_rect(r, fill)
+	draw_rect(r, col, false, 2)
+	var lines := text.split("\n")
+	var y := r.position.y + r.size.y * 0.5 - (lines.size() - 1) * 10.0 + 5.0
+	for l in lines:
+		_txt(Vector2(r.position.x, y), l, 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER, r.size.x)
+		y += 20.0
+
+
+func _arrow(a: Vector2, b: Vector2, col: Color) -> void:
+	draw_line(a, b, col, 2)
+	var d := (b - a).normalized()
+	var n := Vector2(-d.y, d.x)
+	draw_colored_polygon(PackedVector2Array([b, b - d * 10 + n * 5, b - d * 10 - n * 5]), col)
+
+
+func _sheet_save(S: Dictionary) -> void:
+	var r := Rect2(24, 70, 600, 620)
+	_panel(r, S["p1"])
+	var cloud := Rect2(r.position + Vector2(200, 60), Vector2(200, 70))
+	_box(cloud, str(S["cloud"]), FCOL["authority"], Color("#16304a"))
+	var osx := [r.position.x + 20, r.position.x + 212, r.position.x + 404]
+	for i in 3:
+		var b := Rect2(Vector2(osx[i], r.position.y + 210), Vector2(176, 110))
+		_box(b, str(S["os"][i]), GOLD)
+		_arrow(b.position + Vector2(88, 0), cloud.get_center() + Vector2((i - 1) * 60, 36), Color(FCOL["authority"], 0.8))
+	var y := r.position.y + 360
+	for s in S["cloud_notes"]:
+		_txt(Vector2(r.position.x + 18, y), "• " + str(s), 13, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 570)
+		y += 26
+	r = Rect2(640, 70, 616, 330)
+	_panel(r, S["p2"])
+	var steps: Array = S["quit"]
+	var bx := r.position.x + 16
+	for i in steps.size():
+		var b := Rect2(Vector2(bx + i * 150, r.position.y + 60), Vector2(134, 64))
+		_box(b, str(steps[i]), GOLD)
+		if i > 0:
+			_arrow(Vector2(b.position.x - 14, b.get_center().y), Vector2(b.position.x - 2, b.get_center().y), GOLD)
+	var fail := Rect2(Vector2(bx + 300, r.position.y + 170), Vector2(290, 120))
+	draw_rect(fail, Color("#3a1418"))
+	draw_rect(fail, WARN, false, 2)
+	_txt(fail.position + Vector2(0, 30), str(S["fail"][0]), 14, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 290)
+	for k in 3:
+		var bb := Rect2(fail.position + Vector2(10 + k * 92, 62), Vector2(86, 40))
+		draw_rect(bb, ROW)
+		draw_rect(bb, GOLD if k == 0 else DIM, false, 1)
+		_txt(bb.position + Vector2(0, 26), str(S["fail"][k + 1]), 12, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 86)
+	_arrow(Vector2(bx + 367, r.position.y + 124), Vector2(bx + 367, r.position.y + 168), WARN)
+	_txt(Vector2(bx + 374, r.position.y + 152), str(S["fail_tag"]), 12, WARN)
+	var fy := r.position.y + 196
+	for s in S["focus"]:
+		_txt(Vector2(r.position.x + 18, fy), str(s), 13, DIM)
+		fy += 24
+	r = Rect2(640, 412, 616, 278)
+	_panel(r, S["p3"])
+	steps = S["start"]
+	for i in steps.size():
+		var b := Rect2(Vector2(r.position.x + 16 + i * 150, r.position.y + 62), Vector2(134, 74))
+		_box(b, str(steps[i]), FCOL["me"])
+		if i > 0:
+			_arrow(Vector2(b.position.x - 14, b.get_center().y), Vector2(b.position.x - 2, b.get_center().y), FCOL["me"])
+	y = r.position.y + 170
+	for s in S["start_notes"]:
+		_txt(Vector2(r.position.x + 18, y), "• " + str(s), 13, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 590)
+		y += 26

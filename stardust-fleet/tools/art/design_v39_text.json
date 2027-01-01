@@ -410,5 +410,54 @@
     "모두 열림"
    ]
   ]
+ },
+ "e_save": {
+  "title": "시안 v3.9-e. Steam 클라우드 저장 · 종료 흐름",
+  "p1": "① Auto-Cloud: OS마다 같은 저장 폴더",
+  "cloud": "Steam Cloud\n(사용자당 1 MB · 20개)",
+  "os": [
+   "Windows\nWinAppDataRoaming\nStardustFleet/save",
+   "macOS\nMacAppSupport\nStardustFleet/save",
+   "Linux\nLinuxXdgDataHome\nStardustFleet/save"
+  ],
+  "cloud_notes": [
+   "게임 코드에 Steam API 없이, Steamworks 관리 화면 설정만",
+   "Pattern *.json → save · bak1 · bak2만 (설정·tmp·shot 제외)",
+   "Subdirectory에 {64BitSteamID} → 한 PC 여러 사용자 분리",
+   "Godot use_custom_user_dir 켜서 폴더 이름 StardustFleet",
+   "첫 실행: 옛 Godot/app_userdata 저장을 새 폴더로 한 번 복사",
+   "시작 전에 내려받고, 게임이 끝난 뒤 올림 (공식 문서)"
+  ],
+  "p2": "② 끝낼 때",
+  "quit": [
+   "창 닫기\nAlt+F4 · 끝내기",
+   "연출 건너뛰기",
+   "저장\ntmp → 본 파일",
+   "종료 →\nSteam이 올림"
+  ],
+  "fail": [
+   "저장하지 못했어요. 그래도 끝낼까요?",
+   "다시 시도",
+   "그래도 끝내기",
+   "돌아가기"
+  ],
+  "fail_tag": "실패하면",
+  "focus": [
+   "+ 자동 저장 30초",
+   "+ 창이 포커스를 잃을 때 한 번 더",
+   "+ '저장됨' 표시는 1초만"
+  ],
+  "p3": "③ 시작할 때",
+  "start": [
+   "Steam이\n내려받음",
+   "본 파일 읽기\n→ 백업 1 → 2",
+   "미래 시각이면\n꺼 둔 보상 0",
+   "꺼 둔 동안\n얻은 것 창"
+  ],
+  "start_notes": [
+   "두 PC에서 동시에 했을 때의 충돌 창은 Steam이 띄움 (문구는 테스트로 확인)",
+   "꺼 둔 보상은 최대 8시간이라 시계 차이로 큰 이득 없음",
+   "시험: testappcloudpaths <AppId> · set_spew_level 4 4 · logs/cloud_log.txt"
+  ]
  }
 }
