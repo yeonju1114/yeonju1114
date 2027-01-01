@@ -849,3 +849,30 @@ ui.quit_fail_body,그래도 끝내면 마지막 저장 뒤의 진행은 사라�
 ui.quit_retry,다시 시도,Try again,v3.9-e
 ui.quit_anyway,그래도 끝내기,Quit anyway,v3.9-e
 ui.quit_back,돌아가기,Go back,v3.9-e
+ui.deco_off,관리 −%d%% (원래 %d),Managed −%d%% (was %d),v3.9-a
+ui.galaxy_travel_free,무료 항로로 이동 (연료 0 · %s),Free lane (no fuel · %s),v3.9-a
+ui.end_log,항해 일지,Voyage log,v3.9-a
+ui.end_log_lean,지금 기우는 쪽: %s,Leaning now: %s,v3.9-a
+ui.end_log_none,아직 어느 쪽으로도 기울지 않았어요.,No leaning yet.,v3.9-a
+ui.end_log_help,6막 보스를 이기면 가장 높은 성향의 엔딩을 봐요. 두 성향이 5점 안쪽이면 직접 골라요.,"Beat the act 6 boss to see the ending of your top leaning. If the top two are within 5 points, you pick.",v3.9-a
+ui.key_line,열쇠 성계: 지배율 %d/%d%%가 되면 이 막 보스가 나타나요.,Key system: this act's boss shows at %d/%d%% control.,v3.9-a
+ui.ending_title,항해의 끝,End of the voyage,v3.9-a
+ui.ending_pick,두 길이 비슷해요. 어느 쪽으로 기록할까요?,Two paths are close. Which one do we write down?,v3.9-a
+end.kind.pioneer,개척,Pioneer,v3.9-a
+end.kind.merchant,상인,Merchant,v3.9-a
+end.kind.guardian,수호,Guardian,v3.9-a
+end.bonus.pioneer,엔드리스 보너스: 거점 산출 +10%,Endless bonus: nodes +10%,v3.9-a
+end.bonus.merchant,엔드리스 보너스: 통행세 +20%,Endless bonus: toll +20%,v3.9-a
+end.bonus.guardian,엔드리스 보너스: 수비대 +30%,Endless bonus: garrison +30%,v3.9-a
+end.title.pioneer,개척자의 지도,The pioneer's map,v3.9-a
+end.title.merchant,별먼지 교역로,The stardust trade route,v3.9-a
+end.title.guardian,항로의 파수꾼,Watch of the lanes,v3.9-a
+end.text.pioneer,별먼지 심장 너머까지 깃발이 이어졌어요. 선단의 지도는 이제 은하의 지도예요.,Our flags run past the stardust heart. The fleet's map is the galaxy's map now.,v3.9-a
+end.text.merchant,고철 한 조각에서 시작한 장부가 여섯 성역을 잇는 교역로가 됐어요.,A ledger that began with one scrap now links six sectors.,v3.9-a
+end.text.guardian,누구도 선단의 항로를 건드리지 못해요. 별먼지호는 이 은하의 등대가 됐어요.,No one touches the fleet's lanes. The Stardust is this galaxy's lighthouse.,v3.9-a
+end.line.pioneer.20,"모치: 선장, 요즘 지도에 깃발이 늘었어요.","Mochi: Captain, more flags on the map lately.",v3.9-a
+end.line.pioneer.50,모치: 이 정도면 개척자라고 불러도 되겠죠?,Mochi: I think we can call you a pioneer now.,v3.9-a
+end.line.merchant.20,모치: 장부가 두꺼워졌어요. 장사 체질인가 봐요.,Mochi: The ledger got thick. You were born to trade.,v3.9-a
+end.line.merchant.50,모치: 항로마다 우리 이름이 붙은 가게가 있어요!,Mochi: There's a shop with our name on every lane!,v3.9-a
+end.line.guardian.20,"모치: 우리 거점, 한 번도 안 뺏겼어요.",Mochi: Not one of our nodes has fallen.,v3.9-a
+end.line.guardian.50,모치: 이 근처 해적들이 우리 깃발을 보면 돌아간대요.,Mochi: Pirates around here turn back when they see our flag.,v3.9-a

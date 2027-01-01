@@ -14,35 +14,40 @@
    "name_key": "sector.2",
    "chapter": 2,
    "faction": "raven",
-   "open_flag": "ch1_clear"
+   "open_flag": "ch1_clear",
+   "key_system": "sys_black_star"
   },
   {
    "id": "sector_3",
    "name_key": "sector.3",
    "chapter": 3,
    "faction": "authority",
-   "open_flag": "ch2_clear"
+   "open_flag": "ch2_clear",
+   "key_system": "sys_core_gate"
   },
   {
    "id": "sector_4",
    "name_key": "sector.4",
    "chapter": 4,
    "faction": "colony",
-   "open_flag": "ch3_clear"
+   "open_flag": "ch3_clear",
+   "key_system": "sys_old_capital"
   },
   {
    "id": "sector_5",
    "name_key": "sector.5",
    "chapter": 5,
    "faction": "rift",
-   "open_flag": "ch4_clear"
+   "open_flag": "ch4_clear",
+   "key_system": "sys_cut_point"
   },
   {
    "id": "sector_6",
    "name_key": "sector.6",
    "chapter": 6,
    "faction": "none",
-   "open_flag": "ch5_clear"
+   "open_flag": "ch5_clear",
+   "key_system": "sys_stardust_heart"
   }
  ],
  "systems": [

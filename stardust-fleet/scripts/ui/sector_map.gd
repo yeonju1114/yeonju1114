@@ -109,6 +109,10 @@ func _draw() -> void:
 			var wc := Color("#ff5a4a", a)
 			draw_line(p + Vector2(10, -30), p + Vector2(22, -18), wc, 3)
 			draw_line(p + Vector2(22, -30), p + Vector2(10, -18), wc, 3)
+		if state.key_system(state.system_chapter(id)) == id and _boss_locked(id):  # galaxy_extras_design.md 3: key lock
+			var lc := Color(UiFrame.GOLD, a)
+			draw_arc(p + Vector2(-22, -26), 4.0, PI, TAU, 8, lc, 2.0)
+			draw_rect(Rect2(p + Vector2(-27, -26), Vector2(10, 8)), lc)
 		var ctl := state.control_of(id)
 		if ctl > 0:
 			draw_string(font, p + Vector2(-60, 48), "%d%%" % ctl, HORIZONTAL_ALIGNMENT_CENTER, 120, 12, Color(ME, a))
@@ -131,3 +135,11 @@ func _draw() -> void:
 			draw_line(point(here), point(state.travel_target()), Color(ME, 0.6), 2)
 		var dir := Vector2(1, 0)
 		draw_colored_polygon(PackedVector2Array([hp + dir * 9, hp - dir * 6 + Vector2(0, -6), hp - dir * 6 + Vector2(0, 6)]), ME)
+
+
+func _boss_locked(system_id: String) -> bool:
+	for mid in state.mission_defs:
+		var d: Dictionary = state.mission_defs[mid]
+		if str(d.get("type", "")) == "boss" and str(d.get("system", "")) == system_id:
+			return state.boss_locked(d)
+	return false

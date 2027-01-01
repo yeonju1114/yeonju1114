@@ -59,6 +59,10 @@
           "open_flag": {
             "type": "string",
             "pattern": "^[a-z0-9_]*$"
+          },
+          "key_system": {
+            "type": "string",
+            "pattern": "^sys_"
           }
         }
       }

@@ -36,6 +36,7 @@ const ERR_FLEET := 124           # no such escort, not damaged, or out on a cont
 const ERR_SIEGE := 125           # star siege not open here (control, owner, manager, already under way) (galaxy_design.md 5)
 const ERR_PACT := 126            # alliance pact needs a friendly owner and the siege control
 const ERR_WAR := 127             # no war, side already picked, not in the war system or no fights left (galaxy_design.md 6-3)
+const ERR_ENDING := 128          # no ending to pick yet, or not one of the choices (galaxy_extras_design.md 2-3)
 
 # NEEDS CONFIRMATION: initial proposals, tune in prototype.
 const LEVEL_COST_GROWTH := 1.10  # level-up cost = build_cost * growth^level (design.md: 1.07 ~ 1.15)
@@ -69,6 +70,7 @@ var galaxy := {}         # GalaxyRules.build(galaxy.json) (set by the caller; em
 var faction_defs := {}   # id -> faction.json entry
 var escort_defs := {}    # id -> escort.json entry
 var tutorial_steps: Array = []   # data/tutorial.json steps (first 30 minutes guide)
+var end_lines: Array = []        # [{kind, at}] leaning milestones for a Mochi line (not saved)
 var fleet: Array = []    # my escorts: [{id, row, repair (unix until repaired, 0 = ready), out (mission id or "")}] (save "fleet")
 var control := {}        # my control per system: system id -> {pct, pact (0/1), toll (unix)} (save field "control")
 var war := {}            # current faction war: {id, sys, atk, def, end, side, wins, fights, counter} (save field "war")
@@ -448,12 +450,34 @@ func unassign_crew(crew_id: String) -> int:
 
 
 # {resource id: BigNum}; empty if the decoration is not sold in the shop.
-func deco_price(deco_id: String) -> Dictionary:
+func deco_base_price(deco_id: String) -> float:
 	var def: Dictionary = deco_defs.get(deco_id, {})
 	if def.is_empty() or str(def.get("source", "")) != "shop":
+		return 0.0
+	return float(DECO_PRICE_BY_GRADE[clampi(int(def.get("grade", 1)), 1, 5) - 1])
+
+
+# Shop price after the managed-system discount for the decoration's style (galaxy_extras_design.md 1).
+func deco_price(deco_id: String) -> Dictionary:
+	var base := deco_base_price(deco_id)
+	if base <= 0.0:
 		return {}
-	var grade := clampi(int(def.get("grade", 1)), 1, 5)
-	return {DECO_PRICE_RESOURCE: BigNum.from_float(DECO_PRICE_BY_GRADE[grade - 1])}
+	var off := deco_discount(str(deco_defs[deco_id].get("style", "")))
+	return {DECO_PRICE_RESOURCE: BigNum.from_float(floorf(base * (1.0 - off)))}
+
+
+# Managed systems whose first owner matches the style: 10% each (pact 5%), up to 30%.
+func deco_discount(style: String) -> float:
+	var off := 0.0
+	for sys in control:
+		var first := str(galaxy.get("systems", {}).get(sys, {}).get("owner", ""))
+		if style == "" or str(GalaxyRules.STYLE_OF_FACTION.get(first, "")) != style:
+			continue
+		if is_manager(str(sys)):
+			off += GalaxyRules.MANAGER_DECO_OFF
+		elif has_pact(str(sys)):
+			off += GalaxyRules.PACT_DECO_OFF
+	return minf(off, GalaxyRules.MANAGER_DECO_CAP)
 
 
 func buy_decoration(deco_id: String) -> int:
@@ -542,7 +566,23 @@ func summon(kind: String, rng: RandomNumberGenerator) -> Dictionary:
 
 
 func _mission_unlocked(def: Dictionary) -> bool:
-	return int(def.get("chapter", 1)) <= layout.chapter and _mission_here(def) and not def.get("contest", false)
+	return int(def.get("chapter", 1)) <= layout.chapter and _mission_here(def) and not def.get("contest", false) \
+		and not boss_locked(def)
+
+
+# Act 2+ bosses wait for 30% control of the act's key system (galaxy_extras_design.md 3); cleared bosses stay open.
+func boss_locked(def: Dictionary) -> bool:
+	if str(def.get("type", "")) != "boss" or galaxy.is_empty():
+		return false
+	var key := key_system(int(def.get("chapter", 1)))
+	return key != "" and missions.clear_count(str(def.get("id", ""))) == 0 and control_of(key) < GalaxyRules.KEY_CONTROL
+
+
+func key_system(chapter: int) -> String:
+	for sec in galaxy.get("sectors", {}).values():
+		if int(sec.get("chapter", 0)) == chapter:
+			return str(sec.get("key_system", ""))
+	return ""
 
 
 # Missions belong to a system (galaxy_design.md 3): the board shows the system the ship is in.
@@ -598,19 +638,30 @@ func can_travel(to: String) -> int:
 		return ERR_TRAVEL
 	if not GalaxyRules.neighbors(galaxy, current_system()).has(to):
 		return ERR_TRAVEL
-	if not get_amount("fuel").gte(BigNum.from_float(GalaxyRules.TRAVEL_FUEL)):
+	if not free_lane(to) and not get_amount("fuel").gte(BigNum.from_float(GalaxyRules.TRAVEL_FUEL)):
 		return ERR_COST
 	return OK
+
+
+# Managed system to managed system: no fuel, half the time (galaxy_extras_design.md 1).
+func free_lane(to: String) -> bool:
+	return is_manager(current_system()) and is_manager(to)
+
+
+func docked_managed() -> bool:
+	return not traveling() and is_manager(current_system())
 
 
 func travel(to: String, now_unix: int) -> int:
 	var err := can_travel(to)
 	if err != OK:
 		return err
-	resources["fuel"] = get_amount("fuel").sub(BigNum.from_float(GalaxyRules.TRAVEL_FUEL))
+	var free := free_lane(to)
+	if not free:
+		resources["fuel"] = get_amount("fuel").sub(BigNum.from_float(GalaxyRules.TRAVEL_FUEL))
 	missions.queue.clear()  # the old board stays behind (missions already out keep running)
 	progress["travel_to"] = (galaxy["order"] as Array).find(to) + 1
-	progress["arrive_unix"] = now_unix + GalaxyRules.TRAVEL_SEC
+	progress["arrive_unix"] = now_unix + (GalaxyRules.TRAVEL_SEC / 2 if free else GalaxyRules.TRAVEL_SEC)
 	return OK
 
 
@@ -623,6 +674,10 @@ func update_travel(now_unix: int) -> String:
 	progress["system_at"] = progress["travel_to"]
 	progress["travel_to"] = 0
 	progress["arrive_unix"] = 0
+	var bit := 1 << system_chapter(to)
+	if system_chapter(to) >= 2 and int(progress.get("sectors_seen", 0)) & bit == 0:
+		add_end("new_sector")
+	progress["sectors_seen"] = int(progress.get("sectors_seen", 0)) | bit
 	progress["next_mission_unix"] = now_unix - MissionRules.SPAWN_SEC
 	return to
 
@@ -772,7 +827,8 @@ func node_stash(node_id: String, now_unix: int) -> float:
 # x1.1 for a node in a system I manage (galaxy_design.md 5).
 func node_mult(node_id: String) -> float:
 	var sys := str(galaxy.get("nodes", {}).get(node_id, {}).get("system", ""))
-	return GalaxyRules.MANAGER_NODE_MULT if is_manager(sys) else 1.0
+	var m := GalaxyRules.MANAGER_NODE_MULT if is_manager(sys) else 1.0
+	return m * (1.0 + GalaxyRules.ENDLESS_NODE) if ending_kind() == "pioneer" else m
 
 
 # Moves every stash into resources / coins (coins whole; the part of a coin still growing stays). Returns {id: amount}.
@@ -785,6 +841,9 @@ func harvest_nodes(now_unix: int) -> Dictionary:
 		if t > 0.0:
 			resources["credit"] = get_amount("credit").add(BigNum.from_float(t))
 			control[sys]["toll"] = now_unix
+			var before := int(progress.get("toll_total", 0))
+			progress["toll_total"] = before + int(t)
+			add_end("toll", int(progress["toll_total"]) / GalaxyRules.TOLL_CREDITS_PER_POINT - before / GalaxyRules.TOLL_CREDITS_PER_POINT)
 			out["credit"] = float(out.get("credit", 0.0)) + t
 	return out
 
@@ -852,10 +911,14 @@ func update_nodes(now_unix: int) -> Array:
 			var n: Dictionary = galaxy["nodes"].get(id, {})
 			var chapter := int(n.get("chapter", 1))
 			var threat := GalaxyRules.node_difficulty(chapter, int(n.get("level", 1)), "raid") * GalaxyRules.RAID_THREAT_MULT
-			var hold := MissionRules.success_chance(GalaxyRules.garrison(chapter, int(nodes[id]["lv"])), threat)
+			var guard_power := GalaxyRules.garrison(chapter, int(nodes[id]["lv"]))
+			if ending_kind() == "guardian":
+				guard_power *= 1.0 + GalaxyRules.ENDLESS_GARRISON
+			var hold := MissionRules.success_chance(guard_power, threat)
 			var held := r.randf() < hold
 			if held:
 				add_control(str(n.get("system", "")), int(GalaxyRules.CONTROL_GAIN["hold"]), at)
+				add_end("raid_held")
 			else:
 				var got := {}
 				_harvest(str(id), at, got)
@@ -908,6 +971,9 @@ func repair_escort(index: int, now_unix: int) -> int:
 	if index < 0 or index >= fleet.size() or int(fleet[index]["repair"]) <= now_unix:
 		return ERR_FLEET
 	var cost := FleetRules.repair_cost(int(fleet[index]["repair"]) - now_unix)
+	if docked_managed():
+		for id in cost:
+			cost[id] = ceilf(float(cost[id]) * (1.0 - GalaxyRules.DOCK_REPAIR_OFF))
 	for id in cost:
 		if not get_amount(id).gte(BigNum.from_float(float(cost[id]))):
 			return ERR_COST
@@ -965,6 +1031,7 @@ func add_control(system_id: String, delta: int, now_unix: int) -> int:
 	e["pct"] = clampi(int(e["pct"]) + delta, 0, GalaxyRules.CONTROL_MAX)
 	if int(e["pct"]) >= GalaxyRules.CONTROL_MANAGER and not was and int(e["pact"]) == 0:
 		e["toll"] = now_unix
+		add_end("manager")
 	control[system_id] = e
 	return int(e["pct"])
 
@@ -1035,6 +1102,7 @@ func sign_pact(system_id: String, now_unix: int) -> int:
 	control[system_id]["pact"] = 1
 	control[system_id]["toll"] = now_unix
 	add_rep(system_owner(system_id), GalaxyRules.PACT_REP)
+	add_end("pact")
 	return OK
 
 
@@ -1042,7 +1110,8 @@ func sign_pact(system_id: String, now_unix: int) -> int:
 func toll_stash(system_id: String, now_unix: int) -> float:
 	if not control.has(system_id) or not (is_manager(system_id) or has_pact(system_id)):
 		return 0.0
-	return GalaxyRules.toll(system_chapter(system_id), has_pact(system_id), now_unix - int(control[system_id]["toll"]))
+	var t := GalaxyRules.toll(system_chapter(system_id), has_pact(system_id), now_unix - int(control[system_id]["toll"]))
+	return t * (1.0 + GalaxyRules.ENDLESS_TOLL) if ending_kind() == "merchant" else t
 
 
 # ---------------------------------------------------------------- faction wars (galaxy_design.md 6-3)
@@ -1138,6 +1207,8 @@ func _end_war() -> Dictionary:
 	var at := int(war["end"])
 	if int(war["counter"]) == 1:
 		ev["held"] = int(war["wins"]) >= GalaxyRules.WAR_FIGHTS
+		if ev["held"]:
+			add_end("counter_held")
 		if not ev["held"] and control.has(sys):
 			control[sys]["pct"] = mini(int(control[sys]["pct"]), GalaxyRules.COUNTER_LOST_PCT)
 		war = {}
@@ -1154,6 +1225,8 @@ func _end_war() -> Dictionary:
 			add_control(sys, GalaxyRules.WAR_LOST_CONTROL, at)
 	var mine_won := (side == "atk" and atk_won) or (side == "def" and not atk_won)
 	ev["mine_won"] = mine_won
+	if side == "def" and mine_won:
+		add_end("war_defended")
 	if side != "" and mine_won:
 		var friend := str(war[side])
 		var foe := str(war["def" if side == "atk" else "atk"])
@@ -1385,7 +1458,8 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 	var hurt := FleetRules.damaged_count(outcome, escorts_back.size())
 	for k in hurt:
 		var i: int = escorts_back[k]
-		fleet[i]["repair"] = now_unix + int(escort_defs.get(str(fleet[i]["id"]), {}).get("repair_sec", 1200))
+		var rsec := float(escort_defs.get(str(fleet[i]["id"]), {}).get("repair_sec", 1200))
+		fleet[i]["repair"] = now_unix + int(rsec * (1.0 - GalaxyRules.DOCK_REPAIR_OFF if docked_managed() else 1.0))
 		damaged.append(i)
 	var node_id := str(def.get("node", ""))
 	if not node_id.is_empty() and outcome != MissionRules.OUTCOME_FAIL and not nodes.has(node_id) \
@@ -1397,6 +1471,8 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 		if GalaxyRules.FACTIONS.has(owner):
 			add_rep(owner, GalaxyRules.TAKE_REP)
 			rep_gain[owner] = GalaxyRules.TAKE_REP
+		else:
+			add_end("free_node")
 	var war_gain := 0
 	if bool(def.get("war", false)) and not war.is_empty() and outcome != MissionRules.OUTCOME_FAIL:
 		war_gain = 2 if outcome == MissionRules.OUTCOME_GREAT else 1
@@ -1411,6 +1487,7 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 		var delta := int(GalaxyRules.CONTROL_GAIN["mission"])
 		if bool(def.get("siege", false)):
 			delta = int(GalaxyRules.CONTROL_SIEGE.get(outcome, 0))
+			add_end("siege_win")
 			var sowner := system_owner(sys_id)
 			if GalaxyRules.FACTIONS.has(sowner):
 				add_rep(sowner, GalaxyRules.SIEGE_REP)
@@ -1433,6 +1510,12 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 		missions.add_story_flag(rw["story_flag"])
 	if outcome != MissionRules.OUTCOME_FAIL:
 		missions.record_clear(entry["mission_id"])
+		if not giver.is_empty() and GalaxyRules.is_friendly(rep(giver)):
+			add_end("friend_job")
+		if str(def.get("type", "")) == "rescue":
+			add_end("rescue")
+	if ending_pending() and ending_choices().size() == 1:
+		choose_ending(str(ending_choices()[0]))   # a clear leaning: that ending
 	var gain := MissionRules.exp_gain(def, outcome)
 	var level_ups := {}
 	for crew_id in entry["crew"]:
@@ -1663,6 +1746,11 @@ func _apply_voyage(r: Dictionary) -> void:
 	progress["notoriety"] = clampi(int(progress.get("notoriety", 0)) + int(r["notoriety_delta"]), 0,
 		VoyageRules.NOTORIETY_MAX)
 	progress["voyages"] = int(progress.get("voyages", 0)) + 1
+	if str(r["role"]) == VoyageRules.TRADE and str(r["outcome"]) != VoyageRules.OUTCOME_FAIL \
+			and str(r["outcome"]) != VoyageRules.OUTCOME_ROBBED:
+		progress["trade_voyages"] = int(progress.get("trade_voyages", 0)) + 1
+		if int(progress["trade_voyages"]) % GalaxyRules.TRADE_VOYAGES_PER_POINT == 0:
+			add_end("trade_voyages")
 	var vr := GalaxyRules.voyage_rep(str(r["role"]), str(r["outcome"]))
 	for f in vr:
 		add_rep(f, int(vr[f]))
@@ -2111,3 +2199,62 @@ func equip_best(crew_id: String) -> int:
 func _gear_score(item_id: String) -> float:
 	var def: Dictionary = item_defs.get(item_id, {})
 	return float(def.get("power", 0.0)) * 10.0 + float(def.get("work", 0.0)) * 10.0 + float(def.get("grade", 0)) * 0.01
+
+
+# ---------------------------------------------------------------- ending leanings (galaxy_extras_design.md 2)
+
+func end_score(kind: String) -> int:
+	return int(progress.get("end_" + kind, 0))
+
+
+func end_scores() -> Dictionary:
+	var out := {}
+	for k in GalaxyRules.END_KINDS:
+		out[k] = end_score(k)
+	return out
+
+
+# Points never go down. Crossing 20 or 50 queues a Mochi line.
+func add_end(event: String, times: int = 1) -> void:
+	if times <= 0 or not GalaxyRules.END_POINTS.has(event):
+		return
+	var kind := str(GalaxyRules.END_POINTS[event][0])
+	var before := end_score(kind)
+	var after := before + int(GalaxyRules.END_POINTS[event][1]) * times
+	progress["end_" + kind] = after
+	for at in GalaxyRules.END_LINES:
+		if before < int(at) and after >= int(at):
+			end_lines.append({"kind": kind, "at": int(at)})
+
+
+# The leaning now ("" while every score is 0).
+func leaning() -> String:
+	var best := ""
+	for k in GalaxyRules.END_KINDS:
+		if end_score(k) > 0 and (best == "" or end_score(k) > end_score(best)):
+			best = k
+	return best
+
+
+func voyage_log_open() -> bool:
+	return layout.chapter >= GalaxyRules.END_LOG_CHAPTER
+
+
+func ending_kind() -> String:
+	var e := int(progress.get("ending", 0))
+	return str(GalaxyRules.END_KINDS[e - 1]) if e >= 1 and e <= GalaxyRules.END_KINDS.size() else ""
+
+
+func ending_pending() -> bool:
+	return missions.has_story_flag("ch6_clear") and int(progress.get("ending", 0)) == 0
+
+
+func ending_choices() -> Array:
+	return GalaxyRules.ending_choices(end_scores())
+
+
+func choose_ending(kind: String) -> int:
+	if not ending_pending() or not ending_choices().has(kind):
+		return ERR_ENDING
+	progress["ending"] = GalaxyRules.END_KINDS.find(kind) + 1
+	return OK

@@ -122,6 +122,7 @@ var game_node: Node          # Game autoload (save signals); tests may set a sta
 var _saved_label: Label      # "saved" for 1 s after a save that followed the player's clicks
 var _saved_left := 0.0
 var _quit_dialog: Control    # save failed on close: retry / quit anyway / go back
+var _ending_asked := false   # ending choice popup shown this session
 
 
 func _ready() -> void:
@@ -237,6 +238,11 @@ func slow_refresh() -> void:
 		_rebuild_summon_page()
 	_refresh_badges()
 	_refresh_tutorial()
+	while not state.end_lines.is_empty():
+		var ln: Dictionary = state.end_lines.pop_front()
+		say("end.line.%s.%d" % [ln["kind"], int(ln["at"])])
+	if state.ending_pending() and _popups.is_empty() and _battle == null and not _ending_asked:
+		show_ending_choice()
 	if _since_status >= HINT_AFTER_SEC and _popups.is_empty() and _battle == null and not TutorialRules.active(state):
 		_status_label.text = "%s %s" % [tr("ui.mochi"), tr(HintModel.hint_key(state, now()))]
 
@@ -1237,6 +1243,10 @@ func _rebuild_galaxy_col() -> void:
 	sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	tabs.add_child(sl)
+	if state.voyage_log_open():
+		var lb := UiKit.button(tr("ui.end_log"), show_voyage_log)
+		lb.set_meta("voyage_log", true)
+		tabs.add_child(lb)
 	_galaxy_col.add_child(tabs)
 	_war_rows()
 	var map := SectorMap.new()
@@ -1259,6 +1269,11 @@ func _rebuild_galaxy_col() -> void:
 		ol += "  ·  " + _rep_text(owner)
 	_galaxy_col.add_child(UiKit.label(ol, Palette.TEXT_DIM))
 	_control_rows(owner)
+	var key_ch := state.system_chapter(galaxy_pick)
+	if state.key_system(key_ch) == galaxy_pick and mission_key_locked(key_ch):  # galaxy_extras_design.md 3
+		var kl := UiKit.wrap_label(tr("ui.key_line") % [state.control_of(galaxy_pick), GalaxyRules.KEY_CONTROL], Palette.SELECT)
+		kl.set_meta("key", galaxy_pick)
+		_galaxy_col.add_child(kl)
 	if state.traveling():
 		_galaxy_col.add_child(UiKit.label(tr("ui.galaxy_traveling") % [_system_name(state.travel_target()),
 			MainScreenModel.format_duration(state.travel_left(now()))], Palette.GLOW))
@@ -1268,8 +1283,10 @@ func _rebuild_galaxy_col() -> void:
 			names.append(tr(str(state.mission_defs[id].get("name_key", id))))
 		if not names.is_empty():
 			_galaxy_col.add_child(UiKit.wrap_label(tr("ui.galaxy_board_away") + ": " + ", ".join(names), Palette.TEXT_DIM))
-		var tb := UiKit.wide(UiKit.button(tr("ui.galaxy_travel") % [int(GalaxyRules.TRAVEL_FUEL),
-			MainScreenModel.format_duration(GalaxyRules.TRAVEL_SEC)], travel_to.bind(galaxy_pick),
+		var tt := tr("ui.galaxy_travel_free") % MainScreenModel.format_duration(GalaxyRules.TRAVEL_SEC / 2) \
+			if state.free_lane(galaxy_pick) else tr("ui.galaxy_travel") % [int(GalaxyRules.TRAVEL_FUEL),
+			MainScreenModel.format_duration(GalaxyRules.TRAVEL_SEC)]
+		var tb := UiKit.wide(UiKit.button(tt, travel_to.bind(galaxy_pick),
 			state.can_travel(galaxy_pick) == GameState.ERR_TRAVEL))
 		tb.set_meta("travel", galaxy_pick)
 		_galaxy_col.add_child(UiKit.primary(tb) if state.can_travel(galaxy_pick) == GameState.OK else tb)
@@ -2435,6 +2452,12 @@ func _rebuild_shop_page() -> void:
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.clip_text = true
 		h.add_child(info)
+		var off := state.deco_discount(str(d["style"]))
+		if d["source"] == "shop" and off > 0.0:  # managed-system discount (galaxy_extras_design.md 1)
+			var tag := UiKit.label(tr("ui.deco_off") % [int(round(off * 100.0)), int(state.deco_base_price(str(d["deco_id"])))],
+				Palette.OK)
+			tag.set_meta("deco_off", d["deco_id"])
+			h.add_child(tag)
 		if d["source"] == "shop":
 			var b := UiKit.button("%s %s" % [tr("ui.buy"), UiKit.cost_text(self, d["price"])], buy.bind(d["deco_id"]),
 				d["error"] != GameState.OK)
@@ -2538,6 +2561,8 @@ func _show_next_popup() -> void:
 			_popup_item(box, p["data"])
 		"collect":
 			_popup_collect(box, p["data"])
+		"ending":
+			_popup_ending(box, p["lines"])
 		_:
 			for line in p["lines"]:
 				box.add_child(UiKit.wrap_label(str(line)))
@@ -3384,3 +3409,61 @@ func quit_dialog_choose(choice: String) -> void:
 				game_node.call("try_quit")   # fails again -> this dialog comes back
 		"quit":
 			get_tree().quit()
+
+
+# ---------------------------------------------------------------- voyage log and ending (galaxy_extras_design.md 2)
+
+func mission_key_locked(chapter: int) -> bool:
+	for id in state.mission_defs:
+		var d: Dictionary = state.mission_defs[id]
+		if str(d.get("type", "")) == "boss" and int(d.get("chapter", 0)) == chapter:
+			return state.boss_locked(d)
+	return false
+
+
+func voyage_log_lines() -> Array:
+	var lines: Array = []
+	var top := 1
+	for k in GalaxyRules.END_KINDS:
+		top = maxi(top, state.end_score(k))
+	for k in GalaxyRules.END_KINDS:
+		var n := state.end_score(k)
+		lines.append("%s  %s  %d" % [tr("end.kind." + k), "|".repeat(int(round(20.0 * n / top))) if n > 0 else "-", n])
+	var lean := state.leaning()
+	lines.append(tr("ui.end_log_lean") % tr("end.kind." + lean) if lean != "" else tr("ui.end_log_none"))
+	lines.append(tr("ui.end_log_help"))
+	return lines
+
+
+func show_voyage_log() -> void:
+	_queue_popup(tr("ui.end_log"), voyage_log_lines())
+
+
+# Act 6 boss beaten with two close leanings: the player picks (a clear leaning is set when the boss is claimed).
+func show_ending_choice() -> void:
+	_ending_asked = true
+	var lines: Array = [tr("ui.ending_pick")]
+	for k in state.ending_choices():
+		lines.append("%s (%d): %s" % [tr("end.kind." + str(k)), state.end_score(str(k)), tr("end.bonus." + str(k))])
+	_popups.append({"title": tr("ui.ending_title"), "lines": lines, "kind": "ending"})
+	if _popups.size() == 1:
+		_show_next_popup()
+
+
+func _popup_ending(box: VBoxContainer, lines: Array) -> void:
+	for line in lines:
+		box.add_child(UiKit.wrap_label(str(line)))
+	var row := UiKit.hrow()
+	for k in state.ending_choices():
+		var b := UiKit.primary(UiKit.button(tr("end.kind." + str(k)), pick_ending.bind(str(k))))
+		b.set_meta("ending", str(k))
+		row.add_child(b)
+	box.add_child(row)
+
+
+func pick_ending(kind: String) -> int:
+	var err := state.choose_ending(kind)
+	if err == GameState.OK:
+		close_popup()
+		_queue_popup(tr("end.title." + kind), [tr("end.text." + kind), tr("end.bonus." + kind)])
+	return err

@@ -152,6 +152,38 @@ const SIEGE_SEC_PER_ACT := 300
 const SIEGE_REP := -10              # the owner does not like it
 const SIEGE_SHIPS := 4              # show only: the owner's flagship group
 const MANAGER_NODE_MULT := 1.10     # my nodes in a managed system
+# v3.9-a manager perks (galaxy_extras_design.md 1): decoration discount by the system's first owner's style
+const STYLE_OF_FACTION := {"union": "ruin", "colony": "organic", "authority": "tech", "company": "neon", "rift": "void",
+	"raven": "ruin", "pirate": "ruin"}
+const MANAGER_DECO_OFF := 0.10
+const PACT_DECO_OFF := 0.05
+const MANAGER_DECO_CAP := 0.30
+const DOCK_REPAIR_OFF := 0.25       # escort repair time and scrap while docked at a managed system
+const KEY_CONTROL := 30             # act 2+ boss shows once its key system reaches this control (section 3)
+# v3.9-a ending leanings (section 2): event -> [kind, points]
+const END_KINDS := ["pioneer", "merchant", "guardian"]
+const END_POINTS := {"siege_win": ["pioneer", 3], "new_sector": ["pioneer", 2], "free_node": ["pioneer", 1],
+	"manager": ["pioneer", 5], "pact": ["merchant", 5], "trade_voyages": ["merchant", 1], "toll": ["merchant", 1],
+	"friend_job": ["merchant", 1], "counter_held": ["guardian", 5], "raid_held": ["guardian", 1], "rescue": ["guardian", 1],
+	"war_defended": ["guardian", 3]}
+const END_LINES := [20, 50]         # Mochi says a line the first time a leaning passes these
+const END_TIE := 5                  # top two this close: the player picks
+const END_LOG_CHAPTER := 3          # voyage log button from act 3
+const TRADE_VOYAGES_PER_POINT := 5
+const TOLL_CREDITS_PER_POINT := 1000
+const ENDLESS_NODE := 0.10          # after the ending: pioneer nodes +10%, merchant toll +20%, guardian garrison +30%
+const ENDLESS_TOLL := 0.20
+const ENDLESS_GARRISON := 0.30
+
+
+# Kinds whose ending can be picked: the top one, or the top two when within END_TIE.
+static func ending_choices(scores: Dictionary) -> Array:
+	var kinds: Array = END_KINDS.duplicate()
+	kinds.sort_custom(func(a, b) -> bool: return int(scores.get(a, 0)) > int(scores.get(b, 0)))
+	var out: Array = [kinds[0]]
+	if int(scores.get(kinds[0], 0)) - int(scores.get(kinds[1], 0)) <= END_TIE:
+		out.append(kinds[1])
+	return out
 const TOLL_PER_HOUR := 200.0        # credits x act factor, stored up to NODE_CAP_SEC like a node
 const PACT_TOLL_SHARE := 0.5        # alliance pact: half the toll, the owner keeps the system
 const PACT_REP := 10

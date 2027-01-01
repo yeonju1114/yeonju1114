@@ -221,6 +221,12 @@ def check_galaxy_rules(root: Path) -> list:
     systems = {s["id"]: s for s in gal.get("systems", [])}
     if gal.get("start_system") not in systems:
         errors.append(f"galaxy.json: start_system {gal.get('start_system')} unknown")
+    bosses = {m["chapter"]: m.get("system") for m in load(root / "data" / "mission.json").get("missions", [])
+              if m.get("type") == "boss"}
+    for sec in sectors.values():  # v3.9-a key system = the system of that act's boss (act 1 has none)
+        key = sec.get("key_system")
+        if sec["chapter"] >= 2 and key != bosses.get(sec["chapter"]):
+            errors.append(f"galaxy.json: {sec['id']} key_system {key} is not the act {sec['chapter']} boss system")
     for f in factions.values():
         if f["ship"] not in ships:
             errors.append(f"faction.json: {f['id']} ship {f['ship']} not in npc_ship.json")

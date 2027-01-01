@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["tutorial", "ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "galaxy_control", "galaxy_war", "galaxy_act5", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle", "siege_battle", "war_battle"]
+var _steps: Array = ["tutorial", "ship", "build", "hull", "room", "deco", "crew", "story", "end_log", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "galaxy_control", "galaxy_war", "galaxy_act5", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle", "siege_battle", "war_battle"]
 var _wait := 1.5
 var _count := 0
 
@@ -68,6 +68,14 @@ func _show(screen: Node, step: String) -> void:
 		"story":
 			if not screen.state.crew_roster.ids().is_empty():
 				screen.show_crew_info(screen.state.crew_roster.ids()[0])
+		"end_log":  # v3.9-a voyage log with a few leaning points
+			if screen.has_popup():
+				screen.close_popup()
+			screen.state.add_end("siege_win", 7)
+			screen.state.add_end("pact")
+			screen.state.add_end("war_defended", 2)
+			screen.state.add_end("raid_held", 4)
+			screen.show_voyage_log()
 		"crewlist":
 			if screen.has_popup():
 				screen.close_popup()
