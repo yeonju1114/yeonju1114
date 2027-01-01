@@ -289,3 +289,78 @@ func _sheet_economy(S: Dictionary) -> void:
 	for e in S["fixes"]:
 		_txt(Vector2(r.position.x + 18, yy), "• " + str(e), 13, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 420)
 		yy += 26
+
+
+# ---------------------------------------------------------------- d. first 30 minutes: steps, pointer, tab unlocks
+func _sheet_onboarding(S: Dictionary) -> void:
+	var r := Rect2(24, 70, 380, 620)
+	_panel(r, S["p1"])
+	var y := r.position.y + 62
+	for i in S["steps"].size():
+		var e: Array = S["steps"][i]
+		var done: bool = i < 3
+		var cur: bool = i == 3
+		var row := Rect2(r.position.x + 12, y - 20, 356, 50)
+		draw_rect(row, Color("#2a2410") if cur else ROW)
+		if cur:
+			draw_rect(row, GOLD, false, 2)
+		draw_circle(row.position + Vector2(18, 25), 10, OKC if done else (GOLD if cur else Color("#3a425c")))
+		_txt(row.position + Vector2(8, 30), str(i + 1), 12, NAVY, HORIZONTAL_ALIGNMENT_CENTER, 20)
+		_txt(row.position + Vector2(38, 22), str(e[1]), 14, DIM if done else CREAM)
+		_txt(row.position + Vector2(38, 42), "%s · %s" % [e[0], e[2]], 12, DIM)
+		y += 56
+	# 2. mock screen
+	r = Rect2(420, 70, 560, 620)
+	_panel(r, S["p2"])
+	var scr := Rect2(r.position + Vector2(16, 50), Vector2(528, 420))
+	draw_rect(scr, Color("#0a0e1c"))
+	for cx in 6:
+		for cy in 3:
+			var cell := Rect2(scr.position + Vector2(70 + cx * 66, 110 + cy * 66), Vector2(60, 60))
+			draw_rect(cell, Color("#3a3028") if cx < 3 else Color("#1a1e2a"))
+			draw_rect(cell, Color("#5a4a3a"), false, 1)
+	draw_rect(Rect2(scr.position + Vector2(70, 110), Vector2(124, 60)), Color("#6a5a3a"))
+	_txt(scr.position + Vector2(70, 146), S["room"], 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 124)
+	draw_rect(scr, Color(0, 0, 0, 0.35))
+	var tgt := Rect2(scr.position + Vector2(268, 110), Vector2(60, 60))
+	draw_rect(tgt, Color("#1a1e2a"))
+	_txt(tgt.position + Vector2(0, 38), "+", 26, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 60, true)
+	draw_rect(tgt.grow(6), GOLD, false, 3)
+	draw_colored_polygon(PackedVector2Array([tgt.get_center() + Vector2(0, -52), tgt.get_center() + Vector2(-12, -72),
+		tgt.get_center() + Vector2(12, -72)]), GOLD)
+	var bub := Rect2(scr.position + Vector2(14, 310), Vector2(360, 84))
+	draw_rect(bub, Color("#22203a"))
+	draw_rect(bub, FCOL["rift"], false, 2)
+	draw_rect(Rect2(bub.position + Vector2(10, 14), Vector2(54, 44)), Color("#dff4ff"))
+	_txt(bub.position + Vector2(10, 44), "^ ^", 18, Color("#2a6ad0"), HORIZONTAL_ALIGNMENT_CENTER, 54, true)
+	_txt(bub.position + Vector2(76, 30), str(S["mochi"][0]), 14, CREAM)
+	_txt(bub.position + Vector2(76, 54), str(S["mochi"][1]), 14, CREAM)
+	var todo := Rect2(scr.end - Vector2(170, 410), Vector2(160, 30))
+	draw_rect(todo, PANEL)
+	draw_rect(todo, GOLD, false, 1)
+	_txt(todo.position + Vector2(0, 21), str(S["todo"]), 13, GOLD, HORIZONTAL_ALIGNMENT_CENTER, 160)
+	var tabs: Array = S["tabs"]
+	var tw := 528.0 / tabs.size()
+	for i in tabs.size():
+		var t: Array = tabs[i]
+		var tr_ := Rect2(Vector2(scr.position.x + i * tw, scr.end.y + 10), Vector2(tw - 4, 44))
+		var open := bool(t[1])
+		draw_rect(tr_, ROW if open else Color("#12162a"))
+		_txt(tr_.position + Vector2(0, 28), str(t[0]), 12, CREAM if open else Color(DIM, 0.5), HORIZONTAL_ALIGNMENT_CENTER, tw - 4)
+		if not open:
+			_lock(tr_.position + Vector2(tw - 14, 12), Color(DIM, 0.6))
+		if str(t[2]) != "":
+			draw_rect(Rect2(tr_.position + Vector2(2, -8), Vector2(30, 14)), WARN)
+			_txt(tr_.position + Vector2(2, 3), str(t[2]), 10, NAVY, HORIZONTAL_ALIGNMENT_CENTER, 30)
+	y = r.position.y + 560
+	for s in S["screen_notes"]:
+		_txt(Vector2(r.position.x + 18, y), "• " + str(s), 13, DIM, HORIZONTAL_ALIGNMENT_LEFT, 530)
+		y += 22
+	# 3. tab unlocks
+	r = Rect2(996, 70, 260, 620)
+	_panel(r, S["p3"])
+	y = r.position.y + 64
+	for e in S["unlocks"]:
+		_txt(Vector2(r.position.x + 16, y), str(e[0]), 14, GOLD)
+		_txt(Vector2(r.position.x + 16, y + 20), str(e[1]), 13, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 230)
+		y += 52
