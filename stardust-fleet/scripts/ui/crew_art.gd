@@ -70,6 +70,7 @@ static func look_for(def: Dictionary) -> Dictionary:
 		"deco": posmod(int(parts.get("deco", 0)), PARTS),
 		"identity": str(def.get("identity", "")),
 		"body": def.get("body", {}) if def.get("body") is Dictionary else {},
+		"look_slots": def.get("look_slots", {}) if def.get("look_slots") is Dictionary else {},
 	}
 
 
@@ -105,6 +106,17 @@ static func figure_params(look: Dictionary) -> Dictionary:
 	c["marks"] = (DECO_MARKS[race][deco] as Array).duplicate()
 	if race == "human" or race == "demon" or race == "cyborg":
 		c["expr"] = EXPRESSIONS[(head + deco) % EXPRESSIONS.size()]
+	var ls: Dictionary = look.get("look_slots", {})
+	if not ls.is_empty() and not CrewFigure.HERO32.has(str(look.get("identity", ""))):  # v3.9-b gacha look slots
+		c["hair_style"] = str(ls.get("hair", c.get("hair_style", "short")))
+		c["hair"] = FEATURE[race][head] if race in ["human", "demon", "cyborg"] else Color("#d8d0c0")
+		var mk := str(ls.get("mark", ""))
+		if mk == "goggles":
+			(c["marks"] as Array).append("goggles")
+		elif mk != "":
+			c["face_marks"] = [mk]
+		if ls.has("prop"):
+			c["prop"] = str(ls["prop"])
 	var body: Dictionary = look.get("body", {})
 	if body.is_empty():
 		var variants: Array = CrewFigure.RANGE31[race]

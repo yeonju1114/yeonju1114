@@ -876,3 +876,11 @@ end.line.merchant.20,모치: 장부가 두꺼워졌어요. 장사 체질인가 �
 end.line.merchant.50,모치: 항로마다 우리 이름이 붙은 가게가 있어요!,Mochi: There's a shop with our name on every lane!,v3.9-a
 end.line.guardian.20,"모치: 우리 거점, 한 번도 안 뺏겼어요.",Mochi: Not one of our nodes has fallen.,v3.9-a
 end.line.guardian.50,모치: 이 근처 해적들이 우리 깃발을 보면 돌아간대요.,Mochi: Pirates around here turn back when they see our flag.,v3.9-a
+ui.part_tier_name,%s %d단계,%s tier %d,v3.9-b
+ui.merge_title,부품 합성 (작업장 Lv%d: 그 단계까지 만들 수 있어요),Part merge (workshop Lv%d: up to that tier),v3.9-b
+ui.merge,%d단계로 합성 %s,Merge to tier %d %s,v3.9-b
+ui.merge_rule,"같은 부품·같은 단계 2개를 합쳐요. 장착한 부품은 떼어야 해요. %d막부터, 작업장 Lv%d 필요.","Two of the same part and tier. Unmount first. From act %d, workshop Lv%d.",v3.9-b
+ui.merge_none,보관 중인 부품이 없어요.,No parts in storage.,v3.9-b
+msg.part_merged,합성 완료: %s,Merged: %s,v3.9-b
+ui.err.merge,합성할 수 없어요. 떼어 둔 같은 부품 2개와 막·작업장 레벨을 확인해 주세요.,"Can't merge: need two unmounted, and the act and workshop level.",v3.9-b
+ui.err.ending,지금은 그 엔딩을 고를 수 없어요.,That ending can't be picked now.,v3.9-b

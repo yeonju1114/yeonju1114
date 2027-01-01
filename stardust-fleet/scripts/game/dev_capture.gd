@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["tutorial", "ship", "build", "hull", "room", "deco", "crew", "story", "end_log", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "galaxy_control", "galaxy_war", "galaxy_act5", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle", "siege_battle", "war_battle"]
+var _steps: Array = ["tutorial", "ship", "build", "hull", "room", "deco", "crew", "story", "end_log", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "galaxy_control", "galaxy_war", "galaxy_act5", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "part_merge", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle", "siege_battle", "war_battle"]
 var _wait := 1.5
 var _count := 0
 
@@ -139,6 +139,12 @@ func _show(screen: Node, step: String) -> void:
 			screen.state.outfit.add_item("item_armor_02", 1)
 			screen.open_gear(screen.state.crew_roster.ids()[0])
 			screen.preview_item("item_weapon_02")
+		"part_merge":  # v3.9-b: exterior page scrolled down to the merge rows
+			screen.open_page("exterior")
+			var sc = screen._page_lists["exterior"].get_parent()
+			await get_tree().process_frame
+			if sc is ScrollContainer:
+				sc.scroll_vertical = 100000
 		"mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior":
 			if screen.has_popup():
 				screen.close_popup()
@@ -254,6 +260,8 @@ func _setup_demo(screen: Node) -> void:
 	g.buy_decoration("deco_lamp_01")
 	g.place_decoration(yard, 0, "deco_lamp_01")
 	g.resources["credit"] = BigNum.from_float(1200.0)
+	g.outfit.add_item("part_turret_01", 2)   # v3.9-b: a pair to merge and a tier 2 part in storage
+	g.outfit.add_item("part_solar_01@2", 1)
 	var now := int(Time.get_unix_time_from_system())
 	g.set_voyage_role(VoyageRules.TRADE)
 	g.progress["next_voyage_unix"] = now - VoyageRules.VOYAGE_SEC * 2

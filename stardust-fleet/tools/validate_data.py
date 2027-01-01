@@ -69,6 +69,34 @@ def check_crew_rules(root: Path) -> list:
         id_race = c["id"].split("_")[1] if "_" in c["id"] else ""
         if id_race != c.get("race"):
             errors.append(f"crew.json: {c['id']} id race part must equal race")
+        errors += check_look_slots(c)
+    return errors
+
+
+def check_look_slots(c: dict) -> list:
+    """v3.9-b: gacha crew carry look_slots from tools/gen_crew_looks.py tables; leads never do."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("gen_crew_looks", Path(__file__).resolve().parent / "gen_crew_looks.py")
+    gen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen)
+    ls = c.get("look_slots")
+    if c.get("identity"):
+        return [f"crew.json: {c['id']} is a lead and must not have look_slots"] if ls else []
+    if not ls:
+        return [f"crew.json: {c['id']} needs look_slots (python3 tools/gen_crew_looks.py)"]
+    errors = []
+    race, grade = c["race"], c["grade"]
+    if race not in gen.HAIR.get(ls["hair"], []):
+        errors.append(f"crew.json: {c['id']} hair {ls['hair']} not for {race}")
+    races, min_grade = gen.MARKS[ls["mark"]]
+    if (races is not None and race not in races) or grade < min_grade:
+        errors.append(f"crew.json: {c['id']} mark {ls['mark']} not for {race} grade {grade}")
+    common = {k: g for k, g in gen.COMMON_PROPS}
+    if ls["prop"] in common:
+        if grade < common[ls["prop"]]:
+            errors.append(f"crew.json: {c['id']} prop {ls['prop']} needs grade {common[ls['prop']]}")
+    elif ls["prop"] not in gen.ROLE_PROPS.get(c["role"], []):
+        errors.append(f"crew.json: {c['id']} prop {ls['prop']} is not a {c['role']} prop")
     return errors
 
 

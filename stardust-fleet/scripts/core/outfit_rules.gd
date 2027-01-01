@@ -43,6 +43,37 @@ const DROPS := {
 }
 
 
+# v3.9-b part tiers (parts_props_design.md 1): two of the same part and tier + cost -> one of the next tier.
+# A tier 2+ part is kept under "<part id>@<tier>" in items and parts; a plain id is tier 1 (old saves).
+const TIER_MAX := 4
+const TIER_MULT := [1.0, 1.8, 3.0, 4.5]
+const TIER_COLORS := ["#9a9ea6", "#6cc36a", "#4f8fe0", "#f2c24a"]   # grey, green, blue, gold (card grades)
+const MERGE_COST := {2: {"credit": 600, "item_alloy_01": 6, "item_circuit_01": 1},
+	3: {"credit": 2400, "item_alloy_01": 12, "item_circuit_01": 4},
+	4: {"credit": 9000, "item_circuit_01": 8, "item_crystal_01": 3}}
+const MERGE_CHAPTER := {2: 2, 3: 4, 4: 5}   # tier -> act it opens; the workshop level must reach the tier too
+const RATE_CAP := {"interval": 0.30, "production": 0.15, "salvage": 0.60}   # per part, after the tier multiplier
+
+
+static func part_base(key: String) -> String:
+	return key.get_slice("@", 0)
+
+
+static func part_tier(key: String) -> int:
+	return clampi(int(key.get_slice("@", 1)), 1, TIER_MAX) if key.contains("@") else 1
+
+
+static func part_key(base: String, tier: int) -> String:
+	return base if tier <= 1 else "%s@%d" % [base, tier]
+
+
+# Effect of one part at its tier (rate effects capped).
+static func part_value(def: Dictionary, tier: int) -> float:
+	var v := float(def.get("value", 0.0)) * float(TIER_MULT[clampi(tier, 1, TIER_MAX) - 1])
+	var key := str(def.get("effect", ""))
+	return minf(v, float(RATE_CAP[key])) if RATE_CAP.has(key) else v
+
+
 static func part_slots(ship_tier: int) -> int:
 	return PART_SLOTS_BASE + maxi(ship_tier, 1)
 
@@ -51,10 +82,10 @@ static func part_slots(ship_tier: int) -> int:
 static func part_effects(parts: Array, part_defs: Dictionary) -> Dictionary:
 	var fx := {"interval": 0.0, "cargo": 0.0, "power": 0.0, "guard": 0.0, "production": 0.0, "salvage": 0.0}
 	for part_id in parts:
-		var def: Dictionary = part_defs.get(part_id, {})
+		var def: Dictionary = part_defs.get(part_base(str(part_id)), {})
 		var key := str(def.get("effect", ""))
 		if fx.has(key):
-			fx[key] += float(def.get("value", 0.0))
+			fx[key] += part_value(def, part_tier(str(part_id)))
 	return fx
 
 

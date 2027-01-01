@@ -377,6 +377,8 @@ static func _head(ci: CanvasItem, c: Vector2, race: String, skin: Color, d: Dict
 				ci.draw_circle(c + Vector2(-4.6, -3.6), 1.6, hair)
 			"wild", "spiky", "mohawk", "undercut", "buns", "low_bun", "swept":
 				_hair_v32(ci, c, style, hair)
+			"crop_tail", "slick", "braid":
+				_hair_v39(ci, c, style, hair)
 			"gray":
 				_poly(ci, [c + Vector2(-4.3, 0), c + Vector2(-3.8, -4.6), c + Vector2(0, -5.8), c + Vector2(3.8, -4.6),
 					c + Vector2(4.3, 0), c + Vector2(3, -3.6), c + Vector2(-3, -3.6)], Color("#b8b4ae"))
@@ -404,6 +406,9 @@ static func _head(ci: CanvasItem, c: Vector2, race: String, skin: Color, d: Dict
 			if race == "demon":
 				for side in [-1.0, 1.0]:
 					_poly(ci, [c + Vector2(side * 3, -5.4), c + Vector2(side * 7, -10), c + Vector2(side * 4.6, -4.6)], Color("#3a2a2a"))
+	if not helmet:
+		_race_hair_v39(ci, c, race, str(d.get("hair_style", "")), d)
+	_marks_v39(ci, c, race, d)
 	# personal marks on top
 	if marks.has("goggles") and not helmet:
 		_rect(ci, Rect2(c.x - 4, c.y - 4.8, 8, 1.8), Color("#3a3036"))
@@ -734,8 +739,131 @@ static func _face(ci: CanvasItem, c: Vector2, race: String, d: Dictionary) -> vo
 		ci.draw_circle(c + Vector2(2.6, 1.2), 0.6, Color(1, 0.4, 0.4, 0.35))
 
 
+# ---- v3.9-b gacha look slots (parts_props_design.md 2): hair 12, face marks 10, props 15 (original shapes)
+
+static func _hair_v39(ci: CanvasItem, c: Vector2, style: String, hair: Color) -> void:
+	match style:
+		"crop_tail":  # shaved sides, short top, small tail at the back
+			_poly(ci, [c + Vector2(-3.4, -3.2), c + Vector2(-2.6, -5.6), c + Vector2(0, -6.2), c + Vector2(3.4, -5.2), c + Vector2(3.8, -3),
+				c + Vector2(0, -4.4)], hair)
+			_rect(ci, Rect2(c.x - 4.4, c.y - 3.2, 0.8, 3.0), hair.darkened(0.35))
+			ci.draw_circle(c + Vector2(-4.8, 0.6), 1.2, hair)
+		"slick":  # combed straight back
+			_poly(ci, [c + Vector2(-4.4, -0.6), c + Vector2(-4.2, -4.6), c + Vector2(-1, -6.4), c + Vector2(3.8, -5.6),
+				c + Vector2(4.4, -3.6), c + Vector2(-1, -4.4), c + Vector2(-3.4, -2)], hair)
+			ci.draw_line(c + Vector2(-2, -5.6), c + Vector2(3, -5.0), hair.lightened(0.3), 0.5)
+		"braid":  # short front, one braid down the side
+			_poly(ci, [c + Vector2(-4.2, -1.5), c + Vector2(-3.6, -4.8), c + Vector2(0, -6), c + Vector2(3.6, -4.8),
+				c + Vector2(4.2, -1.5), c + Vector2(1.5, -3.4), c + Vector2(-1.8, -3.2)], hair)
+			for k in 4:
+				ci.draw_circle(c + Vector2(-4.6 - k * 0.3, 0.2 + k * 1.6), 1.0, hair if k % 2 == 0 else hair.darkened(0.2))
+			ci.draw_circle(c + Vector2(-5.6, 6.8), 0.7, Color("#d05a5a"))
+
+
+static func _race_hair_v39(ci: CanvasItem, c: Vector2, race: String, style: String, d: Dictionary) -> void:
+	match style:
+		"antenna":
+			for side in [-1.0, 1.0]:
+				ci.draw_line(c + Vector2(side * 2.6, -4.6), c + Vector2(side * 4.2, -9.0), OUT, 0.8)
+				ci.draw_circle(c + Vector2(side * 4.2, -9.2), 0.9, Color("#ffd35f"))
+		"ear_fins":
+			for side in [-1.0, 1.0]:
+				_poly(ci, [c + Vector2(side * 3.8, -2.4), c + Vector2(side * 7.6, -4.6), c + Vector2(side * 6.4, -0.6),
+					c + Vector2(side * 4, 1.2)], Color("#6fb0c8") if race == "android" else Color("#5f9a60"))
+		"crest":
+			for k in 3:
+				_poly(ci, [c + Vector2(-2.4 + k * 2.4, -4.6), c + Vector2(-1.8 + k * 2.4, -9.0 - (k % 2) * 1.5),
+					c + Vector2(-0.6 + k * 2.4, -4.8)], Color("#e07a4a"))
+		"halo":
+			var rings := 4 if int(d.get("grade", 1)) >= 4 else 2
+			for k in rings:
+				ci.draw_arc(c + Vector2(0, -7.0 - k * 1.2), 3.2 + k * 0.9, PI + 0.2, TAU - 0.2, 12,
+					Color(0.9, 0.95, 1.0, 0.85 - k * 0.15), 0.7)
+
+
+static func _marks_v39(ci: CanvasItem, c: Vector2, race: String, d: Dictionary) -> void:
+	var fm: Array = d.get("face_marks", [])
+	if fm.has("spots"):
+		ci.draw_circle(c + Vector2(2.4, 1.0), 0.9, Color(0.35, 0.2, 0.15, 0.55))
+		ci.draw_circle(c + Vector2(3.2, 2.2), 0.5, Color(0.35, 0.2, 0.15, 0.55))
+	if fm.has("cheek_line"):
+		for side in [-1.0, 1.0]:
+			ci.draw_line(c + Vector2(side * 2.2, 0.9), c + Vector2(side * 3.6, 1.7), Color("#e0506a"), 0.6)
+	if fm.has("square_glasses"):
+		for side in [-1.0, 1.0]:
+			ci.draw_rect(Rect2(c.x + side * 1.6 - 1.2, c.y - 1.4, 2.4, 1.9), OUT, false, 0.5)
+		ci.draw_line(c + Vector2(-0.4, -0.5), c + Vector2(0.4, -0.5), OUT, 0.5)
+	if fm.has("nose_bandage"):
+		_rect(ci, Rect2(c.x - 1.2, c.y + 0.4, 2.4, 0.8), Color("#efe6d6"))
+	if fm.has("chin_scar"):
+		ci.draw_line(c + Vector2(0.8, 3.2), c + Vector2(2.2, 4.4), Color("#7a2a2a"), 0.5)
+	if fm.has("mole"):
+		ci.draw_circle(c + Vector2(-2.2, 2.2), 0.35, OUT)
+	if fm.has("lens_glow"):
+		ci.draw_circle(c + Vector2(1.8, -0.4), 1.5, Color(1.0, 0.35, 0.25, 0.35))
+		ci.draw_circle(c + Vector2(1.8, -0.4), 0.7, Color("#ff5a4a"))
+	if fm.has("glow_lines"):
+		var gc := Color(0.55, 0.95, 1.0, 0.85)
+		ci.draw_line(c + Vector2(-3.2, -3.0), c + Vector2(-1.8, 1.8), gc, 0.5)
+		ci.draw_line(c + Vector2(3.2, -3.0), c + Vector2(1.8, 1.8), gc, 0.5)
+		ci.draw_circle(c + Vector2(0, -4.2), 0.5, gc)
+	if fm.has("eyepatch") and race != "human" and race != "demon" and race != "cyborg":
+		ci.draw_colored_polygon(_ellipse(c + Vector2(-1.6, -0.4), 1.4, 1.2), Color("#1c1418"))
+
+
 static func _prop(ci: CanvasItem, kind: String, lh: Vector2, rh: Vector2, back: Vector2) -> void:
 	match kind:
+		"pickaxe":
+			ci.draw_line(rh + Vector2(0, 2), rh + Vector2(0, -9), Color("#8a5a2b"), 1.2)
+			ci.draw_arc(rh + Vector2(0, -8), 4.0, PI + 0.5, TAU - 0.5, 8, STEEL, 1.4)
+		"ore_sack":
+			ci.draw_circle(rh + Vector2(0, 4.5), 3.6, Color("#9a7a4a"))
+			ci.draw_line(rh + Vector2(-1, 1), rh + Vector2(1, 1), OUT, 0.8)
+			ci.draw_circle(rh + Vector2(1, 3.5), 0.9, Color("#c06a40"))
+		"flask":
+			_rect(ci, Rect2(rh.x - 0.7, rh.y - 1, 1.4, 2.4), Color("#d8e8f0"))
+			ci.draw_colored_polygon(PackedVector2Array([rh + Vector2(-0.7, 1.4), rh + Vector2(0.7, 1.4), rh + Vector2(2.6, 5.4),
+				rh + Vector2(-2.6, 5.4)]), Color("#7dff9a", 0.85))
+		"tongs":
+			ci.draw_line(rh, rh + Vector2(-2, 8), STEEL, 0.9)
+			ci.draw_line(rh, rh + Vector2(2, 8), STEEL, 0.9)
+			ci.draw_circle(rh + Vector2(0, 8.4), 1.0, Color("#ff9a3c"))
+		"coin_pouch":
+			ci.draw_circle(rh + Vector2(0, 3.2), 2.6, Color("#8a5a2b"))
+			ci.draw_circle(rh + Vector2(1.6, 1.2), 0.9, Color("#ffd23f"))
+		"ledger":
+			_rect(ci, Rect2(rh.x - 2.2, rh.y - 1, 4.4, 5.6), Color("#3a5a8a"))
+			ci.draw_line(rh + Vector2(-1.2, 1), rh + Vector2(1.6, 1), Color("#e8d9b8"), 0.5)
+			ci.draw_line(rh + Vector2(-1.2, 2.4), rh + Vector2(1.6, 2.4), Color("#e8d9b8"), 0.5)
+		"baton":
+			ci.draw_line(rh + Vector2(0, 1), rh + Vector2(1.5, -8), OUT, 1.8)
+			ci.draw_line(rh + Vector2(0.5, -3), rh + Vector2(1.5, -8), Color("#4fb3d9"), 1.0)
+		"shield_badge":
+			ci.draw_colored_polygon(PackedVector2Array([back + Vector2(1, 2), back + Vector2(5, 2), back + Vector2(5, 5.5),
+				back + Vector2(3, 7), back + Vector2(1, 5.5)]), Color("#c9a640"))
+		"compass":
+			ci.draw_circle(rh + Vector2(0, 2), 2.2, Color("#c9a640"))
+			ci.draw_circle(rh + Vector2(0, 2), 1.6, Color("#f4efe0"))
+			ci.draw_line(rh + Vector2(0, 2), rh + Vector2(0.8, 0.8), Color("#d0402f"), 0.5)
+		"spyglass":
+			ci.draw_line(rh, rh + Vector2(6, -4), Color("#8a5a2b"), 1.6)
+			ci.draw_line(rh + Vector2(4, -2.6), rh + Vector2(7, -4.8), Color("#c9a640"), 2.0)
+		"oil_can":
+			_rect(ci, Rect2(rh.x - 1.8, rh.y + 1, 3.6, 4), Color("#d0402f"))
+			ci.draw_line(rh + Vector2(1.8, 2), rh + Vector2(4.4, 0), OUT, 0.7)
+		"toolbox":
+			_rect(ci, Rect2(rh.x - 3.2, rh.y + 2, 6.4, 3.6), Color("#d08a2a"))
+			ci.draw_arc(rh + Vector2(0, 2), 1.4, PI, TAU, 6, OUT, 0.6)
+		"thermos":
+			_rect(ci, Rect2(rh.x - 1.2, rh.y - 1, 2.4, 6), Color("#3f8a6a"))
+			_rect(ci, Rect2(rh.x - 1.2, rh.y - 1.8, 2.4, 1.0), STEEL)
+		"lunchbox":
+			_rect(ci, Rect2(rh.x - 2.8, rh.y + 1.6, 5.6, 3.6), Color("#e0506a"))
+			ci.draw_line(rh + Vector2(-2.8, 3.2), rh + Vector2(2.8, 3.2), Color("#f4efe0"), 0.5)
+		"music_box":
+			_rect(ci, Rect2(rh.x - 2.6, rh.y + 1.4, 5.2, 3.4), Color("#8a5a8a"))
+			ci.draw_line(rh + Vector2(2.6, 2.6), rh + Vector2(4, 2.6), Color("#c9a640"), 0.6)
+			ci.draw_circle(rh + Vector2(-1.2, -1.4), 0.6, Color("#ffd23f"))
 		"lantern":
 			ci.draw_line(rh, rh + Vector2(0, 3), OUT, 0.8)
 			ci.draw_circle(rh + Vector2(0, 7), 6.0, Color(1, 0.85, 0.4, 0.18))

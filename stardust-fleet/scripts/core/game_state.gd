@@ -37,6 +37,7 @@ const ERR_SIEGE := 125           # star siege not open here (control, owner, man
 const ERR_PACT := 126            # alliance pact needs a friendly owner and the siege control
 const ERR_WAR := 127             # no war, side already picked, not in the war system or no fights left (galaxy_design.md 6-3)
 const ERR_ENDING := 128          # no ending to pick yet, or not one of the choices (galaxy_extras_design.md 2-3)
+const ERR_MERGE := 129           # part merge: top tier, tier not open yet (act / workshop level) or fewer than 2 free
 
 # NEEDS CONFIRMATION: initial proposals, tune in prototype.
 const LEVEL_COST_GROWTH := 1.10  # level-up cost = build_cost * growth^level (design.md: 1.07 ~ 1.15)
@@ -1855,7 +1856,7 @@ func part_slot_count() -> int:
 
 
 func mount_part(part_id: String) -> int:
-	if not part_defs.has(part_id):
+	if not part_defs.has(OutfitRules.part_base(part_id)):
 		return ERR_NO_DATA
 	if outfit.parts.size() >= part_slot_count():
 		return ERR_SLOTS_FULL
@@ -1865,6 +1866,48 @@ func mount_part(part_id: String) -> int:
 	while outfit.part_spots.size() < outfit.parts.size():
 		outfit.part_spots.append(-1)
 	return OK
+
+
+# ---- part merge (parts_props_design.md 1): two of the same part and tier -> next tier, no failure
+
+# OK, ERR_NO_DATA, ERR_MERGE (top tier / act / workshop / fewer than 2 unmounted) or ERR_COST.
+func can_merge_part(key: String) -> int:
+	if not part_defs.has(OutfitRules.part_base(key)):
+		return ERR_NO_DATA
+	var next := OutfitRules.part_tier(key) + 1
+	if next > OutfitRules.TIER_MAX or layout.chapter < int(OutfitRules.MERGE_CHAPTER[next]) or workshop_level() < next \
+			or outfit.available(key) < 2:
+		return ERR_MERGE
+	var cost: Dictionary = OutfitRules.MERGE_COST[next]
+	for id in cost:
+		if str(id).begins_with("item_"):
+			if outfit.available(str(id)) < int(cost[id]):
+				return ERR_COST
+		elif not get_amount(str(id)).gte(BigNum.from_float(float(cost[id]))):
+			return ERR_COST
+	return OK
+
+
+func merge_part(key: String) -> int:
+	var err := can_merge_part(key)
+	if err != OK:
+		return err
+	var next := OutfitRules.part_tier(key) + 1
+	err = _pay_mixed(OutfitRules.MERGE_COST[next], OutfitRules.part_key(OutfitRules.part_base(key), next))
+	if err == OK:
+		outfit.take_items({key: 2})
+	return err
+
+
+# Owned part stacks [{key, base, tier, owned, free}] sorted by part then tier.
+func part_stacks() -> Array:
+	var out: Array = []
+	for key in outfit.items:
+		if part_defs.has(OutfitRules.part_base(str(key))):
+			out.append({"key": str(key), "base": OutfitRules.part_base(str(key)), "tier": OutfitRules.part_tier(str(key)),
+				"owned": outfit.owned(str(key)), "free": outfit.available(str(key))})
+	out.sort_custom(func(a, b) -> bool: return a["key"] < b["key"])
+	return out
 
 
 func unmount_part(index: int) -> int:
@@ -1971,12 +2014,12 @@ func set_part_spot(part_index: int, spot: int) -> int:
 	if spot == -1:
 		outfit.part_spots[part_index] = -1
 		return OK
-	var mount := str(part_defs.get(outfit.parts[part_index], {}).get("mount", ""))
+	var mount := str(part_defs.get(OutfitRules.part_base(outfit.parts[part_index]), {}).get("mount", ""))
 	if spot < 0 or spot >= hardpoints(mount).size():
 		return ERR_BAD_SPOT
 	for i in outfit.parts.size():
 		if i != part_index and i < outfit.part_spots.size() and int(outfit.part_spots[i]) == spot \
-				and str(part_defs.get(outfit.parts[i], {}).get("mount", "")) == mount:
+				and str(part_defs.get(OutfitRules.part_base(outfit.parts[i]), {}).get("mount", "")) == mount:
 			return ERR_BAD_SPOT
 	outfit.part_spots[part_index] = spot
 	return OK

@@ -2165,8 +2165,10 @@ func _mixed_cost_text(cost: Dictionary) -> String:
 
 
 func _item_name(id: String) -> String:
-	var def: Dictionary = state.item_defs.get(id, state.part_defs.get(id, {}))
-	return tr(str(def.get("name_key", id)))
+	var base := OutfitRules.part_base(id)
+	var def: Dictionary = state.item_defs.get(id, state.part_defs.get(base, {}))
+	var name := tr(str(def.get("name_key", id)))
+	return name if OutfitRules.part_tier(id) <= 1 else tr("ui.part_tier_name") % [name, OutfitRules.part_tier(id)]
 
 
 func _gear_effect(def: Dictionary) -> String:
@@ -2326,7 +2328,7 @@ func _rebuild_exterior_page() -> void:
 		var b := UiKit.button("%s %s" % [_item_name(state.outfit.parts[i]), tr("ui.unmount")], unmount_part.bind(i))
 		b.set_meta("part_slot", i)
 		mounted.add_child(b)
-		var mount := str(state.part_defs.get(state.outfit.parts[i], {}).get("mount", ""))
+		var mount := str(state.part_defs.get(OutfitRules.part_base(state.outfit.parts[i]), {}).get("mount", ""))
 		var spots := state.hardpoints(mount)
 		if spots.size() > 1:
 			var cur := int(state.outfit.part_spots[i]) if i < state.outfit.part_spots.size() else -1
@@ -2356,6 +2358,55 @@ func _rebuild_exterior_page() -> void:
 		mb.set_meta("part_mount", id)
 		h.add_child(mb)
 		list.add_child(h)
+	_merge_rows(list)
+
+
+# Workshop merge (parts_props_design.md 1-4): owned stacks, tier 2+ mount buttons, "can merge" tag and the merge button.
+func _merge_rows(list: VBoxContainer) -> void:
+	list.add_child(UiKit.label(tr("ui.merge_title") % state.workshop_level(), Palette.SELECT))
+	var any := false
+	for st in state.part_stacks():
+		any = true
+		var key := str(st["key"])
+		var tier := int(st["tier"])
+		var def: Dictionary = state.part_defs[str(st["base"])]
+		var h := UiKit.hrow()
+		var nl := UiKit.label("%s x%d" % [_item_name(key), int(st["free"])])
+		nl.add_theme_color_override("font_color", Color(OutfitRules.TIER_COLORS[tier - 1]))
+		nl.custom_minimum_size = Vector2(300, 0)
+		h.add_child(nl)
+		var v := OutfitRules.part_value(def, tier)
+		var info := tr("part.fx." + str(def["effect"])) % (int(v) if v >= 1.0 else int(round(v * 100.0)))
+		if tier < OutfitRules.TIER_MAX:
+			var nv := OutfitRules.part_value(def, tier + 1)
+			info += "  →  " + tr("part.fx." + str(def["effect"])) % (int(nv) if nv >= 1.0 else int(round(nv * 100.0)))
+		var il := UiKit.label(info, Palette.TEXT_DIM)
+		il.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(il)
+		var err := state.can_merge_part(key)
+		if tier < OutfitRules.TIER_MAX:
+			var mg := UiKit.button(tr("ui.merge") % [tier + 1, _mixed_cost_text(OutfitRules.MERGE_COST[tier + 1])],
+				merge_part.bind(key), err != GameState.OK)
+			mg.set_meta("part_merge", key)
+			mg.custom_minimum_size = Vector2(380, 0)
+			mg.tooltip_text = tr("ui.merge_rule") % [int(OutfitRules.MERGE_CHAPTER[tier + 1]), tier + 1]
+			h.add_child(UiKit.primary(mg) if err == GameState.OK else mg)
+		if tier >= 2:
+			var mb := UiKit.button(tr("ui.mount"), mount_part.bind(key), int(st["free"]) < 1)
+			mb.set_meta("part_mount", key)
+			h.add_child(mb)
+		list.add_child(h)
+	if not any:
+		list.add_child(UiKit.label(tr("ui.merge_none"), Palette.TEXT_DIM))
+
+
+func merge_part(key: String) -> int:
+	var err := state.merge_part(key)
+	_rebuild_exterior_page()
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.part_merged", [_item_name(OutfitRules.part_key(OutfitRules.part_base(key), OutfitRules.part_tier(key) + 1))])
+	return GameState.OK
 
 
 func choose_style(style: String) -> int:

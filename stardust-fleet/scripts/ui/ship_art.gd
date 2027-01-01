@@ -189,9 +189,10 @@ static func _mast(ci: CanvasItem, origin: Vector2, cells: Array, min_r: int, t: 
 static func outfit_look(outfit: ShipOutfit, part_defs: Dictionary) -> Dictionary:
 	var parts: Array = []
 	for i in outfit.parts.size():
-		var def: Dictionary = part_defs.get(outfit.parts[i], {})
+		var def: Dictionary = part_defs.get(OutfitRules.part_base(outfit.parts[i]), {})
 		var spot := int(outfit.part_spots[i]) if i < outfit.part_spots.size() else -1
-		parts.append({"mount": str(def.get("mount", "")), "effect": str(def.get("effect", "")), "spot": spot})
+		parts.append({"mount": str(def.get("mount", "")), "effect": str(def.get("effect", "")), "spot": spot,
+			"tier": OutfitRules.part_tier(outfit.parts[i])})
 	return {"paint": outfit.paint, "parts": parts, "style": outfit.style, "name": outfit.ship_name,
 		"spots": outfit.part_spots.duplicate()}
 
@@ -295,7 +296,7 @@ static func part_anchors(origin: Vector2, layout: ShipLayout, look: Dictionary) 
 				cell = edge[sp]
 			var r := _cell_rect(origin, cell)
 			out.append({"at": Vector2(r.get_center().x, r.position.y - PLATE if mount == "top" else r.end.y + PLATE),
-				"effect": str(mine[k].get("effect", "")), "up": mount == "top", "rear": false})
+				"effect": str(mine[k].get("effect", "")), "up": mount == "top", "rear": false, "tier": int(mine[k].get("tier", 1))})
 	var top := 99999.0
 	var bottom := -99999.0
 	for cell in cells:
@@ -308,7 +309,8 @@ static func part_anchors(origin: Vector2, layout: ShipLayout, look: Dictionary) 
 		if str(p.get("mount", "")) == "rear":
 			var above := n % 2 == 0
 			var y := (top - PLATE - 10.0 - (n / 2) * 30.0) if above else (bottom + PLATE + 10.0 + (n / 2) * 30.0)
-			out.append({"at": Vector2(origin.x + min_c * CELL + 44.0, y), "effect": "interval", "up": above, "rear": true})
+			out.append({"at": Vector2(origin.x + min_c * CELL + 44.0, y), "effect": "interval", "up": above, "rear": true,
+				"tier": int(p.get("tier", 1))})
 			n += 1
 	return out
 
@@ -319,13 +321,58 @@ static func draw_parts(ci: CanvasItem, screen_origin: Vector2, zoom: float, layo
 	var k := 0
 	for a in part_anchors(Vector2.ZERO, layout, look):
 		ci.draw_set_transform(screen_origin + a["at"] * zoom, 0.0, Vector2.ONE * zoom * PART_SCALE)
-		draw_part(ci, Vector2.ZERO, a["effect"], a["up"], t + k)
+		draw_part(ci, Vector2.ZERO, a["effect"], a["up"], t + k, int(a.get("tier", 1)))
 		k += 1
 	ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 
-# One exterior part; base is the hull edge point, up = mounted on top (else hanging below).
-static func draw_part(ci: CanvasItem, base: Vector2, effect: String, up: bool, t: float) -> void:
+# One exterior part at its tier (parts_props_design.md 1-3): 2 = doubled, 3 = light accents, 4 = stardust glow.
+static func draw_part(ci: CanvasItem, base: Vector2, effect: String, up: bool, t: float, tier: int = 1) -> void:
+	var d := -1.0 if up else 1.0
+	var glow := Color("#7fe6ff")
+	if tier >= 4:
+		var gc := base + (Vector2(-40, 0) if effect == "interval" else Vector2(0, d * 12))
+		ci.draw_circle(gc, 28.0, Color(1.0, 0.8, 0.3, 0.2 + 0.05 * sin(t * 2.0)))
+	if tier >= 2:
+		match effect:
+			"power":  # second barrel behind
+				var a2 := -0.1 + 0.35 * sin(t * 0.7 + 0.6)
+				var tip2 := base + Vector2(6, d * 6) + Vector2(cos(a2), d * absf(sin(a2)) + d * 0.3).normalized() * 20.0
+				ci.draw_line(base + Vector2(6, d * 6), tip2, c(Palette.OUTLINE), 5.0)
+				ci.draw_line(base + Vector2(6, d * 6), tip2, c(Palette.HULL_MID), 3.0)
+			"production":  # second panel wing
+				var pc2 := base + Vector2(0, d * 22)
+				_poly(ci, PackedVector2Array([pc2 + Vector2(-18, -3), pc2 + Vector2(18, -5), pc2 + Vector2(18, 1), pc2 + Vector2(-18, 3)]),
+					Color("#2f4f7a"))
+				ci.draw_line(base + Vector2(0, d * 14), pc2, c(Palette.OUTLINE), 2.0)
+			"cargo":  # second pod
+				_box(ci, Rect2(base + Vector2(-16, d * 22 if d > 0 else -38), Vector2(32, 14)), Color("#8a6632"))
+			"guard":  # second plate row
+				for k in 2:
+					_poly(ci, PackedVector2Array([base + Vector2(-18 + k * 17, d * 9), base + Vector2(-2 + k * 17, d * 9),
+						base + Vector2(-4 + k * 17, d * 15), base + Vector2(-16 + k * 17, d * 15)]), c(Palette.HULL_DARK))
+			"salvage":  # second claw arm
+				var e2 := base + Vector2(10, d * 10)
+				ci.draw_polyline(PackedVector2Array([base, e2, e2 + Vector2(10, d * 6)]), c(Palette.OUTLINE), 4.0)
+			"interval":
+				ci.draw_colored_polygon(PackedVector2Array([base + Vector2(-34, -11), base + Vector2(-80 - 8 * sin(t * 9.0), 0),
+					base + Vector2(-34, 11)]), Color("#ffb060", 0.45))
+	_draw_part_body(ci, base, effect, up, t)
+	if tier >= 3:  # light accents: beam tip, glowing seams
+		var acc := Color("#ffd870") if tier >= 4 else glow
+		match effect:
+			"power":
+				ci.draw_circle(base + Vector2(0, d * 8), 3.0, acc)
+				if tier >= 4:
+					ci.draw_arc(base + Vector2(0, d * 8), 12.0, 0, TAU, 20, acc, 1.5)
+			"interval":
+				ci.draw_rect(Rect2(base + Vector2(-30, -2), Vector2(22, 4)), acc)
+			_:
+				ci.draw_line(base + Vector2(-16, d * 3), base + Vector2(16, d * 3), acc, 1.6)
+	ci.draw_rect(Rect2(base + Vector2(-3, d * 1 - 1.5), Vector2(6, 3)), Color(OutfitRules.TIER_COLORS[clampi(tier, 1, 4) - 1]))
+
+
+static func _draw_part_body(ci: CanvasItem, base: Vector2, effect: String, up: bool, t: float) -> void:
 	var d := -1.0 if up else 1.0
 	var metal := c(Palette.HULL_LIGHT)
 	match effect:
@@ -983,5 +1030,5 @@ static func _exterior_parts(ci: CanvasItem, org: Vector2, cell: float, tier: int
 		if a["rear"]:
 			at = Vector2(stern + cell * 0.6, (top - cell * 0.5) if a["up"] else (bottom + cell * 0.5))
 		ci.draw_set_transform(at, 0.0, Vector2.ONE * PART_SCALE * zoom)
-		draw_part(ci, Vector2.ZERO, a["effect"], a["up"] or a["rear"], t)
+		draw_part(ci, Vector2.ZERO, a["effect"], a["up"] or a["rear"], t, int(a.get("tier", 1)))
 		ci.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
