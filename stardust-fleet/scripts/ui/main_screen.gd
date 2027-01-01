@@ -1447,7 +1447,7 @@ func _node_rows() -> void:
 		var owner := state.node_owner(id)
 		var row := UiKit.hrow()
 		var res := GalaxyRules.node_resource(kind)
-		var rate := GalaxyRules.node_rate(kind, lv)
+		var rate := GalaxyRules.node_rate(kind, lv, int(n.get("chapter", 1)))
 		var text := tr("ui.node_row") % [tr(NODE_KEYS.get(kind, "ui.none")), lv, tr("res." + res), ("%.2f" % rate) if rate < 1.0 else str(int(rate))]
 		var l := UiKit.label(text)
 		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1585,7 +1585,10 @@ func _rebuild_party() -> void:
 	_party_list.add_child(UiKit.wrap_label("%s %s" % [tr("ui.reward"), UiKit.reward_text(self, q["rewards"])]))
 	_party_list.add_child(UiKit.wrap_label(tr("ui.good_role") % tr("role." + str(MissionRules.ROLE_FOR_TYPE.get(q["type"],
 		""))), Palette.TEXT_DIM))
-	var pv := state.mission_preview(selected_queue, party)
+	var pv := state.mission_preview(selected_queue, party, now())
+	if pv.has("escort_power"):  # act 3+ bosses are fleet battles
+		_party_list.add_child(UiKit.label(tr("ui.fleet_power") % [int(pv["power"]), int(pv["crew_power"]), int(pv["escort_power"])],
+			Palette.GLOW))
 	_party_list.add_child(UiKit.label(tr("ui.power") % [int(pv["power"]), int(pv["difficulty"])]))
 	_party_list.add_child(UiKit.label(tr("ui.chance") % int(round(float(pv["chance"]) * 100.0)),
 		Palette.OK if float(pv["chance"]) >= 0.7 else Palette.GLOW))
@@ -1733,7 +1736,7 @@ func _play_battle(result: Dictionary) -> void:
 	if _battle != null:
 		_battle.queue_free()
 	var def: Dictionary = state.mission_defs.get(result.get("mission_id", ""), {})
-	_battle = FleetBattleView.new() if def.get("contest", false) else BattleViewScript.new()
+	_battle = FleetBattleView.new() if def.get("contest", false) or def.get("fleet", false) else BattleViewScript.new()
 	_overlay.add_child(_battle)
 	_battle.finished.connect(_on_battle_finished.bind(result))
 	_battle.play(result, state, _font(FONT_TITLE))

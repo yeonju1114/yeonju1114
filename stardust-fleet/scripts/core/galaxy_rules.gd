@@ -83,10 +83,12 @@ static func voyage_rep(role: String, outcome: String) -> Dictionary:
 
 # ---------------------------------------------------------------- resource nodes (galaxy_design.md 4)
 
-const NODE_KINDS := {  # resource or coin, amount per hour at level 1
-	"ore": {"res": "ore", "rate": 40.0}, "gas": {"res": "fuel", "rate": 8.0}, "debris": {"res": "scrap", "rate": 60.0},
-	"station": {"res": "credit", "rate": 30.0}, "crystal": {"res": "route_coin", "rate": 0.25},
+const NODE_KINDS := {  # resource or coin, amount per hour at level 1 in act 1 (economy_design.md 3: x10 of the first draft)
+	"ore": {"res": "ore", "rate": 400.0}, "gas": {"res": "fuel", "rate": 80.0}, "debris": {"res": "scrap", "rate": 600.0},
+	"station": {"res": "credit", "rate": 300.0}, "crystal": {"res": "route_coin", "rate": 1.0},
 }
+# Power curve: typical party power at the end of each act over act 1 (economy_design.md 2-3). Replaces the old 1, 3, 5 .. 11.
+const POWER_CURVE := [1.0, 2.7, 4.8, 9.0, 14.0, 26.0]
 const NODE_CAP_SEC := 8 * 3600     # stash fills for 8 hours, then waits
 const NODE_MAX_LEVEL := 3
 const NODE_DIFF_PER_LEVEL := 20.0  # x act factor (1, 3, 5 ...), x0.6 when nobody holds it
@@ -102,11 +104,14 @@ const RAID_CATCH_UP := 40
 
 
 static func act_factor(chapter: int) -> float:
-	return 1.0 + 2.0 * float(maxi(chapter, 1) - 1)
+	return float(POWER_CURVE[clampi(chapter, 1, POWER_CURVE.size()) - 1])
 
 
-static func node_rate(kind: String, level: int) -> float:
-	return float(NODE_KINDS.get(kind, {}).get("rate", 0.0)) * float(maxi(level, 1))
+# Per hour; resources grow with the act's power curve, coins do not.
+static func node_rate(kind: String, level: int, chapter: int = 1) -> float:
+	var r := float(NODE_KINDS.get(kind, {}).get("rate", 0.0)) * float(maxi(level, 1))
+	var res := str(NODE_KINDS.get(kind, {}).get("res", ""))
+	return r if res.ends_with("_coin") else r * act_factor(chapter)
 
 
 static func node_resource(kind: String) -> String:
@@ -130,8 +135,8 @@ static func upgrade_cost(chapter: int, level: int) -> Dictionary:
 
 
 # Amount in the stash after held_sec (capped at NODE_CAP_SEC).
-static func stash(kind: String, level: int, held_sec: int) -> float:
-	return node_rate(kind, level) * float(clampi(held_sec, 0, NODE_CAP_SEC)) / 3600.0
+static func stash(kind: String, level: int, held_sec: int, chapter: int = 1) -> float:
+	return node_rate(kind, level, chapter) * float(clampi(held_sec, 0, NODE_CAP_SEC)) / 3600.0
 
 
 # ---------------------------------------------------------------- control and star siege (galaxy_design.md 5)
@@ -147,7 +152,7 @@ const SIEGE_SEC_PER_ACT := 300
 const SIEGE_REP := -10              # the owner does not like it
 const SIEGE_SHIPS := 4              # show only: the owner's flagship group
 const MANAGER_NODE_MULT := 1.10     # my nodes in a managed system
-const TOLL_PER_HOUR := 20.0         # credits x act factor, stored up to NODE_CAP_SEC like a node
+const TOLL_PER_HOUR := 200.0        # credits x act factor, stored up to NODE_CAP_SEC like a node
 const PACT_TOLL_SHARE := 0.5        # alliance pact: half the toll, the owner keeps the system
 const PACT_REP := 10
 

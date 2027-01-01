@@ -16,6 +16,7 @@ bash "$ROOT/tools/check_forbidden.sh" "$ROOT" || FAILED=1
 
 echo "== [2/4] Data validation =="
 "$PYTHON_BIN" "$ROOT/tools/validate_data.py" "$ROOT" || FAILED=1
+"$PYTHON_BIN" "$ROOT/tools/sim_economy.py" "$ROOT" --check || FAILED=1
 
 echo "== [3/4] Godot unit tests =="
 if command -v "$GODOT_BIN" >/dev/null 2>&1; then

@@ -760,7 +760,8 @@ func node_stash(node_id: String, now_unix: int) -> float:
 	if not nodes.has(node_id):
 		return 0.0
 	var n: Dictionary = galaxy["nodes"].get(node_id, {})
-	return GalaxyRules.stash(str(n.get("kind", "")), int(nodes[node_id]["lv"]), now_unix - int(nodes[node_id]["since"])) \
+	return GalaxyRules.stash(str(n.get("kind", "")), int(nodes[node_id]["lv"]), now_unix - int(nodes[node_id]["since"]),
+		int(n.get("chapter", 1))) \
 		* node_mult(node_id)
 
 
@@ -793,13 +794,14 @@ func _harvest(node_id: String, now_unix: int, out: Dictionary) -> void:
 	var lv := int(nodes[node_id]["lv"])
 	var held := clampi(now_unix - int(nodes[node_id]["since"]), 0, GalaxyRules.NODE_CAP_SEC)
 	var mult := node_mult(node_id)
-	var amount := GalaxyRules.stash(kind, lv, held) * mult
+	var ch := int(n.get("chapter", 1))
+	var amount := GalaxyRules.stash(kind, lv, held, ch) * mult
 	if MissionRules.CURRENCY_IDS.has(res):
 		var whole := int(floor(amount))
 		if whole <= 0:
 			return
 		inventory.add_currency(res, whole)
-		var used := int(ceil(float(whole) * 3600.0 / (GalaxyRules.node_rate(kind, lv) * mult)))
+		var used := int(ceil(float(whole) * 3600.0 / (GalaxyRules.node_rate(kind, lv, ch) * mult)))
 		nodes[node_id]["since"] = maxi(int(nodes[node_id]["since"]), now_unix - GalaxyRules.NODE_CAP_SEC) + used
 		out[res] = int(out.get(res, 0)) + whole
 		return
@@ -1293,11 +1295,13 @@ func _party_entry(crew_id: String) -> Dictionary:
 
 
 # {power, chance, difficulty, duration_sec, type}; empty for a bad queue index.
-func mission_preview(queue_index: int, crew_ids: Array) -> Dictionary:
+func mission_preview(queue_index: int, crew_ids: Array, now_unix: int = 0) -> Dictionary:
 	if queue_index < 0 or queue_index >= missions.queue.size():
 		return {}
 	var def: Dictionary = mission_defs.get(missions.queue[queue_index], {})
 	var mtype := str(def.get("type", ""))
+	if bool(def.get("fleet", false)):  # act 3+ bosses are fleet battles (economy_design.md Q4)
+		return _fleet_preview(def, FleetRules.faction_kind(system_owner(str(def.get("system", "")))), crew_ids, now_unix)
 	var power := MissionRules.party_power(_party(crew_ids), mtype)
 	var difficulty := float(def.get("difficulty", 1))
 	return {"power": power, "chance": MissionRules.success_chance(power, difficulty) if not crew_ids.is_empty() else 0.0,
@@ -1319,8 +1323,10 @@ func dispatch(queue_index: int, crew_ids: Array, now_unix: int, rng: RandomNumbe
 		if missions.busy_crew().has(crew_id):
 			return {"error": ERR_ON_MISSION, "end_unix": 0}
 	var mission_id: String = missions.queue[queue_index]
-	var preview := mission_preview(queue_index, crew_ids)
-	var outcome := MissionRules.judge(float(preview["chance"]), rng.randf())
+	var preview := mission_preview(queue_index, crew_ids, now_unix)
+	var fleet_boss := bool(mission_defs[mission_id].get("fleet", false))
+	var outcome := FleetRules.judge(float(preview["chance"]), rng.randf()) if fleet_boss \
+		else MissionRules.judge(float(preview["chance"]), rng.randf())
 	var end_unix := now_unix + int(preview["duration_sec"])
 	for crew_id in crew_ids:
 		layout.unassign_crew(crew_id)
@@ -1331,6 +1337,9 @@ func dispatch(queue_index: int, crew_ids: Array, now_unix: int, rng: RandomNumbe
 			layout.unassign_crew(crew_id)
 		return {"error": ERR_BAD_INDEX, "end_unix": 0}
 	missions.set_outcome(missions.active.size() - 1, outcome)
+	if fleet_boss:
+		for e in ready_escorts(now_unix):
+			fleet[int(e["index"])]["out"] = mission_id
 	missions.queue.remove_at(queue_index)
 	return {"error": OK, "end_unix": end_unix}
 

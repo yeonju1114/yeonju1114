@@ -440,7 +440,7 @@
       "name_key": "mission.ch3_gate_survey",
       "chapter": 3,
       "type": "ruins",
-      "difficulty": 450,
+      "difficulty": 300,
       "duration_sec": 210,
       "use_battle_view": false,
       "rewards": {
@@ -459,7 +459,7 @@
       "name_key": "mission.ch3_relay_fix",
       "chapter": 3,
       "type": "rescue",
-      "difficulty": 490,
+      "difficulty": 330,
       "duration_sec": 230,
       "use_battle_view": false,
       "rewards": {
@@ -479,7 +479,7 @@
       "name_key": "mission.ch3_toll_escort",
       "chapter": 3,
       "type": "escort",
-      "difficulty": 530,
+      "difficulty": 360,
       "duration_sec": 250,
       "use_battle_view": false,
       "rewards": {
@@ -499,7 +499,7 @@
       "name_key": "mission.ch3_arch_salvage",
       "chapter": 3,
       "type": "explore",
-      "difficulty": 570,
+      "difficulty": 390,
       "duration_sec": 270,
       "use_battle_view": false,
       "rewards": {
@@ -515,7 +515,7 @@
       "name_key": "mission.ch3_watch_guard",
       "chapter": 3,
       "type": "defense",
-      "difficulty": 610,
+      "difficulty": 420,
       "duration_sec": 290,
       "use_battle_view": false,
       "rewards": {
@@ -535,7 +535,7 @@
       "name_key": "mission.ch3_boss",
       "chapter": 3,
       "type": "boss",
-      "difficulty": 900,
+      "difficulty": 620,
       "duration_sec": 360,
       "use_battle_view": true,
       "rewards": {
@@ -545,7 +545,8 @@
         "signal_coin": 16,
         "story_flag": "ch3_clear"
       },
-      "system": "sys_core_gate"
+      "system": "sys_core_gate",
+      "fleet": true
     },
     {
       "id": "mission_ch4_landing_search",
@@ -553,7 +554,7 @@
       "name_key": "mission.ch4_landing_search",
       "chapter": 4,
       "type": "explore",
-      "difficulty": 1100,
+      "difficulty": 520,
       "duration_sec": 240,
       "use_battle_view": false,
       "rewards": {
@@ -569,7 +570,7 @@
       "name_key": "mission.ch4_green_supply",
       "chapter": 4,
       "type": "escort",
-      "difficulty": 1140,
+      "difficulty": 565,
       "duration_sec": 260,
       "use_battle_view": false,
       "rewards": {
@@ -589,7 +590,7 @@
       "name_key": "mission.ch4_quarantine_break",
       "chapter": 4,
       "type": "rescue",
-      "difficulty": 1180,
+      "difficulty": 610,
       "duration_sec": 280,
       "use_battle_view": false,
       "rewards": {
@@ -609,7 +610,7 @@
       "name_key": "mission.ch4_town_guard",
       "chapter": 4,
       "type": "defense",
-      "difficulty": 1220,
+      "difficulty": 655,
       "duration_sec": 300,
       "use_battle_view": false,
       "rewards": {
@@ -629,7 +630,7 @@
       "name_key": "mission.ch4_hive_talk",
       "chapter": 4,
       "type": "ruins",
-      "difficulty": 1260,
+      "difficulty": 700,
       "duration_sec": 320,
       "use_battle_view": false,
       "rewards": {
@@ -648,7 +649,7 @@
       "name_key": "mission.ch4_boss",
       "chapter": 4,
       "type": "boss",
-      "difficulty": 2200,
+      "difficulty": 1430,
       "duration_sec": 420,
       "use_battle_view": true,
       "rewards": {
@@ -658,7 +659,8 @@
         "signal_coin": 18,
         "story_flag": "ch4_clear"
       },
-      "system": "sys_old_capital"
+      "system": "sys_old_capital",
+      "fleet": true
     },
     {
       "id": "mission_ch5_edge_listen",
@@ -666,7 +668,7 @@
       "name_key": "mission.ch5_edge_listen",
       "chapter": 5,
       "type": "ruins",
-      "difficulty": 2600,
+      "difficulty": 900,
       "duration_sec": 270,
       "use_battle_view": false,
       "rewards": {
@@ -685,7 +687,7 @@
       "name_key": "mission.ch5_echo_chart",
       "chapter": 5,
       "type": "explore",
-      "difficulty": 2640,
+      "difficulty": 962,
       "duration_sec": 290,
       "use_battle_view": false,
       "rewards": {
@@ -701,7 +703,7 @@
       "name_key": "mission.ch5_lantern_rescue",
       "chapter": 5,
       "type": "rescue",
-      "difficulty": 2680,
+      "difficulty": 1025,
       "duration_sec": 310,
       "use_battle_view": false,
       "rewards": {
@@ -721,7 +723,7 @@
       "name_key": "mission.ch5_lab_raid",
       "chapter": 5,
       "type": "defense",
-      "difficulty": 2720,
+      "difficulty": 1088,
       "duration_sec": 330,
       "use_battle_view": false,
       "rewards": {
@@ -741,7 +743,7 @@
       "name_key": "mission.ch5_raven_deal",
       "chapter": 5,
       "type": "escort",
-      "difficulty": 2760,
+      "difficulty": 1150,
       "duration_sec": 350,
       "use_battle_view": false,
       "rewards": {
@@ -761,7 +763,7 @@
       "name_key": "mission.ch5_boss",
       "chapter": 5,
       "type": "boss",
-      "difficulty": 5000,
+      "difficulty": 2000,
       "duration_sec": 480,
       "use_battle_view": true,
       "rewards": {
@@ -771,7 +773,8 @@
         "signal_coin": 20,
         "story_flag": "ch5_clear"
       },
-      "system": "sys_cut_point"
+      "system": "sys_cut_point",
+      "fleet": true
     },
     {
       "id": "mission_ch6_gate_open",
@@ -779,7 +782,7 @@
       "name_key": "mission.ch6_gate_open",
       "chapter": 6,
       "type": "ruins",
-      "difficulty": 5800,
+      "difficulty": 1500,
       "duration_sec": 300,
       "use_battle_view": false,
       "rewards": {
@@ -794,7 +797,7 @@
       "name_key": "mission.ch6_sea_harvest",
       "chapter": 6,
       "type": "explore",
-      "difficulty": 5840,
+      "difficulty": 1633,
       "duration_sec": 320,
       "use_battle_view": false,
       "rewards": {
@@ -810,7 +813,7 @@
       "name_key": "mission.ch6_station_guard",
       "chapter": 6,
       "type": "defense",
-      "difficulty": 5880,
+      "difficulty": 1767,
       "duration_sec": 340,
       "use_battle_view": false,
       "rewards": {
@@ -830,7 +833,7 @@
       "name_key": "mission.ch6_mirror_escort",
       "chapter": 6,
       "type": "escort",
-      "difficulty": 5920,
+      "difficulty": 1900,
       "duration_sec": 360,
       "use_battle_view": false,
       "rewards": {
@@ -850,7 +853,7 @@
       "name_key": "mission.ch6_boss",
       "chapter": 6,
       "type": "boss",
-      "difficulty": 11000,
+      "difficulty": 4650,
       "duration_sec": 540,
       "use_battle_view": true,
       "rewards": {
@@ -860,7 +863,8 @@
         "signal_coin": 22,
         "story_flag": "ch6_clear"
       },
-      "system": "sys_stardust_heart"
+      "system": "sys_stardust_heart",
+      "fleet": true
     }
   ]
 }

@@ -159,6 +159,9 @@
                 "maximum": 50
               }
             }
+          },
+          "fleet": {
+            "type": "boolean"
           }
         }
       }

@@ -123,7 +123,7 @@ func test_nodes_and_contest_missions_built() -> void:
 	g.refresh_missions(10000, rng)
 	for id in g.missions.queue:
 		assert_true(not g.mission_defs[id].get("contest", false), "contests never join the board")
-	assert_eq(GalaxyRules.node_difficulty(2, 2, "raven"), 120.0, "act 2 level 2 held node")
+	assert_near(GalaxyRules.node_difficulty(2, 2, "raven"), 20.0 * 2.0 * 2.7, 0.001, "act 2 level 2 held node (power curve)")
 	assert_eq(GalaxyRules.node_difficulty(1, 1, "none"), 12.0, "free node is easier")
 
 
@@ -138,12 +138,12 @@ func test_contest_takes_the_node_and_stash_fills() -> void:
 	assert_eq(c["node"], "node_dock_station", "taken")
 	assert_eq(g.node_owner("node_dock_station"), "me", "mine")
 	assert_eq(g.rep("union"), 10 + GalaxyRules.TAKE_REP, "union minds")
-	assert_eq(g.node_stash("node_dock_station", 1000 + 3600), 30.0, "30 credits an hour")
-	assert_eq(g.node_stash("node_dock_station", 1000 + 20 * 3600), 30.0 * 8.0, "capped at 8 hours")
+	assert_eq(g.node_stash("node_dock_station", 1000 + 3600), 300.0, "300 credits an hour")
+	assert_eq(g.node_stash("node_dock_station", 1000 + 20 * 3600), 300.0 * 8.0, "capped at 8 hours")
 	var before: float = g.get_amount("credit").to_float()
 	var got := g.collect_all(1000 + 3600)
 	assert_true(got.has("credit"), "collect-all shows node income")
-	assert_eq(g.get_amount("credit").to_float(), before + 30.0, "credits added")
+	assert_eq(g.get_amount("credit").to_float(), before + 300.0, "credits added")
 	assert_eq(g.node_stash("node_dock_station", 1000 + 3600), 0.0, "stash emptied")
 
 
@@ -158,11 +158,11 @@ func test_crystal_pays_whole_coins_and_keeps_the_rest_growing() -> void:
 	var g := _game_p2()
 	g.nodes["node_beacon_crystal"] = {"lv": 1, "since": 0, "raid": 99999999}
 	var coins := g.coin("route_coin")
-	g.harvest_nodes(3 * 3600)
+	g.harvest_nodes(2700)
 	assert_eq(g.coin("route_coin"), coins, "0.75 coin: nothing yet")
-	g.harvest_nodes(4 * 3600)
-	assert_eq(g.coin("route_coin"), coins + 1, "one coin after 4 hours")
-	assert_eq(int(g.nodes["node_beacon_crystal"]["since"]), 4 * 3600, "time for that coin used")
+	g.harvest_nodes(3600)
+	assert_eq(g.coin("route_coin"), coins + 1, "one coin after an hour")
+	assert_eq(int(g.nodes["node_beacon_crystal"]["since"]), 3600, "time for that coin used")
 
 
 func test_upgrade_and_raids() -> void:
@@ -274,11 +274,11 @@ func test_siege_win_makes_me_manager_with_toll() -> void:
 	assert_true(g.is_manager("sys_dock"), "55% = manager")
 	assert_eq(g.rep("union"), 0, "union rep 10 - 10")
 	assert_eq(g.node_mult("node_dock_station"), GalaxyRules.MANAGER_NODE_MULT, "nodes there +10%")
-	assert_eq(g.toll_stash("sys_dock", 1000 + 3600), 20.0, "toll 20 credits an hour in act 1")
+	assert_eq(g.toll_stash("sys_dock", 1000 + 3600), 200.0, "toll 200 credits an hour in act 1")
 	var before := g.get_amount("credit").to_float()
 	var got := g.harvest_nodes(1000 + 3600)
-	assert_eq(float(got["credit"]), 20.0, "toll collected")
-	assert_eq(g.get_amount("credit").to_float(), before + 20.0, "credits paid")
+	assert_eq(float(got["credit"]), 200.0, "toll collected")
+	assert_eq(g.get_amount("credit").to_float(), before + 200.0, "credits paid")
 	assert_eq(g.can_siege("sys_dock"), GameState.ERR_SIEGE, "no siege once managed")
 
 
@@ -313,7 +313,7 @@ func test_pact_with_a_friendly_owner() -> void:
 	assert_true(g.has_pact("sys_dock") and not g.is_manager("sys_dock"), "pact, not manager")
 	assert_eq(g.rep("union"), 50, "+10 rep")
 	assert_eq(g.can_siege("sys_dock"), GameState.ERR_SIEGE, "no siege after a pact")
-	assert_eq(g.toll_stash("sys_dock", 100 + 3600), 10.0, "half toll")
+	assert_eq(g.toll_stash("sys_dock", 100 + 3600), 100.0, "half toll")
 	g.update_control(1000)
 	g.update_control(1000 + 5 * 86400)
 	assert_eq(g.control_of("sys_dock"), 30, "pact does not drift")
@@ -429,3 +429,27 @@ func test_war_survives_save() -> void:
 	var r := SaveGame.decode(SaveGame.encode(g.to_save(), 1000), _defs("module.json", "modules"))
 	assert_eq(r["error"], SaveGame.OK, "loads")
 	assert_eq(r["state"]["war"], {"cur": g.war, "owners": g.owners}, "war kept")
+
+
+
+func test_power_curve_and_act_3_fleet_boss() -> void:
+	assert_eq(GalaxyRules.act_factor(6), 26.0, "act 6 curve")
+	assert_eq(GalaxyRules.node_rate("ore", 1, 3), 400.0 * 4.8, "ore grows with the curve")
+	assert_eq(GalaxyRules.node_rate("crystal", 2, 6), 2.0, "coins do not")
+	var g := _game_p3()
+	var boss: Dictionary = g.mission_defs["mission_ch3_boss"]
+	assert_true(bool(boss.get("fleet", false)), "act 3 boss is a fleet battle")
+	assert_eq(boss["difficulty"], 620.0, "threat from the economy sheet")
+	assert_true(not bool(g.mission_defs["mission_ch2_boss"].get("fleet", false)), "act 2 boss stays a crew battle")
+	g.progress["ship_tier"] = 5
+	g.resources["scrap"] = BigNum.from_float(99999.0)
+	g.resources["ore"] = BigNum.from_float(99999.0)
+	g.resources["fuel"] = BigNum.from_float(9999.0)
+	g.layout.resize_grid(g.layout.cols, g.layout.rows, 3)
+	assert_eq(g.buy_escort("escort_gun_2"), GameState.OK, "escort bought")
+	g.missions.queue.append("mission_ch3_boss")
+	var pv := g.mission_preview(g.missions.queue.size() - 1, ["crew_human_001"], 100)
+	assert_true(float(pv["escort_power"]) > 0.0, "escorts count for the boss")
+	var rng := RandomNumberGenerator.new()
+	assert_eq(g.dispatch(g.missions.queue.size() - 1, ["crew_human_001"], 100, rng)["error"], GameState.OK, "sent")
+	assert_true(not g.escort_ready(0, 100), "escort went with the boss fleet")
