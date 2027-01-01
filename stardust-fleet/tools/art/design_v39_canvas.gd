@@ -145,3 +145,94 @@ func _sheet_extras(S: Dictionary) -> void:
 	draw_rect(Rect2(r.position.x + 12, y + 8, 376, 40), Color("#2a2410"))
 	draw_rect(Rect2(r.position.x + 12, y + 8, 376, 40), GOLD, false, 1)
 	_txt(Vector2(r.position.x + 24, y + 34), str(S["boss_row"]), 14, GOLD)
+
+
+# ---------------------------------------------------------------- b. part merge tiers, gacha crew look lists
+const TIER_COL := [Color("#9a9ea6"), Color("#6cc36a"), Color("#4f8fe0"), Color("#f2c24a")]
+
+
+func _part_icon(kind: String, tier: int, c: Vector2) -> void:
+	var col: Color = TIER_COL[tier]
+	var metal := Color("#8d969e")
+	match kind:
+		"turret":
+			draw_rect(Rect2(c + Vector2(-16, 4), Vector2(32, 12)), metal)
+			var barrels: int = [1, 2, 1, 3][tier]
+			for k in barrels:
+				draw_rect(Rect2(c + Vector2(-4, -4 - k * 5), Vector2(30, 3)), metal.lightened(0.2))
+			if tier >= 2:
+				draw_line(c + Vector2(26, -8), c + Vector2(44, -8), Color(col, 0.9), 3)
+			if tier == 3:
+				draw_arc(c + Vector2(0, 0), 20, 0, TAU, 24, Color(col, 0.7), 2)
+		"solar":
+			var n: int = [1, 2, 3, 3][tier]
+			for k in n:
+				draw_rect(Rect2(c + Vector2(-30 + k * 21, -10), Vector2(18, 20)), Color("#2f5fa0"))
+				draw_rect(Rect2(c + Vector2(-30 + k * 21, -10), Vector2(18, 20)), metal, false, 1)
+			if tier == 3:
+				draw_rect(Rect2(c + Vector2(-32, -12), Vector2(66, 24)), Color(col, 0.35))
+		"engine":
+			draw_rect(Rect2(c + Vector2(-10, -8), Vector2(20, 16)), metal)
+			var flame: float = [8.0, 16.0, 26.0, 34.0][tier]
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-10, -6), c + Vector2(-10 - flame, 0), c + Vector2(-10, 6)]),
+				Color("#ffb040") if tier < 2 else col)
+		"cargo":
+			var boxes: int = [1, 2, 4, 4][tier]
+			for k in boxes:
+				draw_rect(Rect2(c + Vector2(-28 + k * 14, -8), Vector2(12, 16)), Color("#a07850") if tier < 3 else col)
+	draw_rect(Rect2(c - Vector2(36, 21), Vector2(72, 42)), col, false, 2)
+
+
+func _sheet_parts(S: Dictionary) -> void:
+	# 1. merge window
+	var r := Rect2(24, 70, 560, 620)
+	_panel(r, S["p1"])
+	var y := r.position.y + 60
+	for row in S["stock"]:
+		var rr := Rect2(r.position.x + 12, y, 200, 40)
+		draw_rect(rr, ROW)
+		_txt(rr.position + Vector2(10, 26), str(row[0]), 14, CREAM)
+		if bool(row[1]):
+			_txt(rr.position + Vector2(0, 26), S["can"], 12, OKC, HORIZONTAL_ALIGNMENT_RIGHT, 192)
+		y += 46
+	var a := Vector2(r.position.x + 236, r.position.y + 150)
+	for k in 2:
+		var slot := Rect2(a + Vector2(k * 90, 0), Vector2(80, 80))
+		draw_rect(slot, Color("#0a0e1c"))
+		_part_icon("turret", 0, slot.get_center())
+	_txt(a + Vector2(176, 50), "→", 28, GOLD)
+	var res := Rect2(a + Vector2(204, -10), Vector2(90, 100))
+	draw_rect(res, Color("#0f2a20"))
+	_part_icon("turret", 1, res.get_center())
+	_txt(res.position + Vector2(0, 122), S["result"], 13, OKC, HORIZONTAL_ALIGNMENT_CENTER, 90)
+	y = r.position.y + 310
+	for s in S["compare"]:
+		_txt(Vector2(r.position.x + 250, y), str(s), 14, CREAM)
+		y += 24
+	var btn := Rect2(r.position.x + 250, y + 10, 290, 40)
+	draw_rect(btn, GOLD)
+	_txt(btn.position + Vector2(0, 27), S["btn"], 16, NAVY, HORIZONTAL_ALIGNMENT_CENTER, 290, true)
+	y = r.position.y + 470
+	for s in S["rules"]:
+		_txt(Vector2(r.position.x + 18, y), "• " + str(s), 13, DIM, HORIZONTAL_ALIGNMENT_LEFT, 530)
+		y += 24
+	# 2. tier looks
+	r = Rect2(600, 70, 656, 290)
+	_panel(r, S["p2"])
+	var kinds := ["turret", "solar", "engine", "cargo"]
+	for t in 4:
+		_txt(Vector2(r.position.x + 150 + t * 124, r.position.y + 58), str(S["tiers"][t]), 13, TIER_COL[t], HORIZONTAL_ALIGNMENT_CENTER, 100)
+	for i in kinds.size():
+		var yy := r.position.y + 96 + i * 50
+		_txt(Vector2(r.position.x + 18, yy + 6), str(S["kinds"][i]), 14, CREAM)
+		for t in 4:
+			_part_icon(kinds[i], t, Vector2(r.position.x + 200 + t * 124, yy))
+	# 3. crew look lists
+	r = Rect2(600, 372, 656, 318)
+	_panel(r, S["p3"])
+	y = r.position.y + 60
+	for line in S["looks"]:
+		_txt(Vector2(r.position.x + 18, y), str(line[0]), 14, GOLD, HORIZONTAL_ALIGNMENT_LEFT, -1, true)
+		_txt(Vector2(r.position.x + 130, y), str(line[1]), 13, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 510)
+		y += 26
+	_txt(Vector2(r.position.x + 18, y + 8), str(S["looks_note"]), 13, WARN, HORIZONTAL_ALIGNMENT_LEFT, 620)
