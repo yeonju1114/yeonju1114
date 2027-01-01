@@ -236,3 +236,56 @@ func _sheet_parts(S: Dictionary) -> void:
 		_txt(Vector2(r.position.x + 130, y), str(line[1]), 13, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 510)
 		y += 26
 	_txt(Vector2(r.position.x + 18, y + 8), str(S["looks_note"]), 13, WARN, HORIZONTAL_ALIGNMENT_LEFT, 620)
+
+
+# ---------------------------------------------------------------- c. economy: power curve vs boss threat, act pace
+func _sheet_economy(S: Dictionary) -> void:
+	var r := Rect2(24, 70, 760, 620)
+	_panel(r, S["p1"])
+	var base := Vector2(r.position.x + 80, r.position.y + 560)
+	var h := 460.0
+	var top := log(12000.0)
+	var lo := log(40.0)
+	for v in [50, 100, 300, 1000, 3000, 10000]:
+		var y := base.y - h * (log(float(v)) - lo) / (top - lo)
+		draw_line(Vector2(base.x - 6, y), Vector2(r.end.x - 20, y), Color(1, 1, 1, 0.08), 1)
+		_txt(Vector2(r.position.x + 12, y + 5), str(v), 12, DIM, HORIZONTAL_ALIGNMENT_RIGHT, 56)
+	var cols := [Color("#3fd0c0"), Color("#d8503c"), Color("#f2c24a")]
+	var series := [S["party"], S["boss_now"], S["boss_new"]]
+	for a in 6:
+		var x := base.x + 30 + a * 108
+		for k in 3:
+			var v: float = float(series[k][a])
+			var y := base.y - h * (log(v) - lo) / (top - lo)
+			draw_rect(Rect2(x + k * 24, y, 20, base.y - y), cols[k])
+		_txt(Vector2(x - 10, base.y + 24), "%d막" % (a + 1), 14, CREAM, HORIZONTAL_ALIGNMENT_CENTER, 90)
+	for k in 3:
+		draw_rect(Rect2(r.position.x + 90 + k * 210, r.position.y + 52, 14, 14), cols[k])
+		_txt(Vector2(r.position.x + 110 + k * 210, r.position.y + 64), str(S["legend"][k]), 13, CREAM)
+	_txt(Vector2(r.position.x + 18, r.end.y - 14), str(S["note1"]), 13, WARN)
+	r = Rect2(800, 70, 456, 300)
+	_panel(r, S["p2"])
+	var y0 := r.position.y + 70
+	var total := 0.0
+	for e in S["pace"]:
+		total += float(e[1])
+	var x0 := r.position.x + 20
+	var w := 416.0
+	var acc := 0.0
+	var pc := [Color("#8fa86a"), Color("#d8503c"), Color("#4fb3ff"), Color("#e07a6a"), Color("#b49cf0"), Color("#f2c24a")]
+	for i in S["pace"].size():
+		var e: Array = S["pace"][i]
+		var ww := w * float(e[1]) / total
+		draw_rect(Rect2(x0 + w * acc / total, y0, ww - 2, 34), pc[i])
+		_txt(Vector2(x0 + w * acc / total, y0 + 24), str(i + 1), 13, NAVY, HORIZONTAL_ALIGNMENT_CENTER, ww)
+		acc += float(e[1])
+	var yy := y0 + 64
+	for e in S["pace"]:
+		_txt(Vector2(x0, yy), "%s  %s" % [e[0], e[2]], 13, CREAM)
+		yy += 22
+	r = Rect2(800, 384, 456, 306)
+	_panel(r, S["p3"])
+	yy = r.position.y + 62
+	for e in S["fixes"]:
+		_txt(Vector2(r.position.x + 18, yy), "• " + str(e), 13, CREAM, HORIZONTAL_ALIGNMENT_LEFT, 420)
+		yy += 26
