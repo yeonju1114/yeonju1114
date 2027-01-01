@@ -142,3 +142,21 @@ func test_screen_locks_tabs_points_and_skips() -> void:
 	assert_true(not v.visible, "bubble gone after skip")
 	assert_true(not s.tab_locked("summon"), "all tabs open")
 	s.queue_free()
+
+
+func test_quit_dialog_and_saved_tag_on_screen() -> void:
+	var g := _game()
+	var s: Control = MainScreenScript.new()
+	s.state = g
+	(Engine.get_main_loop() as SceneTree).root.add_child(s)
+	s.now_override = 1000
+	s.bind(g)
+	s.show_saved()
+	assert_true(s.saved_visible(), "'saved' shows")
+	s._process(1.1)
+	assert_true(not s.saved_visible(), "gone after a second")
+	s.show_quit_save_failed(SaveGame.ERR_WRITE)
+	assert_true(s.quit_dialog_open(), "save failed on close: dialog")
+	s.quit_dialog_choose("back")
+	assert_true(not s.quit_dialog_open(), "go back closes it")
+	s.queue_free()

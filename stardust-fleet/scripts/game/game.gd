@@ -14,17 +14,24 @@ var save_enabled := true
 var load_error := SaveGame.OK  # SaveGame error when save files exist but none loads
 var offline_summary := {}  # {seconds, gained: {id: BigNum}, ready_missions} shown once by the main screen
 var rng := RandomNumberGenerator.new()
+var player_acted := false   # set by the screen on a click; the next save shows "saved" (save_cloud_design.md 4)
 var _save_dir := SaveGame.DEFAULT_DIR
 var _since_save := 0.0
+
+signal saved_after_action            # a save that followed the player's own actions
+signal quit_save_failed(error: int)  # window close could not save: the screen asks retry / quit anyway / go back
 
 
 func _ready() -> void:
 	TranslationServer.set_locale(DEFAULT_LOCALE)
 	rng.randomize()
-	var save_dir := SaveGame.DEFAULT_DIR
+	get_tree().set_auto_accept_quit(false)  # the close button saves first (_notification)
+	var save_dir := player_save_dir(SaveGame.DEFAULT_DIR, steam_id())
+	var dev_dir := false
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--save-dir="):
 			save_dir = arg.trim_prefix("--save-dir=")  # developer runs keep the real save untouched
+			dev_dir = true
 		elif arg.begins_with("--shot-dir="):
 			var cap: Node = load("res://scripts/game/dev_capture.gd").new()
 			cap.out_dir = arg.trim_prefix("--shot-dir=")
@@ -36,6 +43,10 @@ func _ready() -> void:
 			t.timeout.connect(func():
 				get_tree().root.propagate_notification(NOTIFICATION_WM_CLOSE_REQUEST)
 				get_tree().quit())
+	if not dev_dir:  # first run after the folder move: copy the old saves once (old files stay)
+		SaveGame.migrate(SaveGame.legacy_dir(), SaveGame.DEFAULT_DIR)
+		if save_dir != SaveGame.DEFAULT_DIR:
+			SaveGame.migrate(SaveGame.DEFAULT_DIR, save_dir)
 	start(save_dir, int(Time.get_unix_time_from_system()))
 	if load_error != SaveGame.OK:
 		push_error("Save files could not be loaded (error %d); autosave disabled." % load_error)
@@ -46,8 +57,38 @@ func _process(delta: float) -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_WM_CLOSE_REQUEST and state != null:
-		save_now(int(Time.get_unix_time_from_system()))
+	if state == null:
+		return
+	if what == NOTIFICATION_WM_CLOSE_REQUEST:
+		try_quit()
+	elif what == NOTIFICATION_APPLICATION_FOCUS_OUT:
+		save_now(int(Time.get_unix_time_from_system()))  # another window took focus: save in case the PC is switched off
+
+
+# Saves, then quits. If the save fails and a screen listens, it asks the player first (save_cloud_design.md 4).
+func try_quit() -> void:
+	var err := save_now(int(Time.get_unix_time_from_system()))
+	if err == SaveGame.OK or not save_enabled or quit_save_failed.get_connections().is_empty():
+		get_tree().quit()
+	else:
+		quit_save_failed.emit(err)
+
+
+# Steam players on one PC get their own folder: user://save/<SteamID>/ (Auto-Cloud {64BitSteamID}).
+static func player_save_dir(base: String, id: int) -> String:
+	return base if id <= 0 else base + str(id) + "/"
+
+
+# 64-bit Steam ID when the game runs with GodotSteam and Steam is up, else 0.
+# NEEDS CONFIRMATION: steamInitEx / getSteamID names checked against the GodotSteam docs, not yet run with Steam.
+static func steam_id() -> int:
+	if not Engine.has_singleton("Steam"):
+		return 0
+	var steam := Engine.get_singleton("Steam")
+	var init = steam.call("steamInitEx")
+	if not (init is Dictionary) or int(init.get("status", 1)) != 0:
+		return 0
+	return int(steam.call("getSteamID"))
 
 
 # Loads the save in save_dir (offline reward applied) or starts a new game.
@@ -110,7 +151,15 @@ func advance(delta: float, now_unix: int) -> void:
 func save_now(now_unix: int) -> int:
 	if not save_enabled:
 		return SaveGame.ERR_WRITE
-	return SaveGame.save(_save_dir, state.to_save(), now_unix)
+	var err := SaveGame.save(_save_dir, state.to_save(), now_unix)
+	if err == SaveGame.OK and player_acted:
+		player_acted = false
+		saved_after_action.emit()
+	return err
+
+
+func save_dir() -> String:
+	return _save_dir
 
 
 # id -> entry for one data/*.json array.

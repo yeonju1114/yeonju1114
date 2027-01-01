@@ -843,3 +843,9 @@ tut.level,방 하나를 레벨 2로 올려요. 항해 탭도 열렸어요.,Raise
 tut.level.title,방 레벨 올리기,Level up a room,v3.9-d
 tut.boss,마지막! 1막 보스를 이기면 함선을 키울 수 있어요.,Last one! Beat the act 1 boss to grow the ship.,v3.9-d
 tut.boss.title,1막 보스 이기기,Beat the act 1 boss,v3.9-d
+ui.saved,저장됨,Saved,v3.9-e
+ui.quit_fail_title,저장하지 못했어요,Could not save,v3.9-e
+ui.quit_fail_body,그래도 끝내면 마지막 저장 뒤의 진행은 사라져요. 디스크 공간이나 폴더 권한을 확인해 주세요.,"If you quit anyway, progress since the last save is lost. Check disk space or folder permissions.",v3.9-e
+ui.quit_retry,다시 시도,Try again,v3.9-e
+ui.quit_anyway,그래도 끝내기,Quit anyway,v3.9-e
+ui.quit_back,돌아가기,Go back,v3.9-e

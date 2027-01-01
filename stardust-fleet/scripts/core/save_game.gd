@@ -364,6 +364,24 @@ static func _replace(from: String, to: String) -> int:
 
 
 # Tries main, then bak1, bak2. Returns {error, state, source}; source is "main"/"bak1"/"bak2" or "".
+# Old Godot default user folder (before use_custom_user_dir, save_cloud_design.md 1). Linux uses a lower-case "godot".
+static func legacy_dir() -> String:
+	var vendor := "godot" if OS.get_name() == "Linux" else "Godot"
+	return OS.get_data_dir().path_join(vendor).path_join("app_userdata").path_join("Stardust Fleet").path_join("save") + "/"
+
+
+# One-time copy of save files into new_dir when it has no main save yet. Old files are kept. Returns files copied.
+static func migrate(old_dir: String, new_dir: String) -> int:
+	if FileAccess.file_exists(new_dir + MAIN_FILE) or not FileAccess.file_exists(old_dir + MAIN_FILE):
+		return 0
+	DirAccess.make_dir_recursive_absolute(new_dir)
+	var copied := 0
+	for name in [MAIN_FILE] + BACKUP_FILES:
+		if FileAccess.file_exists(old_dir + name) and DirAccess.copy_absolute(old_dir + name, new_dir + name) == OK:
+			copied += 1
+	return copied
+
+
 static func load_game(dir: String, module_defs: Dictionary) -> Dictionary:
 	var names: Array = [MAIN_FILE] + BACKUP_FILES
 	var sources := ["main", "bak1", "bak2"]

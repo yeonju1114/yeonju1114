@@ -1,6 +1,6 @@
 # Steam 클라우드 저장 · 종료 흐름 설계 v3.9-e
 
-작성: YeonJu / 2027-01-02 / 상태: 설계만 (코드 없음, Ju 확인 뒤 구현)
+작성: YeonJu / 2027-01-02 / 상태: 구현 (Ju 2027-01-02 "권장안대로 모두 구현"), Steam 실제 시험은 아직
 근거: 지금 코드(`game.gd` 30초 자동 저장 + 창 닫기 저장, `SaveGame` 임시 파일 → 본 파일, 백업 2개), Steamworks 공식 문서 Steam Cloud ↗︎ https://partner.steamgames.com/doc/features/cloud , Godot 문서 데이터 경로 ↗︎ https://github.com/godotengine/godot-docs/blob/4.5/tutorials/io/data_paths.md
 시안: `docs/art/v39_e_save.png`
 
@@ -66,3 +66,12 @@ Steam이 클라우드 파일 내려받음 → 게임 시작
 - Q2. 저장 폴더를 게임 이름 폴더로 옮길지 → 권장: 옮김(첫 실행에 옛 저장 복사).
 - Q3. Steam 사용자마다 폴더 나누기 → 권장: 나눔(`{64BitSteamID}`).
 - Q4. 저장 실패 때 끝내기 전 확인 창 → 권장: 넣음.
+
+## 8. 구현 (2027-01-02)
+- `project.godot`: `use_custom_user_dir` 켬, 이름 `StardustFleet` → 저장은 1장 표의 새 폴더.
+- 첫 실행: `SaveGame.migrate(SaveGame.legacy_dir(), user://save/)`로 옛 `Godot/app_userdata/Stardust Fleet/save/`의 본 파일·백업을 한 번 복사(새 폴더에 본 파일이 있으면 안 함, 옛 파일은 둠). `--save-dir=` 개발 실행은 옮기지 않음.
+- Steam: GodotSteam 싱글턴이 있고 `steamInitEx()` 상태가 0이면 `getSteamID()`로 `user://save/<SteamID>/`에 저장(그 폴더가 비었으면 `user://save/`의 저장을 한 번 복사). 없으면 `user://save/`. NEEDS CONFIRMATION: 함수 이름은 GodotSteam 문서로 맞췄고 Steam에서 실제로 돌려 보지는 않음. Auto-Cloud Subdirectory는 `StardustFleet/save/{64BitSteamID}`.
+- 창 닫기: 자동 종료를 끄고(`set_auto_accept_quit(false)`) 저장 → 성공이면 종료, 실패면 "저장하지 못했어요" 창 [다시 시도] [그래도 끝내기] [돌아가기]. 로드 오류로 저장이 꺼진 경우와 화면이 없을 때는 그냥 종료.
+- 다른 창으로 전환(포커스 잃음)할 때 한 번 더 저장. 클릭한 뒤의 저장에만 오른쪽 아래 "저장됨" 1초.
+- 미래 시각 저장: 꺼 둔 시간 0초(이미 `OfflineReward`가 음수를 0으로 막음, 테스트 추가).
+- Steamworks 관리 화면 설정(2장 표)은 게임 코드 밖이라 출시 준비 때 직접 입력.

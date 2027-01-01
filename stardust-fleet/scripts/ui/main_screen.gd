@@ -118,6 +118,10 @@ var _voyages_seen := 0       # voyage count when the voyage page was last opened
 var _summon_cards := 0       # cards in the open summon result popup
 var _tut: TutorialView       # first 30 minutes guide layer (onboarding_design.md)
 var _tut_new := {}           # page -> true: tab just opened by the guide, shows a "new" tag until visited
+var game_node: Node          # Game autoload (save signals); tests may set a stand-in
+var _saved_label: Label      # "saved" for 1 s after a save that followed the player's clicks
+var _saved_left := 0.0
+var _quit_dialog: Control    # save failed on close: retry / quit anyway / go back
 
 
 func _ready() -> void:
@@ -128,6 +132,7 @@ func _ready() -> void:
 	var game := get_node_or_null("/root/Game")
 	if game != null and game.get("state") != null:
 		bind(game.state)
+		attach_game(game)
 		var summary = game.get("offline_summary")
 		if summary is Dictionary and int(summary.get("seconds", 0)) >= 60:
 			_queue_offline_popup(summary)
@@ -139,6 +144,9 @@ func _process(delta: float) -> void:
 	if state == null:
 		return
 	advance_encounter(delta)
+	if _saved_left > 0.0:
+		_saved_left -= delta
+		_saved_label.visible = _saved_left > 0.0
 	_since_refresh += delta
 	_since_slow += delta
 	_since_status += delta
@@ -318,6 +326,10 @@ func _build_ui() -> void:
 	_tut.setup()
 	_tut.ok_pressed.connect(tutorial_ack)
 	_tut.skip_pressed.connect(tutorial_skip)
+	_saved_label = UiKit.label(tr("ui.saved"), Palette.SELECT)
+	_saved_label.position = Vector2(COIN_STRIP.position.x + 8, COIN_STRIP.position.y - 28)
+	_saved_label.visible = false
+	add_child(_saved_label)
 	_overlay = Control.new()
 	_overlay.size = Vector2(VIEW_W, VIEW_H)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -588,6 +600,8 @@ func pan_camera(delta: Vector2) -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventMouseButton and event.pressed and game_node != null:
+		game_node.set("player_acted", true)  # a click is the player's own action: the next save shows "saved"
 	if state == null or page != "" or not _popups.is_empty() or _battle != null:
 		return
 	var mouse := get_local_mouse_position()
@@ -3309,3 +3323,64 @@ func get_tutorial_view() -> TutorialView:
 func tab_locked(pg: String) -> bool:
 	var idx := MENU_PAGES.find(pg)
 	return idx >= 0 and _menu_buttons[idx].locked
+
+
+# ---------------------------------------------------------------- saving (save_cloud_design.md 4)
+
+func attach_game(game: Node) -> void:
+	game_node = game
+	if game.has_signal("saved_after_action") and not game.saved_after_action.is_connected(show_saved):
+		game.saved_after_action.connect(show_saved)
+		game.quit_save_failed.connect(show_quit_save_failed)
+
+
+func show_saved() -> void:
+	_saved_left = 1.0
+	_saved_label.visible = true
+
+
+func saved_visible() -> bool:
+	return _saved_label.visible
+
+
+# Close button pressed but the save failed: retry, quit anyway (progress since the last save is lost) or go back.
+func show_quit_save_failed(_error: int = 0) -> void:
+	if _quit_dialog != null:
+		return
+	var shade := ColorRect.new()
+	shade.color = Color(0.01, 0.02, 0.05, 0.72)
+	shade.size = Vector2(VIEW_W, VIEW_H)
+	shade.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(shade)
+	_quit_dialog = shade
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", UiKit.frame_box(Palette.BG_MID, 16))
+	panel.custom_minimum_size = Vector2(560, 0)
+	panel.position = Vector2((VIEW_W - 560) / 2.0, 220)
+	shade.add_child(panel)
+	var box := UiKit.vlist()
+	box.add_theme_constant_override("separation", 10)
+	panel.add_child(box)
+	box.add_child(UiKit.label(tr("ui.quit_fail_title"), Palette.SELECT))
+	box.add_child(UiKit.wrap_label(tr("ui.quit_fail_body")))
+	var row := UiKit.hrow()
+	row.add_child(UiKit.primary(UiKit.button(tr("ui.quit_retry"), quit_dialog_choose.bind("retry"))))
+	row.add_child(UiKit.button(tr("ui.quit_anyway"), quit_dialog_choose.bind("quit")))
+	row.add_child(UiKit.button(tr("ui.quit_back"), quit_dialog_choose.bind("back")))
+	box.add_child(row)
+
+
+func quit_dialog_open() -> bool:
+	return _quit_dialog != null
+
+
+func quit_dialog_choose(choice: String) -> void:
+	if _quit_dialog != null:
+		_quit_dialog.queue_free()
+		_quit_dialog = null
+	match choice:
+		"retry":
+			if game_node != null:
+				game_node.call("try_quit")   # fails again -> this dialog comes back
+		"quit":
+			get_tree().quit()
