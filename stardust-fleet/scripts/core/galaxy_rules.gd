@@ -172,3 +172,46 @@ static func toll_rate(chapter: int, pact: bool) -> float:
 
 static func toll(chapter: int, pact: bool, held_sec: int) -> float:
 	return toll_rate(chapter, pact) * float(clampi(held_sec, 0, NODE_CAP_SEC)) / 3600.0
+
+
+# ---------------------------------------------------------------- faction wars (galaxy_design.md 6-3)
+
+const WAR_SEC := 86400               # a war lasts 24 hours
+const WAR_GAP_MIN := 2 * 86400       # next war starts 2 .. 3 days after the last one started
+const WAR_GAP_MAX := 3 * 86400
+const WAR_FIRST_DELAY := 86400       # first war a day after the galaxy clock starts
+const WAR_FIGHTS := 3                # fights the player can send per war (a counter war is held by winning all 3)
+const WAR_DIFF := 40.0               # x act factor
+const WAR_FIGHT_SEC := 180           # x chapter
+const WAR_BASE_ATTACKER := 0.45      # chance the attacker wins when the player stays out
+const WAR_PER_WIN := 0.15            # each fight the player wins moves it toward their side
+const WAR_FIGHT_REP := 3             # rep with my side per fight won
+const WAR_END_REP := 10              # my side won: +10 with it, -10 with the other
+const WAR_PRIZE := 200.0             # credits x act factor when my side wins
+const WAR_JOIN_CONTROL := 10         # my control there when my side wins
+const WAR_LOST_CONTROL := -15        # the attacker took it and I was not with them
+const COUNTER_CHANCE := 0.5          # a new war hits one of my managed systems this often (when I manage any)
+const COUNTER_LOST_PCT := 40         # control left after a lost counter war (no longer manager)
+
+
+static func war_mission(chapter: int) -> Dictionary:
+	return {"id": "mission_war_ch%d" % chapter, "name_key": "war.fight", "chapter": chapter, "type": "defense",
+		"npc_ship": "raider", "system": "", "contest": true, "war": true, "node": "",
+		"difficulty": WAR_DIFF * act_factor(chapter), "duration_sec": WAR_FIGHT_SEC * chapter, "use_battle_view": true,
+		"rewards": {}}
+
+
+static func war_gap(seed_value: int) -> int:
+	var r := RandomNumberGenerator.new()
+	r.seed = seed_value
+	return r.randi_range(WAR_GAP_MIN, WAR_GAP_MAX)
+
+
+# Chance the attacker wins, given the player's side ("", "atk", "def") and fights won.
+static func attacker_chance(side: String, wins: int) -> float:
+	var p := WAR_BASE_ATTACKER
+	if side == "atk":
+		p += WAR_PER_WIN * float(wins)
+	elif side == "def":
+		p -= WAR_PER_WIN * float(wins)
+	return clampf(p, 0.05, 0.95)

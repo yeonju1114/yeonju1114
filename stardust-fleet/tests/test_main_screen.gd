@@ -630,3 +630,36 @@ func test_siege_from_the_galaxy_panel() -> void:
 	assert_eq((views[0] as FleetBattleView).enemy.size(), GalaxyRules.SIEGE_SHIPS, "flagship group")
 	assert_true(s.state.is_manager("sys_dock"), "now the manager")
 	s.free()
+
+
+func test_war_banner_side_and_fight() -> void:
+	var s := _real_screen()
+	s.state.npc_defs = _load("npc_ship.json", "ships")
+	s.state.set_galaxy(JSON.parse_string(FileAccess.get_file_as_string("res://data/galaxy.json")), _load("faction.json", "factions"))
+	var t: int = s.now()
+	s.state.war = {"id": t, "sys": "sys_dock", "atk": "company", "def": "union", "end": t + 3600, "side": "", "wins": 0,
+		"fights": 0, "counter": 0}
+	s.open_page("mission")
+	s.pick_system("sys_dock")
+	var join: Button = null
+	for b in s.find_children("*", "Button", true, false):
+		if b.get_meta("war_join", "") == "def":
+			join = b
+	assert_true(join != null, "side buttons shown")
+	join.pressed.emit()
+	assert_eq(str(s.state.war["side"]), "def", "sided with the union")
+	var fight: Button = null
+	for b in s.find_children("*", "Button", true, false):
+		if b.get_meta("war_fight", false):
+			fight = b
+	assert_true(fight != null and not fight.disabled, "fight button open here")
+	fight.pressed.emit()
+	s.toggle_party("crew_human_001")
+	assert_eq(s.dispatch_selected(), GameState.OK, "war fleet sent")
+	s.state.missions.set_outcome(0, MissionRules.OUTCOME_SUCCESS)
+	s.now_override = t + 100000
+	assert_eq(s.claim(0), GameState.OK, "claimed")
+	var views := s.find_children("*", "FleetBattleView", true, false)
+	assert_eq(views.size(), 1, "fleet battle show")
+	assert_eq(int(s.state.war["wins"]), 1, "score counted")
+	s.free()

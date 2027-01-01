@@ -286,7 +286,9 @@ func test_ship_upgrade() -> void:
 	assert_near(g.get_amount("scrap").to_float(), 10000.0 - 50.0 - 500.0, 0.0001, "charged")
 	assert_eq(g.layout.instance_ids().size(), 1, "room kept")
 	g.missions.add_story_flag("ch2_clear")
-	assert_eq(g.upgrade_ship(), GameState.ERR_MAX_CHAPTER, "beta ends at chapter 2")
+	assert_eq(g.upgrade_ship(), GameState.ERR_COST, "act 3 ship costs more")
+	g.layout.resize_grid(g.layout.cols, g.layout.rows, GameState.BETA_MAX_CHAPTER)
+	assert_eq(g.ship_upgrade_info()["error"], GameState.ERR_MAX_CHAPTER, "the build ends at chapter 6")
 
 
 func test_save_roundtrip_keeps_progress() -> void:

@@ -45,8 +45,10 @@ func play(result: Dictionary, state: GameState, title_font: Font = null) -> void
 	for i in result.get("damaged", []):
 		damaged.append(int(i))
 	var ship_id := str(def.get("npc_ship", NpcShips.FALLBACK))
+	if def.get("war", false) and state.faction_defs.has(state.war_enemy()):
+		ship_id = str(state.faction_defs[state.war_enemy()].get("ship", ship_id))
 	siege = bool(def.get("siege", false))
-	var count := GalaxyRules.SIEGE_SHIPS if siege \
+	var count := GalaxyRules.SIEGE_SHIPS if siege else 3 if def.get("war", false) \
 		else 1 + int(state.node_level(str(def.get("node", "")))) * FleetRules.ENEMY_SHIPS_PER_LEVEL
 	for k in mini(count, 4):
 		enemy.append(state.npc_defs.get(ship_id, state.npc_defs.get(NpcShips.FALLBACK, {})))

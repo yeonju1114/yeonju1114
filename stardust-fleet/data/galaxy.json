@@ -337,13 +337,606 @@
    "owner": "none",
    "lanes": [
     "sys_company_mine",
-    "sys_pilgrim_road"
+    "sys_pilgrim_road",
+    "sys_gate_ring"
    ],
    "nodes": [
     {
      "id": "node_black_star_crystal",
      "kind": "crystal",
      "level": 2,
+     "owner": "none"
+    }
+   ]
+  },
+  {
+   "id": "sys_gate_ring",
+   "name_key": "system.gate_ring",
+   "sector": "sector_3",
+   "star": "neutron",
+   "pos": [
+    0.12,
+    0.5
+   ],
+   "owner": "authority",
+   "lanes": [
+    "sys_relay",
+    "sys_toll_gate",
+    "sys_black_star"
+   ],
+   "nodes": [
+    {
+     "id": "node_gate_ring_crystal",
+     "kind": "crystal",
+     "level": 1,
+     "owner": "authority"
+    }
+   ]
+  },
+  {
+   "id": "sys_relay",
+   "name_key": "system.relay",
+   "sector": "sector_3",
+   "star": "blue_giant",
+   "pos": [
+    0.32,
+    0.22
+   ],
+   "owner": "authority",
+   "lanes": [
+    "sys_broken_arch",
+    "sys_gate_ring",
+    "sys_watch_post"
+   ],
+   "nodes": [
+    {
+     "id": "node_relay_gas",
+     "kind": "gas",
+     "level": 2,
+     "owner": "authority"
+    },
+    {
+     "id": "node_relay_station",
+     "kind": "station",
+     "level": 1,
+     "owner": "authority"
+    }
+   ]
+  },
+  {
+   "id": "sys_toll_gate",
+   "name_key": "system.toll_gate",
+   "sector": "sector_3",
+   "star": "yellow",
+   "pos": [
+    0.35,
+    0.78
+   ],
+   "owner": "company",
+   "lanes": [
+    "sys_broken_arch",
+    "sys_core_gate",
+    "sys_gate_ring"
+   ],
+   "nodes": [
+    {
+     "id": "node_toll_gate_station",
+     "kind": "station",
+     "level": 2,
+     "owner": "company"
+    }
+   ]
+  },
+  {
+   "id": "sys_broken_arch",
+   "name_key": "system.broken_arch",
+   "sector": "sector_3",
+   "star": "red_dwarf",
+   "pos": [
+    0.55,
+    0.5
+   ],
+   "owner": "none",
+   "lanes": [
+    "sys_core_gate",
+    "sys_relay",
+    "sys_toll_gate"
+   ],
+   "nodes": [
+    {
+     "id": "node_broken_arch_debris",
+     "kind": "debris",
+     "level": 2,
+     "owner": "none"
+    },
+    {
+     "id": "node_broken_arch_ore",
+     "kind": "ore",
+     "level": 1,
+     "owner": "none"
+    }
+   ]
+  },
+  {
+   "id": "sys_watch_post",
+   "name_key": "system.watch_post",
+   "sector": "sector_3",
+   "star": "yellow",
+   "pos": [
+    0.72,
+    0.2
+   ],
+   "owner": "authority",
+   "lanes": [
+    "sys_core_gate",
+    "sys_relay"
+   ],
+   "nodes": [
+    {
+     "id": "node_watch_post_ore",
+     "kind": "ore",
+     "level": 2,
+     "owner": "authority"
+    }
+   ]
+  },
+  {
+   "id": "sys_core_gate",
+   "name_key": "system.core_gate",
+   "sector": "sector_3",
+   "star": "neutron",
+   "pos": [
+    0.85,
+    0.7
+   ],
+   "owner": "authority",
+   "lanes": [
+    "sys_broken_arch",
+    "sys_toll_gate",
+    "sys_watch_post",
+    "sys_landing"
+   ],
+   "nodes": [
+    {
+     "id": "node_core_gate_crystal",
+     "kind": "crystal",
+     "level": 2,
+     "owner": "authority"
+    }
+   ]
+  },
+  {
+   "id": "sys_landing",
+   "name_key": "system.landing",
+   "sector": "sector_4",
+   "star": "yellow",
+   "pos": [
+    0.12,
+    0.45
+   ],
+   "owner": "colony",
+   "lanes": [
+    "sys_greenhouse",
+    "sys_quarantine",
+    "sys_core_gate"
+   ],
+   "nodes": [
+    {
+     "id": "node_landing_debris",
+     "kind": "debris",
+     "level": 2,
+     "owner": "none"
+    }
+   ]
+  },
+  {
+   "id": "sys_greenhouse",
+   "name_key": "system.greenhouse",
+   "sector": "sector_4",
+   "star": "yellow",
+   "pos": [
+    0.3,
+    0.18
+   ],
+   "owner": "colony",
+   "lanes": [
+    "sys_hive_reach",
+    "sys_landing",
+    "sys_scrap_town"
+   ],
+   "nodes": [
+    {
+     "id": "node_greenhouse_gas",
+     "kind": "gas",
+     "level": 2,
+     "owner": "colony"
+    },
+    {
+     "id": "node_greenhouse_station",
+     "kind": "station",
+     "level": 1,
+     "owner": "colony"
+    }
+   ]
+  },
+  {
+   "id": "sys_quarantine",
+   "name_key": "system.quarantine",
+   "sector": "sector_4",
+   "star": "red_dwarf",
+   "pos": [
+    0.35,
+    0.75
+   ],
+   "owner": "authority",
+   "lanes": [
+    "sys_landing",
+    "sys_scrap_town"
+   ],
+   "nodes": [
+    {
+     "id": "node_quarantine_ore",
+     "kind": "ore",
+     "level": 2,
+     "owner": "authority"
+    }
+   ]
+  },
+  {
+   "id": "sys_scrap_town",
+   "name_key": "system.scrap_town",
+   "sector": "sector_4",
+   "star": "red_dwarf",
+   "pos": [
+    0.55,
+    0.45
+   ],
+   "owner": "union",
+   "lanes": [
+    "sys_greenhouse",
+    "sys_old_capital",
+    "sys_quarantine"
+   ],
+   "nodes": [
+    {
+     "id": "node_scrap_town_debris",
+     "kind": "debris",
+     "level": 3,
+     "owner": "union"
+    },
+    {
+     "id": "node_scrap_town_ore",
+     "kind": "ore",
+     "level": 2,
+     "owner": "union"
+    }
+   ]
+  },
+  {
+   "id": "sys_hive_reach",
+   "name_key": "system.hive_reach",
+   "sector": "sector_4",
+   "star": "blue_giant",
+   "pos": [
+    0.75,
+    0.2
+   ],
+   "owner": "colony",
+   "lanes": [
+    "sys_greenhouse",
+    "sys_old_capital"
+   ],
+   "nodes": [
+    {
+     "id": "node_hive_reach_gas",
+     "kind": "gas",
+     "level": 3,
+     "owner": "colony"
+    }
+   ]
+  },
+  {
+   "id": "sys_old_capital",
+   "name_key": "system.old_capital",
+   "sector": "sector_4",
+   "star": "neutron",
+   "pos": [
+    0.85,
+    0.72
+   ],
+   "owner": "colony",
+   "lanes": [
+    "sys_hive_reach",
+    "sys_scrap_town",
+    "sys_silent_edge"
+   ],
+   "nodes": [
+    {
+     "id": "node_old_capital_crystal",
+     "kind": "crystal",
+     "level": 3,
+     "owner": "colony"
+    }
+   ]
+  },
+  {
+   "id": "sys_silent_edge",
+   "name_key": "system.silent_edge",
+   "sector": "sector_5",
+   "star": "rift",
+   "pos": [
+    0.12,
+    0.5
+   ],
+   "owner": "rift",
+   "lanes": [
+    "sys_echo",
+    "sys_lantern_drift",
+    "sys_old_capital"
+   ],
+   "nodes": [
+    {
+     "id": "node_silent_edge_gas",
+     "kind": "gas",
+     "level": 2,
+     "owner": "rift"
+    }
+   ]
+  },
+  {
+   "id": "sys_echo",
+   "name_key": "system.echo",
+   "sector": "sector_5",
+   "star": "blue_giant",
+   "pos": [
+    0.3,
+    0.2
+   ],
+   "owner": "rift",
+   "lanes": [
+    "sys_company_lab",
+    "sys_silent_edge"
+   ],
+   "nodes": [
+    {
+     "id": "node_echo_gas",
+     "kind": "gas",
+     "level": 3,
+     "owner": "rift"
+    },
+    {
+     "id": "node_echo_crystal",
+     "kind": "crystal",
+     "level": 2,
+     "owner": "rift"
+    }
+   ]
+  },
+  {
+   "id": "sys_lantern_drift",
+   "name_key": "system.lantern_drift",
+   "sector": "sector_5",
+   "star": "rift",
+   "pos": [
+    0.35,
+    0.8
+   ],
+   "owner": "rift",
+   "lanes": [
+    "sys_company_lab",
+    "sys_silent_edge"
+   ],
+   "nodes": [
+    {
+     "id": "node_lantern_drift_debris",
+     "kind": "debris",
+     "level": 3,
+     "owner": "none"
+    }
+   ]
+  },
+  {
+   "id": "sys_company_lab",
+   "name_key": "system.company_lab",
+   "sector": "sector_5",
+   "star": "neutron",
+   "pos": [
+    0.58,
+    0.5
+   ],
+   "owner": "company",
+   "lanes": [
+    "sys_cut_point",
+    "sys_echo",
+    "sys_lantern_drift",
+    "sys_raven_hideout"
+   ],
+   "nodes": [
+    {
+     "id": "node_company_lab_station",
+     "kind": "station",
+     "level": 3,
+     "owner": "company"
+    },
+    {
+     "id": "node_company_lab_crystal",
+     "kind": "crystal",
+     "level": 2,
+     "owner": "company"
+    }
+   ]
+  },
+  {
+   "id": "sys_raven_hideout",
+   "name_key": "system.raven_hideout",
+   "sector": "sector_5",
+   "star": "red_dwarf",
+   "pos": [
+    0.75,
+    0.18
+   ],
+   "owner": "raven",
+   "lanes": [
+    "sys_company_lab",
+    "sys_cut_point"
+   ],
+   "nodes": [
+    {
+     "id": "node_raven_hideout_ore",
+     "kind": "ore",
+     "level": 3,
+     "owner": "raven"
+    }
+   ]
+  },
+  {
+   "id": "sys_cut_point",
+   "name_key": "system.cut_point",
+   "sector": "sector_5",
+   "star": "black_hole",
+   "pos": [
+    0.85,
+    0.75
+   ],
+   "owner": "rift",
+   "lanes": [
+    "sys_company_lab",
+    "sys_raven_hideout",
+    "sys_dust_gate"
+   ],
+   "nodes": [
+    {
+     "id": "node_cut_point_crystal",
+     "kind": "crystal",
+     "level": 3,
+     "owner": "none"
+    }
+   ]
+  },
+  {
+   "id": "sys_dust_gate",
+   "name_key": "system.dust_gate",
+   "sector": "sector_6",
+   "star": "yellow",
+   "pos": [
+    0.12,
+    0.5
+   ],
+   "owner": "none",
+   "lanes": [
+    "sys_dust_sea",
+    "sys_first_station",
+    "sys_cut_point"
+   ],
+   "nodes": [
+    {
+     "id": "node_dust_gate_station",
+     "kind": "station",
+     "level": 2,
+     "owner": "none"
+    }
+   ]
+  },
+  {
+   "id": "sys_dust_sea",
+   "name_key": "system.dust_sea",
+   "sector": "sector_6",
+   "star": "red_dwarf",
+   "pos": [
+    0.35,
+    0.2
+   ],
+   "owner": "none",
+   "lanes": [
+    "sys_dust_gate",
+    "sys_mirror"
+   ],
+   "nodes": [
+    {
+     "id": "node_dust_sea_ore",
+     "kind": "ore",
+     "level": 3,
+     "owner": "none"
+    },
+    {
+     "id": "node_dust_sea_debris",
+     "kind": "debris",
+     "level": 3,
+     "owner": "none"
+    }
+   ]
+  },
+  {
+   "id": "sys_first_station",
+   "name_key": "system.first_station",
+   "sector": "sector_6",
+   "star": "yellow",
+   "pos": [
+    0.38,
+    0.8
+   ],
+   "owner": "union",
+   "lanes": [
+    "sys_dust_gate",
+    "sys_mirror"
+   ],
+   "nodes": [
+    {
+     "id": "node_first_station_station",
+     "kind": "station",
+     "level": 3,
+     "owner": "union"
+    }
+   ]
+  },
+  {
+   "id": "sys_mirror",
+   "name_key": "system.mirror",
+   "sector": "sector_6",
+   "star": "neutron",
+   "pos": [
+    0.62,
+    0.5
+   ],
+   "owner": "authority",
+   "lanes": [
+    "sys_dust_sea",
+    "sys_first_station",
+    "sys_stardust_heart"
+   ],
+   "nodes": [
+    {
+     "id": "node_mirror_crystal",
+     "kind": "crystal",
+     "level": 3,
+     "owner": "authority"
+    },
+    {
+     "id": "node_mirror_gas",
+     "kind": "gas",
+     "level": 3,
+     "owner": "authority"
+    }
+   ]
+  },
+  {
+   "id": "sys_stardust_heart",
+   "name_key": "system.stardust_heart",
+   "sector": "sector_6",
+   "star": "black_hole",
+   "pos": [
+    0.85,
+    0.55
+   ],
+   "owner": "none",
+   "lanes": [
+    "sys_mirror"
+   ],
+   "nodes": [
+    {
+     "id": "node_stardust_heart_crystal",
+     "kind": "crystal",
+     "level": 3,
      "owner": "none"
     }
    ]

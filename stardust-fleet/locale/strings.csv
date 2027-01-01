@@ -161,7 +161,7 @@ status.idle,대기,,beta
 status.mission,원정 중,,beta
 status.room,근무 중,,beta
 story.ch1_clear,고철 궤도의 약탈 드론을 몰아냈습니다! 이제 함급 업그레이드를 할 수 있어요.,,beta
-story.ch2_clear,레이븐 선단을 물리쳤습니다. 1차 베타의 끝입니다. 플레이해 주셔서 고마워요!,,beta
+story.ch2_clear,레이븐 선단을 물리쳤습니다. 성문 고리로 가는 길이 열렸어요. 함급을 올려 호위함으로 갈아탈 수 있어요.,,beta
 story.chapter2,"레이븐 선단의 흔적이 소행성대 너머에서 발견됐습니다. 운반선으로 갈아탄 별먼지호, 이제 더 먼 곳으로!",,beta
 style.cozy,아늑함,,beta
 style.neon,네온,,beta
@@ -714,3 +714,102 @@ ui.err.siege,지금은 항성 쟁탈을 할 수 없어요,Star siege is not open
 ui.err.pact,동맹 협약 조건이 안 돼요 (우호 이상 + 지배율 30%),Pact needs a friendly owner and 30% control,galaxy v3.8 p4
 msg.pact_signed,%s 세력과 동맹 협약을 맺었어요.,You signed an alliance pact with %s.,galaxy v3.8 p4
 msg.manager,%s 성계 관리자가 됐어요!,You now manage %s!,galaxy v3.8 p4
+system.gate_ring,성문 고리 입구,Gate Ring Entry,galaxy v3.8 p5
+system.relay,중계소,Relay Post,galaxy v3.8 p5
+system.toll_gate,통행 성문,Toll Gate,galaxy v3.8 p5
+system.broken_arch,부서진 아치,Broken Arch,galaxy v3.8 p5
+system.watch_post,감시 초소,Watch Post,galaxy v3.8 p5
+system.core_gate,중심 성문,Core Gate,galaxy v3.8 p5
+system.landing,옛 착륙장,Old Landing,galaxy v3.8 p5
+system.greenhouse,온실 위성,Greenhouse Moon,galaxy v3.8 p5
+system.quarantine,격리 구역,Quarantine Zone,galaxy v3.8 p5
+system.scrap_town,고철 마을,Scrap Town,galaxy v3.8 p5
+system.hive_reach,군체 변경,Hive Reach,galaxy v3.8 p5
+system.old_capital,옛 수도,Old Capital,galaxy v3.8 p5
+system.silent_edge,침묵 변두리,Silent Edge,galaxy v3.8 p5
+system.echo,메아리 성운,Echo Nebula,galaxy v3.8 p5
+system.lantern_drift,등불 표류지,Lantern Drift,galaxy v3.8 p5
+system.company_lab,회사 연구소,Company Lab,galaxy v3.8 p5
+system.raven_hideout,레이븐 은신처,Raven Hideout,galaxy v3.8 p5
+system.cut_point,절단점,Cut Point,galaxy v3.8 p5
+system.dust_gate,별먼지 관문,Stardust Gate,galaxy v3.8 p5
+system.dust_sea,먼지 바다,Dust Sea,galaxy v3.8 p5
+system.first_station,첫 정거장,First Station,galaxy v3.8 p5
+system.mirror,거울 성계,Mirror System,galaxy v3.8 p5
+system.stardust_heart,별먼지 심장,Stardust Heart,galaxy v3.8 p5
+mission.ch3_gate_survey,성문 점검,Gate survey,galaxy v3.8 p5
+desc.mission_ch3_gate_survey,멈춘 성문 고리의 회로를 살펴봅니다.,Check the circuits of the stopped gate ring.,galaxy v3.8 p5
+mission.ch3_relay_fix,중계소 수리,Relay repair,galaxy v3.8 p5
+desc.mission_ch3_relay_fix,꺼진 중계소에 전력을 다시 넣습니다.,Bring power back to the dark relay post.,galaxy v3.8 p5
+mission.ch3_toll_escort,통행료 호송,Toll convoy,galaxy v3.8 p5
+desc.mission_ch3_toll_escort,회사의 통행료 수송선을 지킵니다.,Guard the company's toll carrier.,galaxy v3.8 p5
+mission.ch3_arch_salvage,아치 잔해 수거,Arch salvage,galaxy v3.8 p5
+desc.mission_ch3_arch_salvage,부서진 아치에서 쓸 만한 부품을 건집니다.,Pull usable parts from the broken arch.,galaxy v3.8 p5
+mission.ch3_watch_guard,초소 방어,Post defense,galaxy v3.8 p5
+desc.mission_ch3_watch_guard,감시 초소를 노리는 해적을 막습니다.,Hold the watch post against pirates.,galaxy v3.8 p5
+mission.ch3_boss,성문 재가동,Gate restart,galaxy v3.8 p5
+desc.mission_ch3_boss,중심 성문을 막고 있는 관리국 경비함과 맞섭니다. 이기면 3막 클리어!,Face the authority warden blocking the core gate. Win to clear act 3!,galaxy v3.8 p5
+mission.ch4_landing_search,착륙장 수색,Landing search,galaxy v3.8 p5
+desc.mission_ch4_landing_search,옛 착륙장에서 생존자 흔적을 찾습니다.,Search the old landing for survivors.,galaxy v3.8 p5
+mission.ch4_green_supply,온실 보급,Greenhouse supply,galaxy v3.8 p5
+desc.mission_ch4_green_supply,온실 위성에 물자를 나릅니다.,Carry supplies to the greenhouse moon.,galaxy v3.8 p5
+mission.ch4_quarantine_break,격리 해제,Quarantine rescue,galaxy v3.8 p5
+desc.mission_ch4_quarantine_break,격리 구역에 갇힌 사람들을 데려옵니다.,Bring out the people shut in the quarantine zone.,galaxy v3.8 p5
+mission.ch4_town_guard,마을 지키기,Town guard,galaxy v3.8 p5
+desc.mission_ch4_town_guard,고철 마을을 노리는 약탈선을 쫓습니다.,Drive raiders off the scrap town.,galaxy v3.8 p5
+mission.ch4_hive_talk,군체와의 대화,Hive contact,galaxy v3.8 p5
+desc.mission_ch4_hive_talk,군체 변경에서 오래된 신호를 해독합니다.,Decode an old signal at the hive reach.,galaxy v3.8 p5
+mission.ch4_boss,옛 수도의 진실,Truth of the capital,galaxy v3.8 p5
+desc.mission_ch4_boss,옛 수도를 지키는 거대 수호선을 넘어섭니다. 이기면 4막 클리어!,Get past the giant guardian of the old capital. Win to clear act 4!,galaxy v3.8 p5
+mission.ch5_edge_listen,침묵 듣기,Listening post,galaxy v3.8 p5
+desc.mission_ch5_edge_listen,침묵 변두리에서 사라진 소리를 기록합니다.,Record the missing sounds at the silent edge.,galaxy v3.8 p5
+mission.ch5_echo_chart,메아리 지도,Echo chart,galaxy v3.8 p5
+desc.mission_ch5_echo_chart,메아리 성운의 항로를 그립니다.,Chart the lanes of the echo nebula.,galaxy v3.8 p5
+mission.ch5_lantern_rescue,등불 구조,Lantern rescue,galaxy v3.8 p5
+desc.mission_ch5_lantern_rescue,표류하는 등불선을 구합니다.,Save a drifting lantern ship.,galaxy v3.8 p5
+mission.ch5_lab_raid,연구소 방어,Lab defense,galaxy v3.8 p5
+desc.mission_ch5_lab_raid,회사 연구소를 노리는 균열 생물을 막습니다.,Hold the company lab against rift creatures.,galaxy v3.8 p5
+mission.ch5_raven_deal,레이븐과의 거래,Raven deal,galaxy v3.8 p5
+desc.mission_ch5_raven_deal,레이븐 선단의 수송을 돕습니다.,Help a Raven convoy get through.,galaxy v3.8 p5
+mission.ch5_boss,절단점,The cut point,galaxy v3.8 p5
+desc.mission_ch5_boss,네트워크를 끊은 존재의 그림자와 맞섭니다. 이기면 5막 클리어!,Face the shadow of whatever cut the network. Win to clear act 5!,galaxy v3.8 p5
+mission.ch6_gate_open,관문 열기,Open the gate,galaxy v3.8 p5
+desc.mission_ch6_gate_open,별먼지 관문의 마지막 잠금을 풉니다.,Undo the last lock of the stardust gate.,galaxy v3.8 p5
+mission.ch6_sea_harvest,먼지 바다 채취,Dust sea harvest,galaxy v3.8 p5
+desc.mission_ch6_sea_harvest,먼지 바다에서 별먼지를 모읍니다.,Gather stardust from the dust sea.,galaxy v3.8 p5
+mission.ch6_station_guard,첫 정거장 방어,First station defense,galaxy v3.8 p5
+desc.mission_ch6_station_guard,첫 정거장을 지키는 마지막 싸움입니다.,The last fight to keep the first station.,galaxy v3.8 p5
+mission.ch6_mirror_escort,거울 통과,Through the mirror,galaxy v3.8 p5
+desc.mission_ch6_mirror_escort,관리국 함대와 함께 거울 성계를 지납니다.,Cross the mirror system with the authority fleet.,galaxy v3.8 p5
+mission.ch6_boss,별먼지 심장,Stardust heart,galaxy v3.8 p5
+desc.mission_ch6_boss,"모치가 기억을 모두 되찾는 곳, 마지막 선택이 기다립니다. 이기면 6막 클리어!",Where Mochi remembers everything and the last choice waits. Win to clear act 6!,galaxy v3.8 p5
+story.ch3_clear,중심 성문이 다시 숨을 쉽니다. 잊힌 식민지로 가는 성문이 열렸어요.,The core gate breathes again. The way to the forgotten colony is open.,galaxy v3.8 p5
+story.ch4_clear,옛 수도의 기록에서 대붕괴의 단서를 찾았어요. 침묵하는 성단으로 갈 수 있어요.,The capital's records hold a clue to the Great Slump. The silent cluster is open.,galaxy v3.8 p5
+story.ch5_clear,절단점의 그림자가 물러났어요. 별먼지 중심이 열렸어요.,The shadow at the cut point pulls back. The stardust core is open.,galaxy v3.8 p5
+story.ch6_clear,모치가 모든 기억을 되찾았어요. 지금은 여기까지예요. 플레이해 주셔서 고마워요!,Mochi remembers everything. That is all for now. Thanks for playing!,galaxy v3.8 p5
+escort.gun_3,성채 포함,Bastion gunship,galaxy v3.8 p5
+escort.guard_3,철벽함,Ironwall,galaxy v3.8 p5
+escort.strike_3,돌파함,Breaker,galaxy v3.8 p5
+escort.gun_4,대형 성채 포함,Heavy Bastion gunship,galaxy v3.8 p5
+escort.guard_4,대형 철벽함,Heavy Ironwall,galaxy v3.8 p5
+escort.strike_4,대형 돌파함,Heavy Breaker,galaxy v3.8 p5
+war.fight,전쟁 전투,War battle,galaxy v3.8 p5
+ui.war_line,세력 전쟁: %s → %s · %s · 남은 %s,Faction war: %s → %s · %s · %s left,galaxy v3.8 p5
+ui.war_counter,반격 전쟁: %s 세력이 %s를 되찾으러 와요 · 남은 %s,Counter war: %s comes to take back %s · %s left,galaxy v3.8 p5
+ui.war_join,%s 편 들기,Side with %s,galaxy v3.8 p5
+ui.war_join_help,빠지면 아무 일도 없어요,Stay out and nothing changes,galaxy v3.8 p5
+ui.war_side,내 편: %s · 기여 %d · 전투 %d/%d,My side: %s · score %d · fights %d/%d,galaxy v3.8 p5
+ui.war_hold,수비 %d/%d,Held %d/%d,galaxy v3.8 p5
+ui.war_fight,전투 나가기,Send a fleet,galaxy v3.8 p5
+ui.war_go_there,%s에 가야 싸울 수 있어요,Go to %s to fight,galaxy v3.8 p5
+ui.war_fight_title,%s 전쟁 전투,War battle at %s,galaxy v3.8 p5
+ui.war_help,"전쟁마다 %d번까지 함대를 보낼 수 있어요. 이긴 전투마다 내 편이 이길 확률이 %d%%씩 올라요. 반격 전쟁은 3번 모두 이겨야 성계를 지켜요.","You can send a fleet up to %d times a war. Each win moves the odds %d%% toward your side. A counter war is held only by winning all 3.",galaxy v3.8 p5
+ui.war_gain,전쟁 기여 +%d,War score +%d,galaxy v3.8 p5
+ui.err.war,지금은 전쟁 전투를 할 수 없어요,No war battle possible now,galaxy v3.8 p5
+msg.war_start,%s 세력이 %s 세력의 %s를 공격해요! 은하에서 편을 들 수 있어요.,%s attacks %s at %s! You can pick a side on the galaxy page.,galaxy v3.8 p5
+msg.war_counter_start,%s 세력이 내가 관리하는 %s를 되찾으러 와요!,%s is coming to take back %s from you!,galaxy v3.8 p5
+msg.war_joined,%s 편에 섰어요.,You sided with %s.,galaxy v3.8 p5
+msg.war_held,%s를 지켜 냈어요!,You held %s!,galaxy v3.8 p5
+msg.war_counter_lost,%s를 지키지 못해 관리자 자리를 잃었어요.,You could not hold %s and lost the manager seat.,galaxy v3.8 p5
+msg.war_won,%s 전쟁에서 내 편이 이겼어요! 크레딧 %d,Your side won the war at %s! %d credits,galaxy v3.8 p5
+msg.war_over,전쟁이 끝났어요. %s 세력이 %s를 차지했어요.,The war is over. %s holds %s.,galaxy v3.8 p5

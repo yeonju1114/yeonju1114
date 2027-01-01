@@ -20,6 +20,7 @@ const ERROR_KEYS := {
 	GameState.ERR_FLEET: "ui.err.fleet",
 	GameState.ERR_SIEGE: "ui.err.siege",
 	GameState.ERR_PACT: "ui.err.pact",
+	GameState.ERR_WAR: "ui.err.war",
 	ShipLayout.ERR_OUT_OF_GRID: "ui.err.out_of_grid",
 	ShipLayout.ERR_OVERLAP: "ui.err.overlap",
 	ShipLayout.ERR_LOCKED: "ui.err.locked",

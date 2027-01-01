@@ -24,7 +24,9 @@ func _game() -> GameState:
 
 func test_galaxy_data_builds() -> void:
 	var g := _game()
-	assert_eq(g.galaxy["order"].size(), 12, "12 systems in acts 1-2")
+	assert_eq(g.galaxy["order"].size(), 35, "35 systems in acts 1-6")
+	assert_eq([GalaxyRules.systems_in(g.galaxy, "sector_3").size(), GalaxyRules.systems_in(g.galaxy, "sector_6").size()], [6, 5],
+		"acts 3-6 are filled in")
 	assert_eq(GalaxyRules.systems_in(g.galaxy, "sector_1").size(), 5, "act 1 has 5 systems")
 	assert_eq(g.current_system(), "sys_dock", "start at the scrap dock")
 	assert_true(g.sector_open("sector_1") and not g.sector_open("sector_2"), "act 2 opens after the act 1 boss")
@@ -323,3 +325,107 @@ func test_control_survives_save() -> void:
 	var r := SaveGame.decode(SaveGame.encode(g.to_save(), 1000), _defs("module.json", "modules"))
 	assert_eq(r["error"], SaveGame.OK, "loads")
 	assert_eq(r["state"]["control"], {"sys_dock": {"pct": 60, "pact": 0, "toll": 500}}, "control kept")
+
+
+func test_acts_3_to_6_have_bosses_and_gates() -> void:
+	var g := _game_p2()
+	for ch in [3, 4, 5, 6]:
+		var boss := ""
+		for id in g.mission_defs:
+			var d: Dictionary = g.mission_defs[id]
+			if int(d.get("chapter", 0)) == ch and str(d.get("type", "")) == "boss" and not d.get("contest", false):
+				boss = str(id)
+		assert_true(not boss.is_empty(), "act %d boss" % ch)
+		assert_eq(g.mission_defs[boss]["rewards"]["story_flag"], "ch%d_clear" % ch, "boss opens the next act")
+	assert_true(GalaxyRules.neighbors(g.galaxy, "sys_black_star").has("sys_gate_ring"), "act 2 -> 3 gate")
+	assert_true(not g.sector_open("sector_3"), "act 3 closed at start")
+	g.missions.add_story_flag("ch2_clear")
+	assert_true(g.sector_open("sector_3"), "act 3 opens after the act 2 boss")
+	assert_true(g.mission_defs.has("mission_war_ch6"), "war battle defs up to act 6")
+
+
+func _war_game() -> GameState:
+	var g := _game_p2()
+	g.update_war(1000)
+	return g
+
+
+func test_war_clock_starts_a_war_and_ends_it() -> void:
+	var g := _war_game()
+	assert_eq(int(g.progress["war_next_unix"]), 1000 + GalaxyRules.WAR_FIRST_DELAY, "first war a day later")
+	var t := 1000 + GalaxyRules.WAR_FIRST_DELAY
+	var ev := g.update_war(t)
+	assert_eq(ev.size(), 1, "war started")
+	assert_eq(ev[0]["kind"], "start", "start event")
+	assert_true(g.war_active(t), "active")
+	assert_true(g.system_open(str(g.war["sys"])), "in an open act")
+	assert_true(str(g.war["atk"]) != str(g.war["def"]), "two different factions")
+	var next := int(g.progress["war_next_unix"])
+	assert_true(next >= t + GalaxyRules.WAR_GAP_MIN and next <= t + GalaxyRules.WAR_GAP_MAX, "next in 2-3 days")
+	var end := g.update_war(t + GalaxyRules.WAR_SEC)
+	assert_eq(end[0]["kind"], "end", "ended after 24 h")
+	assert_true(g.war.is_empty(), "cleared")
+
+
+func test_war_side_and_fights() -> void:
+	var g := _war_game()
+	var t := 1000 + GalaxyRules.WAR_FIRST_DELAY
+	g.update_war(t)
+	g.war = {"id": t, "sys": "sys_dock", "atk": "company", "def": "union", "end": t + GalaxyRules.WAR_SEC, "side": "",
+		"wins": 0, "fights": 0, "counter": 0}
+	assert_eq(g.can_war_fight(t), GameState.ERR_WAR, "pick a side first")
+	assert_eq(g.join_war("def", t), GameState.OK, "side with the union")
+	assert_eq(g.join_war("atk", t), GameState.ERR_WAR, "only once")
+	var rng := RandomNumberGenerator.new()
+	assert_eq(g.dispatch_war(["crew_human_001"], t, rng)["error"], GameState.OK, "fleet sent")
+	assert_eq(g.war_preview(["crew_human_001"], t)["enemy_kind"], "artillery", "company ships are artillery")
+	assert_eq(int(g.war["fights"]), 1, "fight counted")
+	assert_eq(g.can_war_fight(t), GameState.ERR_WAR, "one fight at a time")
+	g.missions.set_outcome(0, MissionRules.OUTCOME_GREAT)
+	var c := g.claim_mission(0, t + 600)
+	assert_eq(c["war"], 2, "a great win counts twice")
+	assert_eq(g.rep("union"), 10 + GalaxyRules.WAR_FIGHT_REP, "rep with my side")
+	assert_near(GalaxyRules.attacker_chance("def", 2), 0.15, 0.0001, "my wins push the odds")
+
+
+func test_attacker_win_changes_the_owner_and_siege() -> void:
+	var g := _war_game()
+	g.add_control("sys_dock", 20, 0)
+	g.war = {"id": 5, "sys": "sys_dock", "atk": "raven", "def": "union", "end": 100, "side": "atk", "wins": 3,
+		"fights": 3, "counter": 0}
+	var won := false
+	var ev: Dictionary = g._end_war()
+	won = bool(ev["attacker_won"])
+	assert_near(GalaxyRules.attacker_chance("atk", 3), 0.9, 0.0001, "three wins make it likely")
+	if won:
+		assert_eq(g.system_owner("sys_dock"), "raven", "raven holds it now")
+		assert_eq(g.mission_defs["mission_siege_dock"]["npc_ship"], "raider", "siege is against the raven now")
+		assert_eq(g.control_of("sys_dock"), 30, "+10 for being on the winning side")
+		assert_true(ev["prize"] > 0.0, "prize paid")
+
+
+func test_counter_war_on_a_managed_system() -> void:
+	var g := _war_game()
+	g.add_control("sys_dock", 60, 0)
+	g.war = {"id": 7, "sys": "sys_dock", "atk": "union", "def": "me", "end": 100, "side": "def", "wins": 2,
+		"fights": 3, "counter": 1}
+	assert_eq(g.war_my_faction(), "me", "I defend")
+	var ev: Dictionary = g._end_war()
+	assert_true(not ev["held"], "two wins are not enough")
+	assert_eq(g.control_of("sys_dock"), GalaxyRules.COUNTER_LOST_PCT, "lost the manager seat")
+	assert_true(not g.is_manager("sys_dock"), "no longer manager")
+	g.add_control("sys_dock", 30, 0)
+	g.war = {"id": 8, "sys": "sys_dock", "atk": "union", "def": "me", "end": 100, "side": "def", "wins": 3,
+		"fights": 3, "counter": 1}
+	assert_true(g._end_war()["held"], "three wins hold it")
+	assert_eq(g.control_of("sys_dock"), 70, "kept")
+
+
+func test_war_survives_save() -> void:
+	var g := _war_game()
+	g.war = {"id": 9, "sys": "sys_dock", "atk": "raven", "def": "union", "end": 90000, "side": "atk", "wins": 1,
+		"fights": 2, "counter": 0}
+	g.owners = {"sys_anvil": "company"}
+	var r := SaveGame.decode(SaveGame.encode(g.to_save(), 1000), _defs("module.json", "modules"))
+	assert_eq(r["error"], SaveGame.OK, "loads")
+	assert_eq(r["state"]["war"], {"cur": g.war, "owners": g.owners}, "war kept")

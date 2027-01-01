@@ -1,28 +1,866 @@
 {
   "version": 1,
   "missions": [
-    {"id": "mission_ch1_salvage", "npc_ship": "derelict", "name_key": "mission.ch1_salvage", "chapter": 1, "type": "explore", "difficulty": 10, "duration_sec": 60, "use_battle_view": false, "rewards": {"scrap": 150, "route_coin": 3}, "system": "sys_dock"},
-    {"id": "mission_ch1_patrol", "npc_ship": "stray", "name_key": "mission.ch1_patrol", "chapter": 1, "type": "defense", "difficulty": 25, "duration_sec": 90, "use_battle_view": true, "rewards": {"scrap": 250, "ore": 60, "route_coin": 4}, "system": "sys_kennel", "giver": "union", "rep": {"union": 2, "pirate": -2}},
-    {"id": "mission_ch1_rescue", "npc_ship": "refugee", "name_key": "mission.ch1_rescue", "chapter": 1, "type": "rescue", "difficulty": 20, "duration_sec": 120, "use_battle_view": false, "rewards": {"scrap": 200, "route_coin": 6}, "system": "sys_drift", "rep": {"union": 2}},
-    {"id": "mission_ch1_boss", "npc_ship": "stray_boss", "name_key": "mission.ch1_boss", "chapter": 1, "type": "boss", "difficulty": 60, "duration_sec": 180, "use_battle_view": true, "rewards": {"scrap": 600, "ore": 200, "route_coin": 10, "signal_coin": 5, "story_flag": "ch1_clear"}, "system": "sys_kennel", "rep": {"union": 5, "pirate": -10}},
-    {"id": "mission_ch2_asteroid", "npc_ship": "collector", "name_key": "mission.ch2_asteroid", "chapter": 2, "type": "explore", "difficulty": 90, "duration_sec": 180, "use_battle_view": false, "rewards": {"ore": 600, "fuel": 80, "route_coin": 6}, "system": "sys_ember_ring"},
-    {"id": "mission_ch2_escort", "npc_ship": "raider", "name_key": "mission.ch2_escort", "chapter": 2, "type": "escort", "difficulty": 110, "duration_sec": 240, "use_battle_view": true, "rewards": {"scrap": 1500, "route_coin": 10}, "system": "sys_anvil", "giver": "union", "rep": {"union": 5, "raven": -3}},
-    {"id": "mission_ch2_ruins", "npc_ship": "derelict", "name_key": "mission.ch2_ruins", "chapter": 2, "type": "ruins", "difficulty": 140, "duration_sec": 300, "use_battle_view": false, "rewards": {"ore": 900, "signal_coin": 2}, "system": "sys_broken_light", "giver": "authority", "rep": {"authority": 6}},
-    {"id": "mission_ch2_boss", "npc_ship": "ashwing", "name_key": "mission.ch2_boss", "chapter": 2, "type": "boss", "difficulty": 250, "duration_sec": 300, "use_battle_view": true, "rewards": {"ore": 3000, "fuel": 300, "signal_coin": 10, "story_flag": "ch2_clear"}, "system": "sys_black_star", "rep": {"union": 5, "raven": -10}},
-    {"id": "mission_ch1_engine", "npc_ship": "trader_barge", "name_key": "mission.ch1_engine", "chapter": 1, "type": "rescue", "difficulty": 15, "duration_sec": 90, "use_battle_view": false, "rewards": {"scrap": 180, "route_coin": 3}, "system": "sys_dock", "giver": "union", "rep": {"union": 6}},
-    {"id": "mission_ch1_container", "npc_ship": "derelict", "name_key": "mission.ch1_container", "chapter": 1, "type": "explore", "difficulty": 18, "duration_sec": 90, "use_battle_view": false, "rewards": {"scrap": 220, "ore": 40}, "system": "sys_drift"},
-    {"id": "mission_ch1_beacon_log", "npc_ship": "patrol", "name_key": "mission.ch1_beacon_log", "chapter": 1, "type": "ruins", "difficulty": 30, "duration_sec": 150, "use_battle_view": false, "rewards": {"ore": 120, "signal_coin": 1}, "system": "sys_beacon", "giver": "authority", "rep": {"authority": 8}},
-    {"id": "mission_ch1_beacon_guard", "npc_ship": "stray", "name_key": "mission.ch1_beacon_guard", "chapter": 1, "type": "defense", "difficulty": 35, "duration_sec": 120, "use_battle_view": true, "rewards": {"scrap": 300, "route_coin": 4}, "system": "sys_beacon", "giver": "authority", "rep": {"authority": 5, "pirate": -3}},
-    {"id": "mission_ch1_market_escort", "npc_ship": "trader_barge", "name_key": "mission.ch1_market_escort", "chapter": 1, "type": "escort", "difficulty": 28, "duration_sec": 120, "use_battle_view": false, "rewards": {"scrap": 320, "route_coin": 5}, "system": "sys_market", "giver": "union", "rep": {"union": 6}},
-    {"id": "mission_ch1_company_survey", "npc_ship": "collector", "name_key": "mission.ch1_company_survey", "chapter": 1, "type": "explore", "difficulty": 22, "duration_sec": 100, "use_battle_view": false, "rewards": {"ore": 150, "route_coin": 2}, "system": "sys_market", "giver": "company", "rep": {"company": 6}},
-    {"id": "mission_ch2_anvil_raid", "npc_ship": "raider", "name_key": "mission.ch2_anvil_raid", "chapter": 2, "type": "defense", "difficulty": 120, "duration_sec": 240, "use_battle_view": true, "rewards": {"scrap": 1200, "ore": 300}, "system": "sys_anvil", "rep": {"raven": -4}},
-    {"id": "mission_ch2_ember_ore", "npc_ship": "collector", "name_key": "mission.ch2_ember_ore", "chapter": 2, "type": "explore", "difficulty": 100, "duration_sec": 200, "use_battle_view": false, "rewards": {"ore": 800}, "system": "sys_ember_ring", "giver": "company", "rep": {"company": 5}},
-    {"id": "mission_ch2_light_signal", "npc_ship": "patrol", "name_key": "mission.ch2_light_signal", "chapter": 2, "type": "ruins", "difficulty": 130, "duration_sec": 300, "use_battle_view": false, "rewards": {"ore": 700, "signal_coin": 2}, "system": "sys_broken_light", "giver": "authority", "rep": {"authority": 8}},
-    {"id": "mission_ch2_mine_contract", "npc_ship": "collector", "name_key": "mission.ch2_mine_contract", "chapter": 2, "type": "explore", "difficulty": 95, "duration_sec": 200, "use_battle_view": false, "rewards": {"ore": 900, "fuel": 60}, "system": "sys_company_mine", "giver": "company", "rep": {"company": 8}},
-    {"id": "mission_ch2_mine_guard", "npc_ship": "stray", "name_key": "mission.ch2_mine_guard", "chapter": 2, "type": "defense", "difficulty": 125, "duration_sec": 240, "use_battle_view": true, "rewards": {"scrap": 1400}, "system": "sys_company_mine", "giver": "company", "rep": {"company": 4, "pirate": -3}},
-    {"id": "mission_ch2_den_sweep", "npc_ship": "stray", "name_key": "mission.ch2_den_sweep", "chapter": 2, "type": "defense", "difficulty": 150, "duration_sec": 240, "use_battle_view": true, "rewards": {"scrap": 1800, "route_coin": 8}, "system": "sys_den", "giver": "union", "rep": {"union": 3, "pirate": -6}},
-    {"id": "mission_ch2_pilgrim_escort", "npc_ship": "pilgrim", "name_key": "mission.ch2_pilgrim_escort", "chapter": 2, "type": "escort", "difficulty": 110, "duration_sec": 240, "use_battle_view": false, "rewards": {"fuel": 150, "scrap": 900}, "system": "sys_pilgrim_road", "giver": "colony", "rep": {"colony": 10}},
-    {"id": "mission_ch2_pilgrim_rescue", "npc_ship": "refugee", "name_key": "mission.ch2_pilgrim_rescue", "chapter": 2, "type": "rescue", "difficulty": 90, "duration_sec": 180, "use_battle_view": false, "rewards": {"scrap": 700, "route_coin": 6}, "system": "sys_pilgrim_road", "giver": "colony", "rep": {"colony": 5}},
-    {"id": "mission_ch2_black_survey", "npc_ship": "lantern", "name_key": "mission.ch2_black_survey", "chapter": 2, "type": "ruins", "difficulty": 180, "duration_sec": 300, "use_battle_view": false, "rewards": {"ore": 1500, "signal_coin": 3}, "system": "sys_black_star", "giver": "rift", "rep": {"rift": 8}}
+    {
+      "id": "mission_ch1_salvage",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch1_salvage",
+      "chapter": 1,
+      "type": "explore",
+      "difficulty": 10,
+      "duration_sec": 60,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 150,
+        "route_coin": 3
+      },
+      "system": "sys_dock"
+    },
+    {
+      "id": "mission_ch1_patrol",
+      "npc_ship": "stray",
+      "name_key": "mission.ch1_patrol",
+      "chapter": 1,
+      "type": "defense",
+      "difficulty": 25,
+      "duration_sec": 90,
+      "use_battle_view": true,
+      "rewards": {
+        "scrap": 250,
+        "ore": 60,
+        "route_coin": 4
+      },
+      "system": "sys_kennel",
+      "giver": "union",
+      "rep": {
+        "union": 2,
+        "pirate": -2
+      }
+    },
+    {
+      "id": "mission_ch1_rescue",
+      "npc_ship": "refugee",
+      "name_key": "mission.ch1_rescue",
+      "chapter": 1,
+      "type": "rescue",
+      "difficulty": 20,
+      "duration_sec": 120,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 200,
+        "route_coin": 6
+      },
+      "system": "sys_drift",
+      "rep": {
+        "union": 2
+      }
+    },
+    {
+      "id": "mission_ch1_boss",
+      "npc_ship": "stray_boss",
+      "name_key": "mission.ch1_boss",
+      "chapter": 1,
+      "type": "boss",
+      "difficulty": 60,
+      "duration_sec": 180,
+      "use_battle_view": true,
+      "rewards": {
+        "scrap": 600,
+        "ore": 200,
+        "route_coin": 10,
+        "signal_coin": 5,
+        "story_flag": "ch1_clear"
+      },
+      "system": "sys_kennel",
+      "rep": {
+        "union": 5,
+        "pirate": -10
+      }
+    },
+    {
+      "id": "mission_ch2_asteroid",
+      "npc_ship": "collector",
+      "name_key": "mission.ch2_asteroid",
+      "chapter": 2,
+      "type": "explore",
+      "difficulty": 90,
+      "duration_sec": 180,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 600,
+        "fuel": 80,
+        "route_coin": 6
+      },
+      "system": "sys_ember_ring"
+    },
+    {
+      "id": "mission_ch2_escort",
+      "npc_ship": "raider",
+      "name_key": "mission.ch2_escort",
+      "chapter": 2,
+      "type": "escort",
+      "difficulty": 110,
+      "duration_sec": 240,
+      "use_battle_view": true,
+      "rewards": {
+        "scrap": 1500,
+        "route_coin": 10
+      },
+      "system": "sys_anvil",
+      "giver": "union",
+      "rep": {
+        "union": 5,
+        "raven": -3
+      }
+    },
+    {
+      "id": "mission_ch2_ruins",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch2_ruins",
+      "chapter": 2,
+      "type": "ruins",
+      "difficulty": 140,
+      "duration_sec": 300,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 900,
+        "signal_coin": 2
+      },
+      "system": "sys_broken_light",
+      "giver": "authority",
+      "rep": {
+        "authority": 6
+      }
+    },
+    {
+      "id": "mission_ch2_boss",
+      "npc_ship": "ashwing",
+      "name_key": "mission.ch2_boss",
+      "chapter": 2,
+      "type": "boss",
+      "difficulty": 250,
+      "duration_sec": 300,
+      "use_battle_view": true,
+      "rewards": {
+        "ore": 3000,
+        "fuel": 300,
+        "signal_coin": 10,
+        "story_flag": "ch2_clear"
+      },
+      "system": "sys_black_star",
+      "rep": {
+        "union": 5,
+        "raven": -10
+      }
+    },
+    {
+      "id": "mission_ch1_engine",
+      "npc_ship": "trader_barge",
+      "name_key": "mission.ch1_engine",
+      "chapter": 1,
+      "type": "rescue",
+      "difficulty": 15,
+      "duration_sec": 90,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 180,
+        "route_coin": 3
+      },
+      "system": "sys_dock",
+      "giver": "union",
+      "rep": {
+        "union": 6
+      }
+    },
+    {
+      "id": "mission_ch1_container",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch1_container",
+      "chapter": 1,
+      "type": "explore",
+      "difficulty": 18,
+      "duration_sec": 90,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 220,
+        "ore": 40
+      },
+      "system": "sys_drift"
+    },
+    {
+      "id": "mission_ch1_beacon_log",
+      "npc_ship": "patrol",
+      "name_key": "mission.ch1_beacon_log",
+      "chapter": 1,
+      "type": "ruins",
+      "difficulty": 30,
+      "duration_sec": 150,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 120,
+        "signal_coin": 1
+      },
+      "system": "sys_beacon",
+      "giver": "authority",
+      "rep": {
+        "authority": 8
+      }
+    },
+    {
+      "id": "mission_ch1_beacon_guard",
+      "npc_ship": "stray",
+      "name_key": "mission.ch1_beacon_guard",
+      "chapter": 1,
+      "type": "defense",
+      "difficulty": 35,
+      "duration_sec": 120,
+      "use_battle_view": true,
+      "rewards": {
+        "scrap": 300,
+        "route_coin": 4
+      },
+      "system": "sys_beacon",
+      "giver": "authority",
+      "rep": {
+        "authority": 5,
+        "pirate": -3
+      }
+    },
+    {
+      "id": "mission_ch1_market_escort",
+      "npc_ship": "trader_barge",
+      "name_key": "mission.ch1_market_escort",
+      "chapter": 1,
+      "type": "escort",
+      "difficulty": 28,
+      "duration_sec": 120,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 320,
+        "route_coin": 5
+      },
+      "system": "sys_market",
+      "giver": "union",
+      "rep": {
+        "union": 6
+      }
+    },
+    {
+      "id": "mission_ch1_company_survey",
+      "npc_ship": "collector",
+      "name_key": "mission.ch1_company_survey",
+      "chapter": 1,
+      "type": "explore",
+      "difficulty": 22,
+      "duration_sec": 100,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 150,
+        "route_coin": 2
+      },
+      "system": "sys_market",
+      "giver": "company",
+      "rep": {
+        "company": 6
+      }
+    },
+    {
+      "id": "mission_ch2_anvil_raid",
+      "npc_ship": "raider",
+      "name_key": "mission.ch2_anvil_raid",
+      "chapter": 2,
+      "type": "defense",
+      "difficulty": 120,
+      "duration_sec": 240,
+      "use_battle_view": true,
+      "rewards": {
+        "scrap": 1200,
+        "ore": 300
+      },
+      "system": "sys_anvil",
+      "rep": {
+        "raven": -4
+      }
+    },
+    {
+      "id": "mission_ch2_ember_ore",
+      "npc_ship": "collector",
+      "name_key": "mission.ch2_ember_ore",
+      "chapter": 2,
+      "type": "explore",
+      "difficulty": 100,
+      "duration_sec": 200,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 800
+      },
+      "system": "sys_ember_ring",
+      "giver": "company",
+      "rep": {
+        "company": 5
+      }
+    },
+    {
+      "id": "mission_ch2_light_signal",
+      "npc_ship": "patrol",
+      "name_key": "mission.ch2_light_signal",
+      "chapter": 2,
+      "type": "ruins",
+      "difficulty": 130,
+      "duration_sec": 300,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 700,
+        "signal_coin": 2
+      },
+      "system": "sys_broken_light",
+      "giver": "authority",
+      "rep": {
+        "authority": 8
+      }
+    },
+    {
+      "id": "mission_ch2_mine_contract",
+      "npc_ship": "collector",
+      "name_key": "mission.ch2_mine_contract",
+      "chapter": 2,
+      "type": "explore",
+      "difficulty": 95,
+      "duration_sec": 200,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 900,
+        "fuel": 60
+      },
+      "system": "sys_company_mine",
+      "giver": "company",
+      "rep": {
+        "company": 8
+      }
+    },
+    {
+      "id": "mission_ch2_mine_guard",
+      "npc_ship": "stray",
+      "name_key": "mission.ch2_mine_guard",
+      "chapter": 2,
+      "type": "defense",
+      "difficulty": 125,
+      "duration_sec": 240,
+      "use_battle_view": true,
+      "rewards": {
+        "scrap": 1400
+      },
+      "system": "sys_company_mine",
+      "giver": "company",
+      "rep": {
+        "company": 4,
+        "pirate": -3
+      }
+    },
+    {
+      "id": "mission_ch2_den_sweep",
+      "npc_ship": "stray",
+      "name_key": "mission.ch2_den_sweep",
+      "chapter": 2,
+      "type": "defense",
+      "difficulty": 150,
+      "duration_sec": 240,
+      "use_battle_view": true,
+      "rewards": {
+        "scrap": 1800,
+        "route_coin": 8
+      },
+      "system": "sys_den",
+      "giver": "union",
+      "rep": {
+        "union": 3,
+        "pirate": -6
+      }
+    },
+    {
+      "id": "mission_ch2_pilgrim_escort",
+      "npc_ship": "pilgrim",
+      "name_key": "mission.ch2_pilgrim_escort",
+      "chapter": 2,
+      "type": "escort",
+      "difficulty": 110,
+      "duration_sec": 240,
+      "use_battle_view": false,
+      "rewards": {
+        "fuel": 150,
+        "scrap": 900
+      },
+      "system": "sys_pilgrim_road",
+      "giver": "colony",
+      "rep": {
+        "colony": 10
+      }
+    },
+    {
+      "id": "mission_ch2_pilgrim_rescue",
+      "npc_ship": "refugee",
+      "name_key": "mission.ch2_pilgrim_rescue",
+      "chapter": 2,
+      "type": "rescue",
+      "difficulty": 90,
+      "duration_sec": 180,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 700,
+        "route_coin": 6
+      },
+      "system": "sys_pilgrim_road",
+      "giver": "colony",
+      "rep": {
+        "colony": 5
+      }
+    },
+    {
+      "id": "mission_ch2_black_survey",
+      "npc_ship": "lantern",
+      "name_key": "mission.ch2_black_survey",
+      "chapter": 2,
+      "type": "ruins",
+      "difficulty": 180,
+      "duration_sec": 300,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 1500,
+        "signal_coin": 3
+      },
+      "system": "sys_black_star",
+      "giver": "rift",
+      "rep": {
+        "rift": 8
+      }
+    },
+    {
+      "id": "mission_ch3_gate_survey",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch3_gate_survey",
+      "chapter": 3,
+      "type": "ruins",
+      "difficulty": 450,
+      "duration_sec": 210,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 1000,
+        "signal_coin": 2
+      },
+      "system": "sys_gate_ring",
+      "giver": "authority",
+      "rep": {
+        "authority": 5
+      }
+    },
+    {
+      "id": "mission_ch3_relay_fix",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch3_relay_fix",
+      "chapter": 3,
+      "type": "rescue",
+      "difficulty": 490,
+      "duration_sec": 230,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 1750,
+        "ore": 750,
+        "route_coin": 7
+      },
+      "system": "sys_relay",
+      "giver": "authority",
+      "rep": {
+        "authority": 5
+      }
+    },
+    {
+      "id": "mission_ch3_toll_escort",
+      "npc_ship": "collector",
+      "name_key": "mission.ch3_toll_escort",
+      "chapter": 3,
+      "type": "escort",
+      "difficulty": 530,
+      "duration_sec": 250,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 1750,
+        "ore": 750,
+        "route_coin": 7
+      },
+      "system": "sys_toll_gate",
+      "giver": "company",
+      "rep": {
+        "company": 5
+      }
+    },
+    {
+      "id": "mission_ch3_arch_salvage",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch3_arch_salvage",
+      "chapter": 3,
+      "type": "explore",
+      "difficulty": 570,
+      "duration_sec": 270,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 1500,
+        "fuel": 150,
+        "route_coin": 6
+      },
+      "system": "sys_broken_arch"
+    },
+    {
+      "id": "mission_ch3_watch_guard",
+      "npc_ship": "patrol",
+      "name_key": "mission.ch3_watch_guard",
+      "chapter": 3,
+      "type": "defense",
+      "difficulty": 610,
+      "duration_sec": 290,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 1750,
+        "ore": 750,
+        "route_coin": 7
+      },
+      "system": "sys_watch_post",
+      "giver": "authority",
+      "rep": {
+        "authority": 5
+      }
+    },
+    {
+      "id": "mission_ch3_boss",
+      "npc_ship": "patrol",
+      "name_key": "mission.ch3_boss",
+      "chapter": 3,
+      "type": "boss",
+      "difficulty": 900,
+      "duration_sec": 360,
+      "use_battle_view": true,
+      "rewards": {
+        "scrap": 10000,
+        "ore": 5000,
+        "fuel": 500,
+        "signal_coin": 16,
+        "story_flag": "ch3_clear"
+      },
+      "system": "sys_core_gate"
+    },
+    {
+      "id": "mission_ch4_landing_search",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch4_landing_search",
+      "chapter": 4,
+      "type": "explore",
+      "difficulty": 1100,
+      "duration_sec": 240,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 2100,
+        "fuel": 210,
+        "route_coin": 7
+      },
+      "system": "sys_landing"
+    },
+    {
+      "id": "mission_ch4_green_supply",
+      "npc_ship": "pilgrim",
+      "name_key": "mission.ch4_green_supply",
+      "chapter": 4,
+      "type": "escort",
+      "difficulty": 1140,
+      "duration_sec": 260,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 2450,
+        "ore": 1050,
+        "route_coin": 8
+      },
+      "system": "sys_greenhouse",
+      "giver": "colony",
+      "rep": {
+        "colony": 5
+      }
+    },
+    {
+      "id": "mission_ch4_quarantine_break",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch4_quarantine_break",
+      "chapter": 4,
+      "type": "rescue",
+      "difficulty": 1180,
+      "duration_sec": 280,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 2450,
+        "ore": 1050,
+        "route_coin": 8
+      },
+      "system": "sys_quarantine",
+      "giver": "colony",
+      "rep": {
+        "colony": 5
+      }
+    },
+    {
+      "id": "mission_ch4_town_guard",
+      "npc_ship": "trader_barge",
+      "name_key": "mission.ch4_town_guard",
+      "chapter": 4,
+      "type": "defense",
+      "difficulty": 1220,
+      "duration_sec": 300,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 2450,
+        "ore": 1050,
+        "route_coin": 8
+      },
+      "system": "sys_scrap_town",
+      "giver": "union",
+      "rep": {
+        "union": 5
+      }
+    },
+    {
+      "id": "mission_ch4_hive_talk",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch4_hive_talk",
+      "chapter": 4,
+      "type": "ruins",
+      "difficulty": 1260,
+      "duration_sec": 320,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 1400,
+        "signal_coin": 3
+      },
+      "system": "sys_hive_reach",
+      "giver": "colony",
+      "rep": {
+        "colony": 5
+      }
+    },
+    {
+      "id": "mission_ch4_boss",
+      "npc_ship": "pilgrim",
+      "name_key": "mission.ch4_boss",
+      "chapter": 4,
+      "type": "boss",
+      "difficulty": 2200,
+      "duration_sec": 420,
+      "use_battle_view": true,
+      "rewards": {
+        "scrap": 14000,
+        "ore": 7000,
+        "fuel": 700,
+        "signal_coin": 18,
+        "story_flag": "ch4_clear"
+      },
+      "system": "sys_old_capital"
+    },
+    {
+      "id": "mission_ch5_edge_listen",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch5_edge_listen",
+      "chapter": 5,
+      "type": "ruins",
+      "difficulty": 2600,
+      "duration_sec": 270,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 1800,
+        "signal_coin": 3
+      },
+      "system": "sys_silent_edge",
+      "giver": "rift",
+      "rep": {
+        "rift": 5
+      }
+    },
+    {
+      "id": "mission_ch5_echo_chart",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch5_echo_chart",
+      "chapter": 5,
+      "type": "explore",
+      "difficulty": 2640,
+      "duration_sec": 290,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 2700,
+        "fuel": 270,
+        "route_coin": 8
+      },
+      "system": "sys_echo"
+    },
+    {
+      "id": "mission_ch5_lantern_rescue",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch5_lantern_rescue",
+      "chapter": 5,
+      "type": "rescue",
+      "difficulty": 2680,
+      "duration_sec": 310,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 3150,
+        "ore": 1350,
+        "route_coin": 9
+      },
+      "system": "sys_lantern_drift",
+      "giver": "rift",
+      "rep": {
+        "rift": 5
+      }
+    },
+    {
+      "id": "mission_ch5_lab_raid",
+      "npc_ship": "collector",
+      "name_key": "mission.ch5_lab_raid",
+      "chapter": 5,
+      "type": "defense",
+      "difficulty": 2720,
+      "duration_sec": 330,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 3150,
+        "ore": 1350,
+        "route_coin": 9
+      },
+      "system": "sys_company_lab",
+      "giver": "company",
+      "rep": {
+        "company": 5
+      }
+    },
+    {
+      "id": "mission_ch5_raven_deal",
+      "npc_ship": "raider",
+      "name_key": "mission.ch5_raven_deal",
+      "chapter": 5,
+      "type": "escort",
+      "difficulty": 2760,
+      "duration_sec": 350,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 3150,
+        "ore": 1350,
+        "route_coin": 9
+      },
+      "system": "sys_raven_hideout",
+      "giver": "raven",
+      "rep": {
+        "raven": 5
+      }
+    },
+    {
+      "id": "mission_ch5_boss",
+      "npc_ship": "lantern",
+      "name_key": "mission.ch5_boss",
+      "chapter": 5,
+      "type": "boss",
+      "difficulty": 5000,
+      "duration_sec": 480,
+      "use_battle_view": true,
+      "rewards": {
+        "scrap": 18000,
+        "ore": 9000,
+        "fuel": 900,
+        "signal_coin": 20,
+        "story_flag": "ch5_clear"
+      },
+      "system": "sys_cut_point"
+    },
+    {
+      "id": "mission_ch6_gate_open",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch6_gate_open",
+      "chapter": 6,
+      "type": "ruins",
+      "difficulty": 5800,
+      "duration_sec": 300,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 2200,
+        "signal_coin": 4
+      },
+      "system": "sys_dust_gate"
+    },
+    {
+      "id": "mission_ch6_sea_harvest",
+      "npc_ship": "derelict",
+      "name_key": "mission.ch6_sea_harvest",
+      "chapter": 6,
+      "type": "explore",
+      "difficulty": 5840,
+      "duration_sec": 320,
+      "use_battle_view": false,
+      "rewards": {
+        "ore": 3300,
+        "fuel": 330,
+        "route_coin": 9
+      },
+      "system": "sys_dust_sea"
+    },
+    {
+      "id": "mission_ch6_station_guard",
+      "npc_ship": "trader_barge",
+      "name_key": "mission.ch6_station_guard",
+      "chapter": 6,
+      "type": "defense",
+      "difficulty": 5880,
+      "duration_sec": 340,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 3850,
+        "ore": 1650,
+        "route_coin": 10
+      },
+      "system": "sys_first_station",
+      "giver": "union",
+      "rep": {
+        "union": 5
+      }
+    },
+    {
+      "id": "mission_ch6_mirror_escort",
+      "npc_ship": "patrol",
+      "name_key": "mission.ch6_mirror_escort",
+      "chapter": 6,
+      "type": "escort",
+      "difficulty": 5920,
+      "duration_sec": 360,
+      "use_battle_view": false,
+      "rewards": {
+        "scrap": 3850,
+        "ore": 1650,
+        "route_coin": 10
+      },
+      "system": "sys_mirror",
+      "giver": "authority",
+      "rep": {
+        "authority": 5
+      }
+    },
+    {
+      "id": "mission_ch6_boss",
+      "npc_ship": "ashwing",
+      "name_key": "mission.ch6_boss",
+      "chapter": 6,
+      "type": "boss",
+      "difficulty": 11000,
+      "duration_sec": 540,
+      "use_battle_view": true,
+      "rewards": {
+        "scrap": 22000,
+        "ore": 11000,
+        "fuel": 1100,
+        "signal_coin": 22,
+        "story_flag": "ch6_clear"
+      },
+      "system": "sys_stardust_heart"
+    }
   ]
 }

@@ -85,7 +85,7 @@ func _draw() -> void:
 	for id in ids:
 		var d: Dictionary = state.galaxy["systems"][id]
 		var p := point(id)
-		var owner := str(d.get("owner", "none"))
+		var owner := state.system_owner(id)
 		var ring: Color = Color(state.faction_defs.get(owner, {}).get("color", "#5a6070"))
 		var a := 1.0 if open else 0.35
 		draw_arc(p, 18, 0, TAU, 32, Color(ring, a), 3)
@@ -105,6 +105,10 @@ func _draw() -> void:
 			draw_line(p + Vector2(-18, -30), p + Vector2(-18, -16), ME, 2)
 		elif state.has_pact(id):
 			draw_dashed_line(p + Vector2(-16, -26), p + Vector2(16, -26), Color(ME, a), 2, 3)
+		if not state.war.is_empty() and str(state.war["sys"]) == id:  # galaxy_design.md 6-3: war marker
+			var wc := Color("#ff5a4a", a)
+			draw_line(p + Vector2(10, -30), p + Vector2(22, -18), wc, 3)
+			draw_line(p + Vector2(22, -30), p + Vector2(10, -18), wc, 3)
 		var ctl := state.control_of(id)
 		if ctl > 0:
 			draw_string(font, p + Vector2(-60, 48), "%d%%" % ctl, HORIZONTAL_ALIGNMENT_CENTER, 120, 12, Color(ME, a))

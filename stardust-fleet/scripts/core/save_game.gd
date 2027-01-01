@@ -37,7 +37,7 @@ const PROGRESS_DEFAULTS := {"summon_since_hero": 0, "summon_since_legend": 0, "s
 	"next_mission_unix": 0, "ship_tier": 0, "voyage_role": 0, "next_voyage_unix": 0, "notoriety": 0, "voyages": 0,
 	"system_at": 0, "travel_to": 0, "arrive_unix": 0,
 	"rep_union": 0, "rep_colony": 0, "rep_authority": 0, "rep_company": 0, "rep_rift": 0, "rep_raven": 0, "rep_pirate": 0,
-	"control_unix": 0}
+	"control_unix": 0, "war_next_unix": 0}
 # galaxy (galaxy_design.md): system_at / travel_to = index + 1 in galaxy.json (0 = start / none); rep_* = rep + 101 (0 = start)
 const PROGRESS_REQUIRED := ["summon_since_hero", "summon_since_legend", "summons", "next_mission_unix"]
 const DEFAULT_DIR := "user://save/"
@@ -96,7 +96,8 @@ static func encode(state: Dictionary, now_unix: int) -> String:
 		"crew_roster": s["crew_roster"].to_dict(), "inventory": s["inventory"].to_dict(),
 		"missions": s["missions"].to_dict(), "progress": _progress_out(s["progress"]),
 		"outfit": s["outfit"].to_dict(), "nodes": _nodes_out(s.get("nodes", {})),
-		"fleet": _fleet_out(s.get("fleet", [])), "control": _control_out(s.get("control", {}))}
+		"fleet": _fleet_out(s.get("fleet", [])), "control": _control_out(s.get("control", {})),
+		"war": _war_out(s.get("war", {}))}
 	# sort_keys + full_precision: deterministic text, no BigNum mantissa loss.
 	var data_json := JSON.stringify(data, "", true, true)
 	var envelope := {
@@ -169,6 +170,9 @@ static func decode(text: String, module_defs: Dictionary) -> Dictionary:
 		state["control"] = _parse_control(data.get("control", {}))  # optional: galaxy v3.8 phase 4
 		if state["control"] == null:
 			return fail.call(ERR_INVALID_PROGRESS)
+		state["war"] = _parse_war(data.get("war", {}))  # optional: galaxy v3.8 phase 5
+		if state["war"] == null:
+			return fail.call(ERR_INVALID_PROGRESS)
 	state = complete_state(state)
 	var err := validate_state(state)
 	if err != OK:
@@ -223,6 +227,53 @@ static func _parse_control(c):
 		out[str(id)] = {"pct": clampi(int(e.get("pct", 0)), 0, 100), "pact": clampi(int(e.get("pact", 0)), 0, 1),
 			"toll": int(e.get("toll", 0))}
 	return out
+
+
+const WAR_INTS := ["id", "end", "wins", "fights", "counter"]
+const WAR_STRS := ["sys", "atk", "def", "side"]
+
+
+# Faction war (galaxy_design.md 6-3): {cur: {} or war dict, owners: {system id: faction}}.
+static func _war_out(w) -> Dictionary:
+	var cur := {}
+	var owners := {}
+	if w is Dictionary:
+		var c = w.get("cur", {})
+		if c is Dictionary and not c.is_empty():
+			for k in WAR_INTS:
+				cur[k] = int(c.get(k, 0))
+			for k in WAR_STRS:
+				cur[k] = str(c.get(k, ""))
+		var o = w.get("owners", {})
+		if o is Dictionary:
+			for id in o:
+				owners[str(id)] = str(o[id])
+	return {"cur": cur, "owners": owners}
+
+
+static func _parse_war(w):
+	if not JsonCheck.is_dict(w):
+		return null
+	var c = w.get("cur", {})
+	var o = w.get("owners", {})
+	if not JsonCheck.is_dict(c) or not JsonCheck.is_dict(o):
+		return null
+	var cur := {}
+	if not c.is_empty():
+		for k in WAR_INTS:
+			if not JsonCheck.whole(c.get(k), 0):
+				return null
+			cur[k] = int(c[k])
+		for k in WAR_STRS:
+			if typeof(c.get(k)) != TYPE_STRING:
+				return null
+			cur[k] = str(c[k])
+	var owners := {}
+	for id in o:
+		if typeof(o[id]) != TYPE_STRING:
+			return null
+		owners[str(id)] = str(o[id])
+	return {"cur": cur, "owners": owners}
 
 
 # My escorts (galaxy_design.md 6): [{id, row, repair, out}].
