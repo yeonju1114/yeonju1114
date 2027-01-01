@@ -116,6 +116,8 @@ var gear_slot := "weapon"    # slot listed on the gear page
 var gear_preview := {}       # {slot: item id} tried on before equipping
 var _voyages_seen := 0       # voyage count when the voyage page was last opened (tab count tag)
 var _summon_cards := 0       # cards in the open summon result popup
+var _tut: TutorialView       # first 30 minutes guide layer (onboarding_design.md)
+var _tut_new := {}           # page -> true: tab just opened by the guide, shows a "new" tag until visited
 
 
 func _ready() -> void:
@@ -169,6 +171,7 @@ func bind(p_state: GameState) -> void:
 	_rebuild_grid()
 	_rebuild_panel()
 	refresh()
+	_update_tutorial()
 
 
 # Cheap update: resource bar, coins, timers and enabled flags.
@@ -225,7 +228,8 @@ func slow_refresh() -> void:
 	elif page == "summon":
 		_rebuild_summon_page()
 	_refresh_badges()
-	if _since_status >= HINT_AFTER_SEC and _popups.is_empty() and _battle == null:
+	_refresh_tutorial()
+	if _since_status >= HINT_AFTER_SEC and _popups.is_empty() and _battle == null and not TutorialRules.active(state):
 		_status_label.text = "%s %s" % [tr("ui.mochi"), tr(HintModel.hint_key(state, now()))]
 
 
@@ -309,6 +313,11 @@ func _build_ui() -> void:
 		_menu_buttons.append(mb)
 	for p in PAGES:
 		_build_page(p)
+	_tut = TutorialView.new()
+	add_child(_tut)
+	_tut.setup()
+	_tut.ok_pressed.connect(tutorial_ack)
+	_tut.skip_pressed.connect(tutorial_skip)
 	_overlay = Control.new()
 	_overlay.size = Vector2(VIEW_W, VIEW_H)
 	_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -509,6 +518,8 @@ func open_page(name: String) -> void:
 		"exterior":
 			_rebuild_exterior_page()
 	_refresh_badges()
+	_tut_new.erase(name)
+	_update_tutorial()
 
 
 func close_page() -> void:
@@ -519,6 +530,7 @@ func close_page() -> void:
 		b.set_pressed_no_signal(false)
 	_rebuild_grid()
 	_rebuild_panel()
+	_update_tutorial()
 
 
 # ---------------------------------------------------------------- ship view
@@ -1847,6 +1859,8 @@ func _rebuild_summon_page() -> void:
 		pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		row.add_child(pl)
 		right.add_child(row)
+	if TutorialRules.active(state) and int(state.progress.get("summons", 0)) == 0:
+		right.add_child(UiKit.label(tr("ui.summon_first_guarantee"), Palette.SELECT))
 	if summon_kind == Summon.ADVANCED:
 		right.add_child(UiKit.label(tr("ui.pity_title"), Palette.SELECT))
 		var pity := [[tr("ui.pity_hero_bar"), Summon.PITY_HERO - int(info["pity_hero_left"]), Summon.PITY_HERO, 4],
@@ -3210,3 +3224,88 @@ func toggle_encounters() -> void:
 	if not state.show_encounters():
 		_close_encounter()
 	_rebuild_voyage_page()
+
+
+# ---------------------------------------------------------------- first 30 minutes guide (onboarding_design.md)
+
+# Once a second: finished steps pay their reward and open the next tabs.
+func _refresh_tutorial() -> void:
+	_after_tutorial_steps(TutorialRules.advance(state))
+
+
+func tutorial_ack() -> void:
+	_after_tutorial_steps(TutorialRules.advance(state, true))
+
+
+func tutorial_skip() -> void:
+	TutorialRules.skip(state)
+	_tut_new.clear()
+	say("ui.tut_skipped")
+	_update_tutorial()
+
+
+func _after_tutorial_steps(done: Array) -> void:
+	if done.is_empty():
+		return
+	for st in done:
+		var reward := _reward_text(st["reward"])
+		say("ui.tut_good", [reward] if reward != "" else [tr("ui.tut_next")])
+	if TutorialRules.active(state):
+		for p in TutorialRules.opens(state, TutorialRules.step(state)):
+			_tut_new[p] = true
+	elif TutorialRules.step(state) == TutorialRules.DONE:
+		say("ui.tut_done")
+	_update_tutorial()
+
+
+func _reward_text(reward: Dictionary) -> String:
+	var parts: PackedStringArray = []
+	for id in reward:
+		parts.append("%s +%d" % [tr("res." + str(id)), int(reward[id])])
+	return " ".join(parts)
+
+
+# Tab locks, "new" tags, Mochi bubble and the gold ring on the tab to press.
+func _update_tutorial() -> void:
+	if _tut == null:
+		return
+	for b in _menu_buttons:
+		var pg := str(b.get_meta("page", ""))
+		if pg == "":
+			continue
+		var lk := not TutorialRules.page_open(state, pg)
+		var nt := tr("ui.tut_new") if _tut_new.has(pg) else ""
+		if b.locked != lk or b.new_text != nt:
+			b.locked = lk
+			b.disabled = lk
+			b.tooltip_text = tr("ui.tut_locked") if lk else ""
+			b.new_text = nt
+			b.queue_redraw()
+	var on := TutorialRules.active(state)
+	_tut.visible = on
+	if not on:
+		return
+	var st := TutorialRules.current(state)
+	var cur := TutorialRules.step(state)
+	var lines: PackedStringArray = []
+	for i in TutorialRules.count(state):
+		var s: Dictionary = state.tutorial_steps[i]
+		var mark := "v" if i < cur - 1 else (">" if i == cur - 1 else "-")
+		var reward := _reward_text(s["reward"])
+		lines.append("%s %s%s" % [mark, tr(str(s["text_key"]) + ".title"), "" if reward == "" else "  (" + reward + ")"])
+	var target := Rect2()
+	var tgt := str(st["target"])
+	var idx := MENU_PAGES.find(tgt)
+	if idx >= 0 and page != tgt:
+		target = Rect2(_menu_buttons[idx].position, _menu_buttons[idx].size)
+	_tut.show_step(tr(str(st["text_key"])), str(st["done_when"]) == "ready", cur - 1, TutorialRules.count(state),
+		"\n".join(lines), target, page == "" and target.size != Vector2.ZERO)
+
+
+func get_tutorial_view() -> TutorialView:
+	return _tut
+
+
+func tab_locked(pg: String) -> bool:
+	var idx := MENU_PAGES.find(pg)
+	return idx >= 0 and _menu_buttons[idx].locked

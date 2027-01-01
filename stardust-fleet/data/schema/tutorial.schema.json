@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "tutorial.json",
+  "type": "object",
+  "required": [
+    "version",
+    "steps"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "steps": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "text_key",
+          "done_when",
+          "unlock_tabs",
+          "reward",
+          "target"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "text_key": {
+            "type": "string",
+            "pattern": "^tut\\."
+          },
+          "done_when": {
+            "type": "string",
+            "pattern": "^(ready|crew_assigned|mission_sent|mission_cleared|deco_placed|summon_count|room_built:module_[a-z_]+|room_level:[0-9]+|story:[a-z0-9_]+)$"
+          },
+          "unlock_tabs": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "crew",
+                "mission",
+                "summon",
+                "voyage",
+                "shipyard",
+                "storage",
+                "exterior"
+              ]
+            }
+          },
+          "reward": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "target": {
+            "enum": [
+              "",
+              "ship",
+              "crew",
+              "mission",
+              "summon",
+              "voyage",
+              "shipyard",
+              "storage",
+              "exterior"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

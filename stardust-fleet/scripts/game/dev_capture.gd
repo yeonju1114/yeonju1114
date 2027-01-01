@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "galaxy_control", "galaxy_war", "galaxy_act5", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle", "siege_battle", "war_battle"]
+var _steps: Array = ["tutorial", "ship", "build", "hull", "room", "deco", "crew", "story", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "galaxy_control", "galaxy_war", "galaxy_act5", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle", "siege_battle", "war_battle"]
 var _wait := 1.5
 var _count := 0
 
@@ -44,7 +44,15 @@ func _show(screen: Node, step: String) -> void:
 	var first_room := 0
 	if not screen.state.layout.instance_ids().is_empty():
 		first_room = screen.state.layout.instance_ids()[0]
+	if step != "tutorial" and TutorialRules.active(screen.state):  # later shots show the game without the guide
+		TutorialRules.skip(screen.state)
+		screen.call("_update_tutorial")
 	match step:
+		"tutorial":  # the demo moves have done steps 2-4 and 6: the guide now points at the galaxy tab
+			screen.close_page()
+			screen.tutorial_ack()
+			if not screen.get_tutorial_view().list_visible():
+				screen.get_tutorial_view().press_todo()
 		"ship":
 			screen.close_page()
 			screen.clear_selection()

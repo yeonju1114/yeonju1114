@@ -68,6 +68,7 @@ var mission_defs := {}   # id -> mission.json entry (set by the caller)
 var galaxy := {}         # GalaxyRules.build(galaxy.json) (set by the caller; empty = no galaxy rules, old tests)
 var faction_defs := {}   # id -> faction.json entry
 var escort_defs := {}    # id -> escort.json entry
+var tutorial_steps: Array = []   # data/tutorial.json steps (first 30 minutes guide)
 var fleet: Array = []    # my escorts: [{id, row, repair (unix until repaired, 0 = ready), out (mission id or "")}] (save "fleet")
 var control := {}        # my control per system: system id -> {pct, pact (0/1), toll (unix)} (save field "control")
 var war := {}            # current faction war: {id, sys, atk, def, end, side, wins, fights, counter} (save field "war")
@@ -141,6 +142,7 @@ func apply_start_pack() -> void:
 		inventory.add_decoration(deco_id, int(START_DECORATIONS[deco_id]))
 	for cur in START_CURRENCIES:
 		inventory.add_currency(cur, int(START_CURRENCIES[cur]))
+	TutorialRules.start(self)
 
 
 func get_amount(resource_id: String) -> BigNum:
@@ -515,6 +517,8 @@ func summon(kind: String, rng: RandomNumberGenerator) -> Dictionary:
 	for cur in cost:
 		inventory.spend_currency(cur, int(cost[cur]))
 	var grade := Summon.roll_grade(Summon.RATES[kind], rng.randf())
+	if int(progress["summons"]) == 0 and TutorialRules.active(self):  # first summon in the guide: 2 stars or more
+		grade = maxi(grade, TutorialRules.FIRST_SUMMON_MIN_GRADE)
 	if kind == Summon.ADVANCED:
 		var since_hero := int(progress["summon_since_hero"])
 		var since_legend := int(progress["summon_since_legend"])

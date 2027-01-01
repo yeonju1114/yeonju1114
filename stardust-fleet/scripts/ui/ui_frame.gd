@@ -187,6 +187,8 @@ class TabButton extends Button:
 	var icon_kind := ""
 	var label_text := ""
 	var badge_text := ""
+	var locked := false   # first 30 minutes guide: not open yet (onboarding_design.md 2)
+	var new_text := ""    # gold "new" tag the first time a tab opens
 
 	func _draw() -> void:
 		var on := button_pressed
@@ -200,6 +202,14 @@ class TabButton extends Button:
 			var bp := Vector2(size.x * 0.5 + 12, 4)
 			draw_rect(Rect2(bp, Vector2(bw, 17)), Color("#e0403a"))
 			UiFrame.text(self, Vector2(bp.x, bp.y + 14), badge_text, 14, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, bw)
+		if new_text != "":
+			var nw := 10.0 + UiFrame.font().get_string_size(new_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+			draw_rect(Rect2(Vector2(6, 4), Vector2(nw, 17)), UiFrame.GOLD)
+			UiFrame.text(self, Vector2(6, 18), new_text, 14, Color("#1a1f38"), HORIZONTAL_ALIGNMENT_CENTER, nw)
+		if locked:  # small padlock
+			var lp := Vector2(size.x * 0.5 + 14, 8)
+			draw_arc(lp + Vector2(5, 6), 4.0, PI, TAU, 8, col, 2.0)
+			draw_rect(Rect2(lp + Vector2(0, 6), Vector2(10, 8)), col)
 
 
 # One crew list row: porthole, name, role, stars, Lv, status tag, what they do, exp bar.
