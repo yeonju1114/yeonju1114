@@ -39,10 +39,10 @@ const MENU_KEYS := ["ui.menu.crew", "ui.menu.galaxy", "ui.menu.summon", "ui.menu
 	"ui.menu.storage", "ui.menu.exterior", "ui.menu.warp"]
 const MENU_PAGES := ["crew", "mission", "summon", "voyage", "shipyard", "storage", "exterior", "warp"]
 const MENU_ICONS := ["crew", "mission", "summon", "voyage", "shipyard", "storage", "exterior", "warp"]
-const PAGES := ["crew", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "gear", "warp"]
+const PAGES := ["crew", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "gear", "warp", "medals"]
 const PAGE_TITLE_KEYS := {"crew": "ui.page.crew", "mission": "ui.page.galaxy", "summon": "ui.page.summon",
 	"shop": "ui.page.shop", "voyage": "ui.page.voyage", "shipyard": "ui.page.shipyard", "storage": "ui.page.storage",
-	"exterior": "ui.page.exterior", "gear": "ui.page.gear", "warp": "ui.page.warp"}
+	"exterior": "ui.page.exterior", "gear": "ui.page.gear", "warp": "ui.page.warp", "medals": "ui.page.medals"}
 const TEN_PULL := 10
 
 var state: GameState
@@ -537,6 +537,8 @@ func open_page(name: String) -> void:
 			_rebuild_exterior_page()
 		"warp":
 			_rebuild_warp_page()
+		"medals":
+			_rebuild_medal_page()
 	_refresh_badges()
 	_tut_new.erase(name)
 	_update_tutorial()
@@ -1381,6 +1383,9 @@ func _war_rows() -> void:
 		if err != GameState.OK and state.current_system() != sys:
 			fb.tooltip_text = tr("ui.war_go_there") % _system_name(sys)
 		row.add_child(UiKit.primary(fb) if err == GameState.OK else fb)
+	var mb := UiKit.button(tr("ui.medal_shop_btn") % state.medals(), open_page.bind("medals"))
+	mb.set_meta("medal_shop", true)
+	row.add_child(mb)
 	box.add_child(row)
 	_galaxy_col.add_child(box)
 
@@ -1417,6 +1422,8 @@ func _war_message(ev: Dictionary) -> void:
 		say("msg.war_won", [sys, int(ev.get("prize", 0.0))])
 	else:
 		say("msg.war_over", [_faction_name(str(ev["atk"] if ev.get("attacker_won", false) else ev["def"])), sys])
+	if int(ev.get("medals", 0)) > 0:
+		_queue_popup(tr("ui.war_end_title"), [_status_label.text, tr("ui.medal_gain") % int(ev["medals"])])
 
 
 func _rebuild_war_party() -> void:
@@ -1822,6 +1829,8 @@ func _queue_result_popup(r: Dictionary) -> void:
 		lines.append(tr("ui.err.node_cap"))
 	if int(r.get("war", 0)) > 0:
 		lines.append(tr("ui.war_gain") % int(r["war"]))
+	if int(r.get("medals", 0)) > 0:
+		lines.append(tr("ui.medal_gain") % int(r["medals"]))
 	for sys in r.get("control", {}):
 		lines.append(tr("ui.control_gain") % [_system_name(str(sys)), int(r["control"][sys])])
 		if state.is_manager(str(sys)) and state.control_of(str(sys)) - int(r["control"][sys]) < GalaxyRules.CONTROL_MANAGER:
@@ -2071,6 +2080,12 @@ func _fleet_rows(list: VBoxContainer) -> void:
 	list.add_child(HSeparator.new())
 	list.add_child(UiKit.label(tr("ui.fleet_title") % [state.fleet.size(), state.escort_slots()], Palette.SELECT))
 	list.add_child(UiKit.wrap_label(tr("ui.fleet_help"), Palette.TEXT_DIM))
+	var mrow := UiKit.hrow()
+	var msb := UiKit.button(tr("ui.medal_shop_btn") % state.medals(), open_page.bind("medals"))
+	msb.set_meta("medal_shop", true)
+	mrow.add_child(msb)
+	mrow.add_child(UiKit.label(tr("ui.repair_kits") % int(state.progress.get("repair_kits", 0)), Palette.TEXT_DIM))
+	list.add_child(mrow)
 	if state.escort_slots() == 0:
 		list.add_child(UiKit.label(tr("ui.fleet_none_slot"), Palette.GLOW))
 	for i in state.fleet.size():
@@ -2096,6 +2111,10 @@ func _fleet_rows(list: VBoxContainer) -> void:
 			var fb := UiKit.button(tr("ui.fleet_repair") % _mixed_cost_text(cost), repair_escort.bind(i))
 			fb.set_meta("escort_repair", i)
 			h.add_child(fb)
+			if int(state.progress.get("repair_kits", 0)) > 0:
+				var kb := UiKit.button(tr("ui.use_kit"), use_repair_kit.bind(i))
+				kb.set_meta("escort_kit", i)
+				h.add_child(kb)
 		list.add_child(h)
 	var ids: Array = state.escort_defs.keys()
 	ids.sort()
@@ -2316,7 +2335,10 @@ func _rebuild_exterior_page() -> void:
 		for i in int(OutfitRules.PAINT_COUNT[ch]):
 			var text := tr("paint.%s.%d" % [ch, i])
 			if not state.outfit.is_unlocked(ch, i):
-				text += " (%s %d)" % [tr("res.credit"), int(OutfitRules.paint_cost(ch))]
+				if (OutfitRules.MEDAL_PAINTS.get(ch, []) as Array).has(i):
+					text += " (%s)" % tr("ui.medal_only")
+				else:
+					text += " (%s %d)" % [tr("res.credit"), int(OutfitRules.paint_cost(ch))]
 			var b := UiKit.button(text, choose_paint.bind(ch, i))
 			b.set_meta("paint", "%s:%d" % [ch, i])
 			if int(state.outfit.paint[ch]) == i:
@@ -2352,7 +2374,9 @@ func _rebuild_exterior_page() -> void:
 			tr("ui.owned"), state.outfit.available(id)], Palette.TEXT_DIM)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(info)
-		var bb := UiKit.button("%s %s" % [tr("ui.buy"), _mixed_cost_text(state.part_cost(id))], buy_part.bind(id))
+		var medal_part := str(def.get("source", "shop")) == "medal"
+		var bb := UiKit.button(tr("ui.medal_only") if medal_part else "%s %s" % [tr("ui.buy"), _mixed_cost_text(state.part_cost(id))],
+			buy_part.bind(id), medal_part)
 		bb.set_meta("part_buy", id)
 		bb.custom_minimum_size = Vector2(380, 0)
 		h.add_child(bb)
@@ -3600,3 +3624,78 @@ func do_warp(new_journal: bool) -> int:
 		if page == "warp":
 			_rebuild_warp_page()
 	return int(r["error"])
+
+
+# ---------------------------------------------------------------- war medal shop (war_medal_design.md 2-3)
+
+const MEDAL_CATS := ["deco", "paint", "util", "part", "weekly"]
+
+
+func _rebuild_medal_page() -> void:
+	var list: VBoxContainer = _page_lists["medals"]
+	UiKit.clear(list)
+	var t := now()
+	var items := state.medal_items(t)
+	list.add_child(UiKit.label(tr("ui.medal_held") % [state.medals(), int(state.progress.get("medals_total", 0))], Palette.GLOW))
+	list.add_child(UiKit.wrap_label(tr("ui.medal_help"), Palette.TEXT_DIM))
+	for cat in MEDAL_CATS:
+		list.add_child(UiKit.label(tr("medalcat." + cat), Palette.SELECT))
+		for it in items:
+			if str(it["cat"]) == cat:
+				list.add_child(_medal_row(it))
+
+
+func _medal_row(it: Dictionary) -> Control:
+	var h := UiKit.hrow()
+	var nl := UiKit.label(tr(str(it["name_key"])))
+	nl.custom_minimum_size = Vector2(240, 0)
+	h.add_child(nl)
+	var g: Dictionary = it["grant"]
+	var fx := ""
+	if g.has("deco"):
+		var d: Dictionary = state.deco_defs.get(str(g["deco"]), {})
+		fx = tr("ui.medal_fx_deco") % [tr("style." + str(d.get("style", ""))), int(d.get("ambience_points", 0))]
+	else:
+		fx = tr("medal.fx." + str(it["id"]))
+	var lim := str(it["limit"])
+	if lim == "weekly":
+		fx += "  " + tr("ui.medal_week_left") % [state.medal_bought(it), int(it.get("n", 1))]
+	elif lim == "once" and state.medal_bought(it) > 0:
+		fx += "  " + tr("ui.medal_owned")
+	if state.layout.chapter < int(it.get("chapter", 1)):
+		fx += "  " + tr("ui.medal_act") % int(it["chapter"])
+	var fl := UiKit.label(fx, Palette.TEXT_DIM)
+	fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(fl)
+	var err := state.can_buy_medal(it)
+	if g.has("rep"):
+		for f in MedalRules.REP_CERT_FACTIONS:
+			var fb := UiKit.button(_faction_name(str(f)), buy_medal.bind(str(it["id"]), str(f)), err != GameState.OK)
+			fb.set_meta("medal_buy", "%s:%s" % [it["id"], f])
+			h.add_child(fb)
+	var b := UiKit.button(tr("ui.medal_buy") % int(it["price"]), buy_medal.bind(str(it["id"]), ""), err != GameState.OK or g.has("rep"))
+	b.custom_minimum_size = Vector2(150, 0)
+	b.set_meta("medal_buy", str(it["id"]))
+	b.visible = not g.has("rep")
+	h.add_child(b)
+	return h
+
+
+func buy_medal(item_id: String, target: String) -> int:
+	var err := state.buy_medal_item(item_id, now(), target)
+	if err != GameState.OK:
+		return say_code(err)
+	say("ui.medal_bought")
+	_rebuild_medal_page()
+	refresh()
+	return GameState.OK
+
+
+func use_repair_kit(index: int) -> int:
+	var err := state.use_repair_kit(index, now())
+	if err != GameState.OK:
+		return say_code(err)
+	say("msg.escort_repaired", [_escort_name(index)])
+	_rebuild_shipyard_page()
+	refresh()
+	return GameState.OK

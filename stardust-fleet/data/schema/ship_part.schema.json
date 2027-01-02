@@ -48,7 +48,9 @@
               "power",
               "guard",
               "production",
-              "salvage"
+              "salvage",
+              "war_guard",
+              "war_medal"
             ]
           },
           "value": {
@@ -80,6 +82,12 @@
                 "minimum": 1
               }
             }
+          },
+          "source": {
+            "enum": [
+              "shop",
+              "medal"
+            ]
           }
         }
       }

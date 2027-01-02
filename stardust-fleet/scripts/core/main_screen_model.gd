@@ -23,6 +23,8 @@ const ERROR_KEYS := {
 	GameState.ERR_WAR: "ui.err.war",
 	GameState.ERR_ENDING: "ui.err.ending",
 	GameState.ERR_MERGE: "ui.err.merge",
+	GameState.ERR_MEDAL: "ui.err.medal",
+	GameState.ERR_WARP: "ui.err.warp",
 	ShipLayout.ERR_OUT_OF_GRID: "ui.err.out_of_grid",
 	ShipLayout.ERR_OVERLAP: "ui.err.overlap",
 	ShipLayout.ERR_LOCKED: "ui.err.locked",

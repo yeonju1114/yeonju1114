@@ -24,6 +24,7 @@ TARGETS = [
     ("galaxy.json", "galaxy.schema.json", "systems"),
     ("escort.json", "escort.schema.json", "escorts"),
     ("tutorial.json", "tutorial.schema.json", "steps"),
+    ("medal_shop.json", "medal_shop.schema.json", "items"),
 ]
 
 

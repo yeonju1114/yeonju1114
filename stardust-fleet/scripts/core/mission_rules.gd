@@ -28,7 +28,7 @@ const OUTCOME_SUCCESS := "success"
 const OUTCOME_FAIL := "fail"
 const REWARD_MULT := {OUTCOME_GREAT: 1.5, OUTCOME_SUCCESS: 1.0, OUTCOME_FAIL: 0.2, "close": 0.8}
 const EXP_MULT := {OUTCOME_GREAT: 1.5, OUTCOME_SUCCESS: 1.0, OUTCOME_FAIL: 0.5, "close": 1.0}
-const CURRENCY_IDS := ["route_coin", "signal_coin"]
+const CURRENCY_IDS := ["route_coin", "signal_coin", "war_medal"]
 
 
 # crew_def: crew.json entry (grade, role).

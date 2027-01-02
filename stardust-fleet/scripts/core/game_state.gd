@@ -38,6 +38,7 @@ const ERR_PACT := 126            # alliance pact needs a friendly owner and the 
 const ERR_WAR := 127             # no war, side already picked, not in the war system or no fights left (galaxy_design.md 6-3)
 const ERR_ENDING := 128          # no ending to pick yet, or not one of the choices (galaxy_extras_design.md 2-3)
 const ERR_MERGE := 129           # part merge: top tier, tier not open yet (act / workshop level) or fewer than 2 free
+const ERR_MEDAL := 131           # medal shop: unknown item, act not reached, bought out (once / this week) or bad target
 const ERR_WARP := 130            # warp not open yet (act 3 boss), or research at its top / unknown
 
 # NEEDS CONFIRMATION: initial proposals, tune in prototype.
@@ -1213,6 +1214,8 @@ func _end_war() -> Dictionary:
 	var at := int(war["end"])
 	if int(war["counter"]) == 1:
 		ev["held"] = int(war["wins"]) >= GalaxyRules.WAR_FIGHTS
+		ev["medals"] = int(MedalRules.EARN["counter_held" if ev["held"] else "counter_lost"]) if int(war["fights"]) > 0 else 0
+		add_medals(int(ev["medals"]))
 		if ev["held"]:
 			add_end("counter_held")
 		if not ev["held"] and control.has(sys):
@@ -1231,6 +1234,8 @@ func _end_war() -> Dictionary:
 			add_control(sys, GalaxyRules.WAR_LOST_CONTROL, at)
 	var mine_won := (side == "atk" and atk_won) or (side == "def" and not atk_won)
 	ev["mine_won"] = mine_won
+	ev["medals"] = int(MedalRules.EARN["side_won"]) if side != "" and mine_won else 0
+	add_medals(int(ev["medals"]))
 	if side == "def" and mine_won:
 		add_end("war_defended")
 	if side != "" and mine_won:
@@ -1276,6 +1281,10 @@ func war_preview(crew_ids: Array, now_unix: int = 0) -> Dictionary:
 	var def: Dictionary = mission_defs.get(war_mission_id(), {})
 	if def.is_empty() or war.is_empty():
 		return {}
+	var guard := float(OutfitRules.part_effects(outfit.parts, part_defs)["war_guard"])
+	if guard > 0.0:
+		def = def.duplicate()
+		def["difficulty"] = float(def["difficulty"]) * (1.0 - guard)   # shield generator: war fights only
 	return _fleet_preview(def, FleetRules.faction_kind(war_enemy()), crew_ids, now_unix)
 
 
@@ -1480,9 +1489,13 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 		else:
 			add_end("free_node")
 	var war_gain := 0
+	var medal_gain := 0
 	if bool(def.get("war", false)) and not war.is_empty() and outcome != MissionRules.OUTCOME_FAIL:
 		war_gain = 2 if outcome == MissionRules.OUTCOME_GREAT else 1
 		war["wins"] = int(war["wins"]) + war_gain
+		medal_gain = int(MedalRules.EARN["great" if outcome == MissionRules.OUTCOME_GREAT else "fight"]) \
+			+ int(OutfitRules.part_effects(outfit.parts, part_defs)["war_medal"])
+		add_medals(medal_gain)
 		var my_side := war_my_faction()
 		if GalaxyRules.FACTIONS.has(my_side) and int(war["counter"]) == 0:
 			add_rep(my_side, GalaxyRules.WAR_FIGHT_REP)
@@ -1531,7 +1544,7 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 	return {"error": OK, "mission_id": entry["mission_id"], "outcome": outcome,
 		"battle": bool(def.get("use_battle_view", false)), "crew": entry["crew"], "rewards": rw, "exp": gain,
 		"level_ups": level_ups, "rep": rep_gain, "node": taken, "escorts": escorts_back,
-		"damaged": damaged, "control": ctl_gain, "war": war_gain}
+		"damaged": damaged, "control": ctl_gain, "war": war_gain, "medals": medal_gain}
 
 
 # ---------------------------------------------------------------- ship class
@@ -1815,7 +1828,7 @@ func part_cost(part_id: String) -> Dictionary:
 
 
 func buy_part(part_id: String) -> int:
-	if not part_defs.has(part_id):
+	if not part_defs.has(part_id) or str(part_defs[part_id].get("source", "shop")) == "medal":
 		return ERR_NO_DATA
 	return _pay_mixed(part_cost(part_id), part_id)
 
@@ -1882,6 +1895,8 @@ func mount_part(part_id: String) -> int:
 func can_merge_part(key: String) -> int:
 	if not part_defs.has(OutfitRules.part_base(key)):
 		return ERR_NO_DATA
+	if str(part_defs[OutfitRules.part_base(key)].get("source", "shop")) == "medal":
+		return ERR_MERGE   # war parts stay tier 1 (war_medal_design.md 2)
 	var next := OutfitRules.part_tier(key) + 1
 	if next > OutfitRules.TIER_MAX or layout.chapter < int(OutfitRules.MERGE_CHAPTER[next]) or workshop_level() < next \
 			or outfit.available(key) < 2:
@@ -1931,6 +1946,8 @@ func unmount_part(index: int) -> int:
 func set_paint(channel: String, index: int) -> int:
 	if not OutfitRules.PAINT_COUNT.has(channel) or index < 0 or index >= int(OutfitRules.PAINT_COUNT[channel]):
 		return ERR_NO_DATA
+	if not outfit.is_unlocked(channel, index) and (OutfitRules.MEDAL_PAINTS.get(channel, []) as Array).has(index):
+		return ERR_MEDAL   # medal shop only
 	if not outfit.is_unlocked(channel, index):
 		var cost := {OutfitRules.PAINT_RESOURCE: BigNum.from_float(OutfitRules.paint_cost(channel))}
 		if not can_afford(cost):
@@ -2425,3 +2442,115 @@ func auto_level_step() -> int:
 	if best != 0 and level_up(best) == OK:
 		return best
 	return 0
+
+
+# ---------------------------------------------------------------- war medals (war_medal_design.md)
+
+var medal_shop := {}      # data/medal_shop.json {items, weekly_pool}
+var tz_bias_sec := 0      # player's local offset from UTC, for the Monday reset
+
+
+func add_medals(n: int) -> void:
+	if n <= 0:
+		return
+	inventory.add_currency(MedalRules.CURRENCY, n)
+	progress["medals_total"] = int(progress.get("medals_total", 0)) + n
+
+
+func medals() -> int:
+	return inventory.currency(MedalRules.CURRENCY)
+
+
+# New week: weekly counters start over.
+func _medal_week(now_unix: int) -> void:
+	var wk := MedalRules.week_of(now_unix, tz_bias_sec)
+	if int(progress.get("medal_week", 0)) == wk:
+		return
+	progress["medal_week"] = wk
+	for k in progress.keys():
+		if str(k).begins_with("mw_"):
+			progress[k] = 0
+
+
+# Items on sale now: fixed items + this week's two rotating ones ({..., slot} for those).
+func medal_items(now_unix: int) -> Array:
+	_medal_week(now_unix)
+	var out: Array = []
+	for it in medal_shop.get("items", []):
+		out.append(it)
+	var rot := MedalRules.rotation(int(progress["medal_week"]), medal_shop.get("weekly_pool", []))
+	for k in rot.size():
+		var it: Dictionary = (rot[k] as Dictionary).duplicate()
+		it["slot"] = k
+		out.append(it)
+	return out
+
+
+func _medal_counter(it: Dictionary) -> String:
+	return "mw_rot_%d" % int(it["slot"]) if it.has("slot") else "mw_" + str(it["id"])
+
+
+# Bought this week (weekly), or 1 once owned (once); 0 otherwise.
+func medal_bought(it: Dictionary) -> int:
+	var g: Dictionary = it["grant"]
+	match str(it["limit"]):
+		"weekly":
+			return int(progress.get(_medal_counter(it), 0))
+		"once":
+			if g.has("paint"):
+				return 1 if outfit.is_unlocked(str(g["paint"]), int(g["index"])) else 0
+			if g.has("part"):
+				return 1 if outfit.available(str(g["part"])) > 0 or outfit.parts.has(str(g["part"])) else 0
+	return 0
+
+
+func can_buy_medal(it: Dictionary) -> int:
+	if layout.chapter < int(it.get("chapter", 1)):
+		return ERR_MEDAL
+	var lim := str(it["limit"])
+	if (lim == "once" and medal_bought(it) > 0) or (lim == "weekly" and medal_bought(it) >= int(it.get("n", 1))):
+		return ERR_MEDAL
+	if medals() < int(it["price"]):
+		return ERR_COST
+	return OK
+
+
+# target: faction id for the reputation certificate. Returns OK or an error code.
+func buy_medal_item(item_id: String, now_unix: int, target: String = "") -> int:
+	var it := {}
+	for e in medal_items(now_unix):
+		if str(e["id"]) == item_id:
+			it = e
+	if it.is_empty():
+		return ERR_MEDAL
+	var err := can_buy_medal(it)
+	if err != OK:
+		return err
+	var g: Dictionary = it["grant"]
+	if g.has("rep") and not MedalRules.REP_CERT_FACTIONS.has(target):
+		return ERR_MEDAL
+	inventory.spend_currency(MedalRules.CURRENCY, int(it["price"]))
+	if g.has("deco"):
+		inventory.add_decoration(str(g["deco"]), 1)
+	elif g.has("paint"):
+		outfit.unlock(str(g["paint"]), int(g["index"]))
+	elif g.has("part"):
+		outfit.add_item(str(g["part"]), 1)
+	elif g.has("repair_kit"):
+		progress["repair_kits"] = int(progress.get("repair_kits", 0)) + int(g["repair_kit"])
+	elif g.has("rep"):
+		add_rep(target, int(g["rep"]))
+	elif g.has("currency"):
+		inventory.add_currency(str(g["currency"]), int(g.get("n", 1)))
+	if str(it["limit"]) == "weekly":
+		progress[_medal_counter(it)] = int(progress.get(_medal_counter(it), 0)) + 1
+	return OK
+
+
+# Instant repair kit: one damaged escort is ready now.
+func use_repair_kit(index: int, now_unix: int) -> int:
+	if int(progress.get("repair_kits", 0)) <= 0 or index < 0 or index >= fleet.size() or int(fleet[index]["repair"]) <= now_unix:
+		return ERR_MEDAL
+	progress["repair_kits"] = int(progress["repair_kits"]) - 1
+	fleet[index]["repair"] = 0
+	return OK

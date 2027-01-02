@@ -913,3 +913,57 @@ warp.r.voyage_speed,항로 단축,Short lanes,v4.0-c warp
 warp.r.voyage_speed.fx,항해 주기 -4% (레벨마다),Voyage time -4% (per level),v4.0-c warp
 warp.r.mochi_auto,모치 도우미,Mochi helper,v4.0-c warp
 warp.r.mochi_auto.fx,10초마다 가장 낮은 생산 방을 자동 레벨업,"Every 10 s, levels up your lowest production room",v4.0-c warp
+ui.page.medals,훈장 상점,Medal shop,v4.0-b medals
+ui.medal_shop_btn,훈장 상점 (%d),Medal shop (%d),v4.0-b medals
+ui.medal_held,보유 훈장 %d  ·  지금까지 %d개,Medals %d  ·  %d earned so far,v4.0-b medals
+ui.medal_help,"훈장은 세력 전쟁에서만 얻어요. 싸움 승리 1, 대승 2, 내 편 승리 5, 반격 전쟁 지킴 8. 주간 한정은 월요일 0시에 다시 채워져요.","Medals come only from faction wars: fight win 1, great win 2, your side wins 5, counter war held 8. Weekly limits refill Monday 00:00.",v4.0-b medals
+medalcat.deco,전쟁 장식,War decorations,v4.0-b medals
+medalcat.paint,도색,Paint,v4.0-b medals
+medalcat.util,편의,Supplies,v4.0-b medals
+medalcat.part,전쟁 부품,War parts,v4.0-b medals
+medalcat.weekly,이번 주 한정,This week only,v4.0-b medals
+ui.medal_fx_deco,%s 스타일 · 분위기 +%d,%s style · ambience +%d,v4.0-b medals
+ui.medal_week_left,이번 주 %d/%d,This week %d/%d,v4.0-b medals
+ui.medal_owned,보유,Owned,v4.0-b medals
+ui.medal_act,%d막부터,From act %d,v4.0-b medals
+ui.medal_buy,훈장 %d,%d medals,v4.0-b medals
+ui.medal_bought,훈장 상점에서 샀어요,Bought from the medal shop,v4.0-b medals
+ui.medal_gain,전쟁 훈장 +%d,War medals +%d,v4.0-b medals
+ui.medal_only,훈장 상점,Medal shop,v4.0-b medals
+ui.war_end_title,전쟁이 끝났어요,The war is over,v4.0-b medals
+ui.repair_kits,즉시 수리 키트 %d개,Instant repair kits: %d,v4.0-b medals
+ui.use_kit,키트로 수리,Use a kit,v4.0-b medals
+ui.err.medal,"지금은 살 수 없어요. 막, 이번 주 수량, 이미 가진 품목을 확인해 주세요.","Can't buy now: check the act, this week's limit, or if you already own it.",v4.0-b medals
+ui.err.warp,워프는 3막 관문 보스를 이긴 뒤에 열려요.,Warp opens after the act 3 gate boss.,v4.0-b medals
+medal.repair_kit,즉시 수리 키트,Instant repair kit,v4.0-b medals
+medal.rep_cert,평판 증서,Reputation certificate,v4.0-b medals
+medal.signal_coin,신호 코인,Signal coin,v4.0-b medals
+medal.fx.medal_paint_camo,함선 선체 위장색,Camouflage hull color,v4.0-b medals
+medal.fx.medal_paint_night,함선 선체 야간색,Night hull color,v4.0-b medals
+medal.fx.medal_paint_guard,함선 선체 의장대 붉은색,Honor guard red hull,v4.0-b medals
+medal.fx.medal_emblem_swords,함선 엠블럼 교차한 칼,Crossed swords emblem,v4.0-b medals
+medal.fx.medal_repair_kit,호위함 1척을 바로 수리,Repairs one escort at once,v4.0-b medals
+medal.fx.medal_rep_cert,고른 세력 평판 +5,+5 reputation with a faction you pick,v4.0-b medals
+medal.fx.medal_signal_coin,고급 소환 코인 1개,One signal coin,v4.0-b medals
+medal.fx.medal_part_shield,전쟁 싸움에서만 적 위협 -8%,War fights only: enemy threat -8%,v4.0-b medals
+medal.fx.medal_part_horn,전쟁 싸움 승리마다 훈장 +1,War fight wins: +1 medal,v4.0-b medals
+part.shield.01,방패 발생기,Shield generator,v4.0-b medals
+part.horn.01,전쟁 나팔,War horn,v4.0-b medals
+part.fx.war_guard,전쟁 위협 -%d%%,War threat -%d%%,v4.0-b medals
+part.fx.war_medal,전쟁 훈장 +%d,War medals +%d,v4.0-b medals
+paint.hull.6,위장,Camo,v4.0-b medals
+paint.hull.7,야간,Night,v4.0-b medals
+paint.hull.8,의장대,Honor guard,v4.0-b medals
+paint.emblem.6,교차한 칼,Crossed swords,v4.0-b medals
+deco.medal.01,찢긴 적 깃발,Torn enemy flag,v4.0-b medals
+deco.medal.02,전리품 선반,Trophy shelf,v4.0-b medals
+deco.medal.03,훈장 진열장,Medal case,v4.0-b medals
+deco.medal.04,포탄 화분,Shell-casing planter,v4.0-b medals
+deco.medal.05,작전 지도 탁자,War map table,v4.0-b medals
+deco.medal.06,네온 전투 깃발,Neon battle flag,v4.0-b medals
+deco.medal.07,무명 용사상,Unknown soldier statue,v4.0-b medals
+deco.medal.08,전황 화면,War status screen,v4.0-b medals
+deco.medal.09,귀환 등불,Homecoming lantern,v4.0-b medals
+source.medal,훈장 상점,Medal shop,v4.0-b medals
+res.war_medal,전쟁 훈장,War medal,v4.0-b medals
+res.short.war_medal,훈장,Medal,v4.0-b medals

@@ -40,7 +40,9 @@ const PROGRESS_DEFAULTS := {"summon_since_hero": 0, "summon_since_legend": 0, "s
 	"control_unix": 0, "war_next_unix": 0, "tutorial_step": 99,
 	"end_pioneer": 0, "end_merchant": 0, "end_guardian": 0, "sectors_seen": 0, "trade_voyages": 0, "toll_total": 0, "ending": 0,
 	"warp_count": 0, "route_coords": 0, "coords_total": 0, "cycle_earned": 0, "journal_cycle": 0,
-	"wr_fast_start": 0, "wr_long_sleep": 0, "wr_skill_keep": 0, "wr_node_memory": 0, "wr_voyage_speed": 0, "wr_mochi_auto": 0}
+	"wr_fast_start": 0, "wr_long_sleep": 0, "wr_skill_keep": 0, "wr_node_memory": 0, "wr_voyage_speed": 0, "wr_mochi_auto": 0,
+	"medal_week": 0, "repair_kits": 0, "medals_total": 0, "mw_medal_repair_kit": 0, "mw_medal_rep_cert": 0, "mw_medal_signal_coin": 0,
+	"mw_rot_0": 0, "mw_rot_1": 0}
 # warp (late_acts_design.md 1): route_coords held, coords_total ever, cycle_earned credit-equivalent this cycle, wr_* research levels
 # end_* / ending (galaxy_extras_design.md 2): leaning points, chosen ending 1-3 (0 = none); sectors_seen = bit per act
 # tutorial_step (onboarding_design.md): 1-10 = guide step, 11 = done, 99 = skipped or an old save

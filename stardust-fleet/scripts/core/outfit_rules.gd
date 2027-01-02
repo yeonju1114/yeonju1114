@@ -9,11 +9,12 @@ extends RefCounted
 const SLOTS := ["weapon", "armor", "tool"]
 const PAINT_CHANNELS := ["hull", "stripe", "pattern", "emblem", "lights"]
 # Colors for hull / stripe; index 0 of hull keeps the palette's own hull colors.
-const HULL_COLORS := ["", "#3d5a80", "#5f6b3a", "#c9ccd1", "#9b2f2f", "#2b2d36"]
+const HULL_COLORS := ["", "#3d5a80", "#5f6b3a", "#c9ccd1", "#9b2f2f", "#2b2d36", "#4d5a34", "#1b2036", "#7a1f2b"]  # 6-8 medal shop
 const STRIPE_COLORS := ["#e0b040", "#e8e8e8", "#d0503c", "#4fb3d9", "#7dff9a", "#b07ae0"]
 const PATTERNS := ["none", "stripe", "double", "hazard"]
-const EMBLEMS := ["none", "star", "skull", "coin", "wing", "planet"]
-const PAINT_COUNT := {"hull": 6, "stripe": 6, "pattern": 4, "emblem": 6, "lights": 5}
+const EMBLEMS := ["none", "star", "skull", "coin", "wing", "planet", "swords"]  # 6 medal shop
+const PAINT_COUNT := {"hull": 9, "stripe": 6, "pattern": 4, "emblem": 7, "lights": 5}
+const MEDAL_PAINTS := {"hull": [6, 7, 8], "emblem": [6]}   # only from the war medal shop (war_medal_design.md 2)
 const PAINT_COST := {"hull": 200.0, "stripe": 100.0, "pattern": 150.0, "emblem": 300.0, "lights": 150.0}  # credits, once per option
 const PAINT_RESOURCE := "credit"
 const NAME_MAX := 16                # ship nameplate characters
@@ -80,7 +81,8 @@ static func part_slots(ship_tier: int) -> int:
 
 # Sum of exterior part effects: {interval, cargo, power, guard, production, salvage}.
 static func part_effects(parts: Array, part_defs: Dictionary) -> Dictionary:
-	var fx := {"interval": 0.0, "cargo": 0.0, "power": 0.0, "guard": 0.0, "production": 0.0, "salvage": 0.0}
+	var fx := {"interval": 0.0, "cargo": 0.0, "power": 0.0, "guard": 0.0, "production": 0.0, "salvage": 0.0,
+		"war_guard": 0.0, "war_medal": 0.0}
 	for part_id in parts:
 		var def: Dictionary = part_defs.get(part_base(str(part_id)), {})
 		var key := str(def.get("effect", ""))

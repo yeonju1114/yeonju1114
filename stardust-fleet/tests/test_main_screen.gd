@@ -682,3 +682,20 @@ func test_warp_tab_locked_until_act_3_then_warps() -> void:
 	assert_eq(int(s.state.progress["coords_total"]), 2, "coords +2")
 	assert_true(not s.has_popup(), "popup closed")
 	s.free()
+
+
+func test_medal_shop_page_buys_with_medals() -> void:
+	var s := _screen()
+	s.state.medal_shop = JSON.parse_string(FileAccess.get_file_as_string("res://data/medal_shop.json"))
+	var decos := {}
+	for e in JSON.parse_string(FileAccess.get_file_as_string("res://data/decoration.json"))["decorations"]:
+		decos[e["id"]] = e
+	s.state.deco_defs = decos
+	s.open_page("medals")
+	assert_eq(s.buy_medal("medal_deco_flag", ""), GameState.ERR_COST, "no medals yet")
+	s.state.add_medals(30)
+	s.open_page("medals")
+	assert_eq(s.buy_medal("medal_deco_flag", ""), GameState.OK, "bought")
+	assert_eq(s.state.medals(), 10, "20 spent")
+	assert_eq(s.buy_medal("medal_rep_cert", "union"), GameState.ERR_COST, "12 needed")
+	s.free()

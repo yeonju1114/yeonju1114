@@ -258,6 +258,10 @@ static func draw_emblem(ci: CanvasItem, center: Vector2, r: float, index: int, c
 		5:
 			ci.draw_circle(center, r * 0.48, col)
 			ci.draw_arc(center, r * 0.85, -0.35, PI - 0.35, 20, col, 1.4)
+		6:
+			for side in [-1.0, 1.0]:
+				ci.draw_line(center + Vector2(-side * r * 0.7, r * 0.7), center + Vector2(side * r * 0.6, -r * 0.6), col, 2.2)
+				ci.draw_line(center + Vector2(-side * r * 0.55, r * 0.25), center + Vector2(-side * r * 0.2, r * 0.6), col, 1.6)
 
 
 const PART_SCALE := 1.6   # parts are drawn larger than the hull detail so they read at fit zoom

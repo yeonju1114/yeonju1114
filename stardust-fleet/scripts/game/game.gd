@@ -137,6 +137,8 @@ func _attach_defs() -> void:
 	state.part_defs = load_defs("ship_part.json", "parts")
 	state.npc_defs = load_defs("npc_ship.json", "ships")
 	state.escort_defs = load_defs("escort.json", "escorts")
+	state.medal_shop = JSON.parse_string(FileAccess.get_file_as_string(DATA_DIR + "medal_shop.json"))
+	state.tz_bias_sec = int(Time.get_time_zone_from_system().get("bias", 0)) * 60
 	state.tutorial_steps = JSON.parse_string(FileAccess.get_file_as_string(DATA_DIR + "tutorial.json"))["steps"]
 	state.set_galaxy(JSON.parse_string(FileAccess.get_file_as_string(DATA_DIR + "galaxy.json")), load_defs("faction.json", "factions"))
 	state.fit_frame()

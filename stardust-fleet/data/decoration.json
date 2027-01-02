@@ -35,6 +35,15 @@
     { "id": "deco_plant_05", "name_key": "deco.plant.05", "category": "plant", "style": "tech", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "shop", "shape": "hydro", "work": 0.05 },
     { "id": "deco_light_04", "name_key": "deco.light.04", "category": "light", "style": "void", "ambience_points": 7, "grade": 4, "size": { "w": 1, "h": 1 }, "source": "shop", "shape": "chandelier" },
     { "id": "deco_art_04", "name_key": "deco.art.04", "category": "art", "style": "cozy", "ambience_points": 2, "grade": 1, "size": { "w": 1, "h": 1 }, "source": "shop", "shape": "clock" },
-    { "id": "deco_art_05", "name_key": "deco.art.05", "category": "art", "style": "tech", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "shop", "shape": "screen", "work": 0.05 }
+    { "id": "deco_art_05", "name_key": "deco.art.05", "category": "art", "style": "tech", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "shop", "shape": "screen", "work": 0.05 },
+    { "id": "deco_medal_01", "name_key": "deco.medal.01", "category": "banner", "style": "ruin", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "flag" },
+    { "id": "deco_medal_02", "name_key": "deco.medal.02", "category": "furniture", "style": "ruin", "ambience_points": 4, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "shelf" },
+    { "id": "deco_medal_03", "name_key": "deco.medal.03", "category": "art", "style": "tech", "ambience_points": 5, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "frame" },
+    { "id": "deco_medal_04", "name_key": "deco.medal.04", "category": "plant", "style": "cozy", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "pot" },
+    { "id": "deco_medal_05", "name_key": "deco.medal.05", "category": "furniture", "style": "tech", "ambience_points": 4, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "table" },
+    { "id": "deco_medal_06", "name_key": "deco.medal.06", "category": "banner", "style": "neon", "ambience_points": 4, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "flag" },
+    { "id": "deco_medal_07", "name_key": "deco.medal.07", "category": "art", "style": "ruin", "ambience_points": 5, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "statue" },
+    { "id": "deco_medal_08", "name_key": "deco.medal.08", "category": "art", "style": "tech", "ambience_points": 4, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "screen" },
+    { "id": "deco_medal_09", "name_key": "deco.medal.09", "category": "light", "style": "cozy", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "lantern" }
   ]
 }
