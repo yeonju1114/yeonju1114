@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "version",
+    "items",
+    "weekly_pool"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name_key",
+          "cat",
+          "price",
+          "limit",
+          "chapter",
+          "grant"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^medal_[a-z_]+$"
+          },
+          "name_key": {
+            "type": "string"
+          },
+          "cat": {
+            "enum": [
+              "deco",
+              "paint",
+              "util",
+              "part",
+              "weekly"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "enum": [
+              "none",
+              "once",
+              "weekly"
+            ]
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "grant": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "weekly_pool": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "name_key",
+          "cat",
+          "price",
+          "limit",
+          "chapter",
+          "grant"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^medal_[a-z_]+$"
+          },
+          "name_key": {
+            "type": "string"
+          },
+          "cat": {
+            "enum": [
+              "deco",
+              "paint",
+              "util",
+              "part",
+              "weekly"
+            ]
+          },
+          "price": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "limit": {
+            "enum": [
+              "none",
+              "once",
+              "weekly"
+            ]
+          },
+          "n": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "grant": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

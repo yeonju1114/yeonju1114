@@ -17,9 +17,9 @@ ui.tab.deco,장식,Decor,side panel tab (frame only)
 ui.tab.crew,승무원,Crew,side panel tab (frame only)
 ui.menu.expedition,원정 지도,Expedition,bottom menu (frame only)
 ui.menu.summon,소환,Summon,bottom menu (frame only)
-ui.menu.exterior,외관,Exterior,bottom menu (frame only)
+ui.menu.exterior,외형,Exterior,bottom menu
 ui.menu.story,스토리,Story,bottom menu (frame only)
-ui.menu.warp,워프,Warp,bottom menu (frame only)
+ui.menu.warp,워프,Warp,bottom menu (opens after the act 3 boss)
 res.scrap,고철,Scrap,
 res.ore,광석,Ore,
 res.fuel,연료,Fuel,
@@ -30,3 +30,1051 @@ module.refinery,정제소,Refinery,
 module.trade_hub,교역소,Trade hub,
 module.crew_quarters,숙소,Crew quarters,
 module.garden,정원,Garden,
+battle.ally_hit,%s의 공격! 피해 %d,,beta
+battle.enemy_hit,적의 공격! 피해 %d,,beta
+class.cruiser,순양함,,beta
+class.escort,호위함,,beta
+class.flagship,기함,,beta
+class.hauler,운반선,,beta
+class.pioneer,개척선,,beta
+class.scavenger,수거선 별먼지호,,beta
+class.unknown,-,,beta
+crew.android.001,유닛-7,,beta
+crew.cyborg.001,강철,,beta
+crew.demon.001,바엘,,beta
+crew.demon.002,아자,,beta
+crew.demon.003,모라,,beta
+crew.demon.004,킬로,,beta
+crew.demon.005,덴트,,beta
+crew.demon.006,마몬,,beta
+crew.demon.007,시트리,,beta
+crew.demon.008,포카스,,beta
+crew.demon.009,아몬,,beta
+crew.demon.010,벨리알,,beta
+crew.demon.011,오세,,beta
+crew.ether.001,루멘,,beta
+crew.human.001,노아,,beta
+crew.xeno.001,퀴리,,beta
+deco.art.02,네온 그래피티,,beta
+deco.art.03,회로 액자,,beta
+deco.banner.01,헤진 깃발,,beta
+deco.banner.02,별자리 배너,,beta
+deco.banner.03,손뜨개 배너,,beta
+deco.banner.04,데이터 배너,,beta
+deco.banner.05,덩굴 배너,,beta
+deco.furniture.02,고철 의자,,beta
+deco.furniture.03,네온 침대,,beta
+deco.furniture.04,털 담요,,beta
+deco.hologram.01,홀로그램 조형물,,beta
+deco.lamp.01,네온 램프,,beta
+deco.light.02,깜빡이는 전구,,beta
+deco.light.03,촛불 랜턴,,beta
+deco.plant.01,작은 화분,,beta
+deco.plant.02,형광 이끼,,beta
+deco.plant.03,허브 화분,,beta
+deco.poster.01,찢어진 포스터,,beta
+deco.sofa.01,낡은 소파,,beta
+deco.voidflower.01,공허의 꽃,,beta
+desc.mission_ch1_boss,고철 궤도를 위협하는 드론 모함과 맞붙습니다. 성공하면 1막 클리어!,,beta
+desc.mission_ch1_patrol,근처를 맴도는 약탈 드론을 쫓아냅니다.,,beta
+desc.mission_ch1_rescue,고장 난 탈출정을 수리해 구조합니다.,,beta
+desc.mission_ch1_salvage,궤도에 떠도는 잔해를 주워 옵니다. 첫 원정으로 좋습니다.,,beta
+desc.mission_ch2_asteroid,소행성대에서 광석 맥을 찾습니다.,,beta
+desc.mission_ch2_boss,라이벌 레이븐의 약탈 선단과 결전! 성공하면 2막 클리어.,,beta
+desc.mission_ch2_escort,소행성대를 지나는 상선을 지켜 줍니다.,,beta
+desc.mission_ch2_ruins,멈춘 성문 근처의 옛 정거장을 조사합니다.,,beta
+desc.module_crew_quarters,생산은 없지만 기본 분위기 4와 장식 지점 3개가 있습니다.,,beta
+desc.module_garden,"기본 분위기 8, 장식 지점 5개. 함선 전체 생산이 오릅니다.",,beta
+desc.module_mining_bay,광석을 캡니다. 채굴 직무가 유리합니다.,,beta
+desc.module_refinery,연료를 만듭니다. 정제 직무가 유리합니다.,,beta
+desc.module_scrap_yard,고철을 모읍니다. 채굴 직무 승무원이 일하면 효율이 오릅니다.,,beta
+desc.module_trade_hub,항로 코인을 조금씩 법니다. 교역 직무가 유리합니다.,,beta
+hint.assign_crew,쉬고 있는 승무원이 있어요. 방을 눌러 근무를 맡기면 생산이 늘어요.,,beta
+hint.boss,이번 막 보스 원정에 성공하면 함선을 업그레이드할 수 있어요.,,beta
+hint.build_first,빈 칸(+)을 눌러 고철장부터 지어 볼까요?,,beta
+hint.idle,함선이 순조롭게 돌아가고 있어요. 방 레벨업으로 생산을 늘려 보세요.,,beta
+hint.mission_ready,원정대가 돌아왔어요! 원정 탭에서 결과를 확인하세요.,,beta
+hint.place_deco,아직 놓지 않은 장식이 있어요. 방을 눌러 장식 지점에 놓아 보세요.,,beta
+hint.send_mission,쉬고 있는 승무원이 있어요. 원정 탭에서 원정을 보내 볼까요?,,beta
+hint.summon,항로 코인이 모였어요. 소환 탭에서 새 승무원을 불러 볼까요?,,beta
+hint.upgrade_ready,함급 업그레이드 준비 완료! 빈 곳(방 밖)을 고른 상태에서 함선 패널을 보세요.,,beta
+hint.welcome,"모치: 부팅 완료. 선장님, 별먼지호에 오신 걸 환영해요!",,beta
+mission.ch1_boss,약탈 드론 모함,,beta
+mission.ch1_patrol,궤도 순찰,,beta
+mission.ch1_rescue,조난 신호,,beta
+mission.ch1_salvage,잔해 수거,,beta
+mission.ch2_asteroid,소행성 탐사,,beta
+mission.ch2_boss,레이븐 선단,,beta
+mission.ch2_escort,상선 호위,,beta
+mission.ch2_ruins,고대 정거장 조사,,beta
+msg.assigned,승무원을 배치했습니다.,,beta
+msg.bought,장식을 샀습니다.,,beta
+msg.built,방을 지었습니다.,,beta
+msg.deco_placed,장식을 놓았습니다. 분위기가 올라갑니다.,,beta
+msg.deco_removed,장식을 보관함으로 돌렸습니다.,,beta
+msg.demolished,방을 철거했습니다. 장식과 승무원은 돌아왔습니다.,,beta
+msg.dispatched,원정대가 출발했습니다.,,beta
+msg.level_up,방 레벨이 올랐습니다.,,beta
+msg.new_mission,새 원정이 게시판에 도착했습니다.,,beta
+msg.palette_later,새 함선 색(팔레트)은 셰이더 카드에서 바뀝니다.,,beta
+msg.ship_upgraded,함선이 커졌습니다! 새 방과 원정이 열렸습니다.,,beta
+msg.summoned,신호를 받았습니다!,,beta
+msg.unassigned,승무원을 방에서 뺐습니다.,,beta
+mtype.boss,보스,,beta
+mtype.defense,방어,,beta
+mtype.escort,호위,,beta
+mtype.explore,탐사,,beta
+mtype.rescue,구조,,beta
+mtype.ruins,유적,,beta
+outcome.fail,실패... 보상 일부만 챙겨 돌아왔습니다.,,beta
+outcome.great,대성공! 보상이 1.5배입니다.,,beta
+outcome.success,성공!,,beta
+popup.chapter_title,%d막 시작,,beta
+popup.offline_title,"다시 오셨군요, 선장님",,beta
+race.android,안드로이드,,beta
+race.cyborg,사이보그,,beta
+race.demon,악마,,beta
+race.ether,에테르,,beta
+race.human,인간,,beta
+race.xeno,외계 생명체,,beta
+racedesc.android,기계 인격. 방치 생산에 강합니다. 기술(tech) 장식을 좋아합니다.,,beta
+racedesc.cyborg,개조 인간. 정비·채굴에 숙련. 폐허(ruin) 장식을 좋아합니다.,,beta
+racedesc.demon,차원 이주민. 전투에 강합니다. 네온(neon) 장식을 좋아합니다.,,beta
+racedesc.ether,에너지체. 유적에 특화. 공허(void) 장식을 좋아합니다.,,beta
+racedesc.human,균형형. 어느 직무든 무난합니다. 아늑한(cozy) 장식을 좋아합니다.,,beta
+racedesc.xeno,이종 생물. 유기(organic) 장식을 좋아합니다.,,beta
+res.awakening_shard,각성 조각,,beta
+res.core,코어,,beta
+res.dark_matter,암흑물질,,beta
+res.signal_coin,신호 코인,,beta
+role.,-,,beta
+role.combat,전투,,beta
+role.explore,탐사,,beta
+role.mining,채굴,,beta
+role.refining,정제,,beta
+role.repair,정비,,beta
+role.trade,교역,,beta
+source.mission,원정 보상,,beta
+source.story,스토리 보상,,beta
+source.summon,소환 보상,,beta
+status.idle,대기,,beta
+status.mission,원정 중,,beta
+status.room,근무 중,,beta
+story.ch1_clear,고철 궤도의 약탈 드론을 몰아냈습니다! 이제 함급 업그레이드를 할 수 있어요.,,beta
+story.ch2_clear,레이븐 선단을 물리쳤습니다. 성문 고리로 가는 길이 열렸어요. 함급을 올려 호위함으로 갈아탈 수 있어요.,,beta
+story.chapter2,"레이븐 선단의 흔적이 소행성대 너머에서 발견됐습니다. 운반선으로 갈아탄 별먼지호, 이제 더 먼 곳으로!",,beta
+style.cozy,아늑함,,beta
+style.neon,네온,,beta
+style.organic,유기,,beta
+style.ruin,폐허,,beta
+style.tech,기술,,beta
+style.void,공허,,beta
+summon.advanced,고급 소환,,beta
+summon.normal,일반 소환,,beta
+tab.crew,승무원,,beta
+tab.mission,원정,,beta
+tab.ship,함선,,beta
+tab.shop,상점,,beta
+tab.summon,소환,,beta
+ui.active_missions,진행 중인 원정,,beta
+ui.add_crew,+ 승무원 배치,,beta
+ui.back,< 돌아가기,,beta
+ui.battle,자동 전투,,beta
+ui.buy,구입,,beta
+ui.chance,성공 확률 %d%%,,beta
+ui.change,바꾸기,,beta
+ui.chapter,%d막,,beta
+ui.claim,결과 보기,,beta
+ui.close,닫기,,beta
+ui.confirm,확인,,beta
+ui.crew_count,보유 승무원 %d명,,beta
+ui.crew_help,"승무원은 방 한 곳 또는 원정 한 곳에만 있을 수 있습니다. 방 근무는 1분마다 경험치 1, 원정은 난이도만큼 경험치를 줍니다.",,beta
+ui.deco_spots,장식 지점,,beta
+ui.demolish,방 철거 (환불 없음),,beta
+ui.difficulty,난이도,,beta
+ui.dispatch,출발,,beta
+ui.dispatch_help,"방에서 근무 중인 승무원을 고르면 방에서 빠져 원정을 떠납니다. 결과는 출발할 때 정해지고, 돌아오면 확인합니다.",,beta
+ui.duplicate,이미 있는 승무원이라 각성 조각 %d개로 바뀌었습니다.,,beta
+ui.empty,(비어 있음),,beta
+ui.empty_cell,빈 칸: 눌러서 방 건설,,beta
+ui.enemy,적 함대,,beta
+ui.err.bad_index,그 원정은 이제 없습니다.,,beta
+ui.err.bad_spot,장식 지점이 아닙니다.,,beta
+ui.err.locked_story,이번 막의 보스 원정을 먼저 성공해야 합니다.,,beta
+ui.err.max_chapter,1차 베타는 2막까지입니다. 다음 함급은 이후 빌드에서 열립니다.,,beta
+ui.err.no_data,데이터가 없습니다.,,beta
+ui.err.not_for_sale,상점에서 팔지 않는 장식입니다.,,beta
+ui.err.not_owned,보유하지 않았거나 남은 수량이 없습니다.,,beta
+ui.err.not_ready,아직 돌아오지 않았습니다.,,beta
+ui.err.on_mission,원정 중인 승무원입니다.,,beta
+ui.err.party_size,원정 편성은 1~4명입니다.,,beta
+ui.err.slots_full,근무 슬롯이 가득 찼습니다. 방을 레벨업하면 늘어납니다.,,beta
+ui.exp_gain,경험치 +%d (참가자 모두),,beta
+ui.good_role,유리한 직무: %s,,beta
+ui.later,이후 빌드에서 열려요,,beta
+ui.level_up_crew,%s 레벨업! Lv%d,,beta
+ui.mission_board,원정 게시판 (%d/%d),,beta
+ui.mochi,모치:,,beta
+ui.need_boss,%d막 보스 원정 성공,,beta
+ui.next_mission_in,다음 원정 도착까지 %s,,beta
+ui.no_crew_to_assign,배치할 수 있는 승무원이 없습니다. 소환 탭에서 승무원을 모아 보세요.,,beta
+ui.no_deco,놓을 수 있는 장식이 없습니다. 상점 탭에서 구입하세요.,,beta
+ui.no_mission,대기 중인 원정이 없습니다.,,beta
+ui.no_slots,근무 자리가 없는 방입니다. 장식으로 분위기를 올려 주세요.,,beta
+ui.no_spots,장식 지점이 없는 방입니다.,,beta
+ui.none,없음,,beta
+ui.offline_gain,그동안 생산: %s,,beta
+ui.offline_missions,돌아온 원정 %d건이 원정 탭에서 기다립니다.,,beta
+ui.offline_time,자리를 비운 시간: %s,,beta
+ui.open_shop,장식 상점 열기,,beta
+ui.owned,보유,,beta
+ui.page.mission,원정 지도,,beta
+ui.page.shop,장식 상점,,beta
+ui.page.summon,신호 수신 (소환),,beta
+ui.party,편성 %d/%d명,,beta
+ui.pick_crew,배치할 승무원 (*=직무 일치),,beta
+ui.pick_deco,%d번 지점에 놓을 장식,,beta
+ui.pick_mission,왼쪽 게시판에서 원정을 고르세요.,,beta
+ui.pick_room_first,함선에서 방을 먼저 고르세요.,,beta
+ui.pick_room_for_crew,방을 고르면 그 방에 승무원을 배치할 수 있어요.,,beta
+ui.pity,"고급 소환 천장: 영웅 확정까지 %d회, 전설 확정까지 %d회",,beta
+ui.place,놓기,,beta
+ui.power,전투력 %d / 난이도 %d,,beta
+ui.remove,빼기,,beta
+ui.reward,보상:,,beta
+ui.role_match,직무 일치,,beta
+ui.room_help,장식·승무원 탭에서 이 방을 꾸미고 근무를 맡길 수 있어요.,,beta
+ui.ship_upgrade,함급 업그레이드,,beta
+ui.shop_help,장식은 방의 장식 지점에 놓으면 분위기가 올라 생산이 늘어납니다. 근무 승무원 종족이 좋아하는 스타일이면 추가 보너스가 붙습니다.,,beta
+ui.shop_title,장식 상점,,beta
+ui.signal_received,신호 수신 완료!,,beta
+ui.skip,건너뛰기,,beta
+ui.speed_x2,배속,,beta
+ui.style,스타일,,beta
+ui.summon_help,"항로 코인은 원정과 교역소에서, 신호 코인은 보스 원정과 유적 조사에서 얻습니다. 실제 결제는 없습니다.",,beta
+ui.summon_title,신호 수신 (소환),,beta
+ui.unlock_chapter,%d막에 해금,,beta
+ui.unplaced,남음,,beta
+ui.upgrade,업그레이드,,beta
+ui.upgrade_to,다음 함선: %s (격자 %d x %d),,beta
+res.short.awakening_shard,조각,,beta
+res.short.route_coin,항로,,beta
+res.short.signal_coin,신호,,beta
+ui.coins_help,항로 코인 / 신호 코인 / 각성 조각,,beta
+ui.ok_code,완료,,beta
+ui.err.no_hull,선체가 지어진 칸에만 방을 놓을 수 있어요.,Rooms need built hull cells.,hull building
+ui.err.hull_exists,이미 선체가 있는 칸이에요.,Hull already built here.,hull building
+ui.err.not_adjacent,지어진 선체 옆 칸부터 늘릴 수 있어요.,New hull must touch existing hull.,hull building
+ui.hull_frame,빈 골조,Empty frame,panel title for a frame cell without hull
+ui.hull_help,선체를 한 칸씩 늘려 함선을 키워요. 선체 칸 위에 방을 지을 수 있어요.,Grow the ship one hull cell at a time. Rooms are built on hull cells.,panel info for a frame cell
+ui.build_hull,선체 증축,Build hull,button; cost follows in brackets
+ui.hull_count,선체 %d칸 / 골조 %d칸,Hull %d / frame %d,room tab summary
+msg.hull_built,선체를 한 칸 늘렸어요!,Hull expanded!,status line
+hint.build_hull,"선장님, 빈 골조를 눌러 선체를 늘려 보세요. 고철로 함선이 커져요.","Captain, tap an empty frame to grow the hull with scrap.",Mochi hint
+res.credit,크레딧,Credits,voyage / shipyard money
+class.freighter,개조 화물선,Refit freighter,ship tier 2
+class.trader,무장 상선,Armed trader,ship tier 4
+ui.menu.voyage,항해,Voyage,bottom menu
+ui.menu.shipyard,조선소,Shipyard,bottom menu
+ui.page.voyage,항해 역할,Voyage role,page title
+ui.page.shipyard,조선소,Shipyard,page title
+voyage.role.neutral,중립 (탐사·회수),Neutral (survey),role button
+voyage.role.trade,상인 (교역),Merchant (trade),role button
+voyage.role.raid,해적 (약탈),Pirate (raid),role button
+voyage.desc.neutral,"잔해를 줍고 탐사해요. 안전하지만 수입이 적고, 악명이 1씩 내려가요.","Salvage and survey. Safe, small income, notoriety -1.",role help
+voyage.desc.trade,화물칸에 실린 고철·광석·연료를 팔아 크레딧을 벌어요. 해적을 만나면 수익 일부를 잃어요.,"Sell scrap, ore and fuel for credits. Pirates may rob you.",role help
+voyage.desc.raid,"호송선을 습격해 자원과 크레딧을 빼앗아요. 전투력이 낮으면 실패하고, 악명이 올라 교역 가격이 내려가요.",Raid convoys for loot. Weak ships fail; notoriety lowers trade prices.,role help
+ui.voyage_help,함선은 역할에 따라 90초마다 자동으로 항해해요. 게임을 꺼 둔 동안에도 진행돼요. 선체가 클수록 화물칸이 커져요.,"The ship sails every 90 s by its role, offline too. More hull = more cargo.",page help
+ui.voyage_stats,화물칸 %d · 전투력 %d · 악명 %d,Cargo %d · Power %d · Notoriety %d,stats line
+ui.voyage_next,다음 항해까지 %s,Next voyage in %s,timer
+ui.voyage_chance,약탈 성공 확률 %d%%,Raid success %d%%,raid odds
+ui.voyage_price,교역 가격 ×%s,Trade price x%s,trade price factor
+ui.voyage_log,최근 항해,Recent voyages,log title
+ui.voyage_none,아직 항해 기록이 없어요.,No voyages yet.,log empty
+ui.current,(지금),(current),marks the chosen role
+voyage.out.neutral.success,탐사 완료,Survey done,log
+voyage.out.trade.success,교역 완료,Trade done,log
+voyage.out.trade.empty,팔 물건이 없어 빈 배로 돌아왔어요,Nothing to sell,log
+voyage.out.trade.robbed,해적에게 털려 수익 일부를 잃었어요,Robbed by pirates,log
+voyage.out.raid.great,대약탈 성공!,Great raid!,log
+voyage.out.raid.success,약탈 성공,Raid success,log
+voyage.out.raid.fail,"약탈 실패, 조금만 건졌어요",Raid failed,log
+ui.shipyard_help,"크레딧으로 더 큰 함선을 사요. 지금 방·선체는 그대로 옮겨지고, 새 함선의 기본 선체가 더해져요. 크레딧은 상인·해적 항해로 벌어요.",Buy bigger ships with credits. Rooms and hull move over.,page help
+ui.owned_ship,보유 함선: %s (%d등급),Your ship: %s (tier %d),shipyard
+ui.ship_spec,골조 %d×%d · 기본 선체 %d×%d,Frame %d×%d · base hull %d×%d,shipyard row
+ui.buy_ship,구매,Buy,shipyard button
+ui.err.ship_locked,이번 막에서는 아직 팔지 않는 함선이에요.,Not sold in this chapter yet.,error
+ui.err.ship_owned,이미 같거나 더 큰 함선이에요.,You already own an equal or bigger ship.,error
+msg.ship_bought,새 함선을 샀어요! 골조와 선체가 넓어졌어요.,New ship bought!,status
+msg.role_set,항해 역할을 바꿨어요. 다음 항해부터 적용돼요.,Voyage role changed.,status
+msg.voyage_done,항해 결과: %s,Voyage: %s,status line
+ui.camera_help,휠: 확대·축소 · 오른쪽 드래그: 이동 · 가운데 클릭: 맞춤,Wheel zoom · right drag pan · middle click fit,ship view hint
+module.cargo_hold,화물 창고,Cargo hold,v2.3 support room
+module.workshop,공작실,Workshop,v2.3 support room
+module.med_bay,의무실,Med bay,v2.3 living room
+module.gun_deck,포대,Gun deck,v2.3 support room
+deco.furniture.05,식탁,,v2.3
+deco.furniture.06,책장,,v2.3
+deco.furniture.07,사물함,,v2.3
+deco.furniture.08,화물 상자 더미,,v2.3
+deco.furniture.09,작업대,,v2.3
+deco.furniture.10,커피 머신,,v2.3
+deco.furniture.11,오락기,,v2.3
+deco.furniture.12,어항,,v2.3
+deco.furniture.13,운동 기구,,v2.3
+deco.furniture.14,별빛 석상,,v2.3
+deco.plant.04,큰 나무 화분,,v2.3
+deco.plant.05,수경 재배대,,v2.3
+deco.light.04,별빛 샹들리에,,v2.3
+deco.art.04,벽시계,,v2.3
+deco.art.05,상황판,,v2.3
+item.alloy.01,합금,Alloy,material
+item.fabric.01,직물,Fabric,material
+item.circuit.01,회로,Circuit,material
+item.crystal.01,에테르 결정,Ether crystal,material
+item.weapon.01,녹슨 권총,Rusty pistol,
+item.weapon.02,펄스 소총,Pulse rifle,
+item.weapon.03,플라즈마 커터,Plasma cutter,
+item.weapon.04,별먼지 창,Stardust lance,
+item.armor.01,작업복 패드,Work pads,
+item.armor.02,강화 조끼,Plated vest,
+item.armor.03,전투 외골격,Combat frame,
+item.armor.04,에테르 방어막,Ether shield,
+item.tool.01,렌치 세트,Wrench set,
+item.tool.02,스캐너,Scanner,
+item.tool.03,교역 단말기,Trade pad,
+item.tool.04,수리 드론,Repair drone,
+part.engine.01,추진기,Thruster,
+part.cargo.01,화물 포드,Cargo pod,
+part.turret.01,포탑,Turret,
+part.armor.01,장갑판,Armor plate,
+part.solar.01,태양광 패널,Solar panel,
+part.collector.01,잔해 수집기,Debris collector,
+part.fx.interval,항해 간격 -%d%%,Voyage interval -%d%%,
+part.fx.cargo,화물칸 +%d%%,Cargo +%d%%,
+part.fx.power,전투력 +%d,Power +%d,
+part.fx.guard,해적 조우 -%d%%,Pirates -%d%%,
+part.fx.production,모든 생산 +%d%%,All production +%d%%,
+part.fx.salvage,중립 수거 +%d%%,Salvage +%d%%,
+mount.top,위,Top,
+mount.bottom,아래,Bottom,
+mount.rear,뒤,Rear,
+slot.weapon,무기,Weapon,
+slot.armor,방어구,Armor,
+slot.tool,도구,Tool,
+paint.hull,선체 색,Hull,
+paint.stripe,줄 색,Stripe,
+paint.pattern,무늬,Pattern,
+paint.emblem,엠블럼,Emblem,
+paint.hull.0,녹빛,Rust,
+paint.hull.1,심해 남색,Deep blue,
+paint.hull.2,군용 올리브,Olive,
+paint.hull.3,순백,White,
+paint.hull.4,진홍,Crimson,
+paint.hull.5,칠흑,Black,
+paint.stripe.0,금색,Gold,
+paint.stripe.1,흰색,White,
+paint.stripe.2,주홍,Red,
+paint.stripe.3,하늘색,Sky,
+paint.stripe.4,형광 초록,Neon green,
+paint.stripe.5,보라,Purple,
+paint.pattern.0,없음,None,
+paint.pattern.1,줄무늬,Stripe,
+paint.pattern.2,두 줄,Double,
+paint.pattern.3,경고 사선,Hazard,
+paint.emblem.0,없음,None,
+paint.emblem.1,별,Star,
+paint.emblem.2,해골,Skull,
+paint.emblem.3,동전,Coin,
+paint.emblem.4,날개,Wing,
+paint.emblem.5,행성,Planet,
+ui.menu.storage,창고,Storage,
+ui.page.storage,창고 · 장비,Storage,
+ui.page.exterior,함선 외형,Exterior,
+ui.storage_help,항해에서 모은 재료로 공작실에서 장비를 만들어요. 무기·방어구는 전투력을 올리고 도구는 방 생산을 올려요.,Craft gear from voyage materials.,
+ui.materials,재료: %s,Materials: %s,
+ui.workshop_level,공작실 Lv%d: 그 등급까지 만들 수 있어요,Workshop Lv%d,
+ui.no_workshop,공작실을 지으면 장비를 만들 수 있어요 (방 건설),Build a workshop to craft,
+ui.need_workshop,공작실 Lv%d 필요,Needs workshop Lv%d,
+ui.craft,만들기,Craft,
+ui.gear_power,전투력 +%d%%,Power +%d%%,
+ui.gear_work,생산 +%d%%,Work +%d%%,
+ui.equip_title,승무원 장비,Crew gear,
+ui.empty_slot,비어 있음,Empty,
+ui.equip,장착,Equip,
+ui.unequip,빼기,Remove,
+ui.exterior_help,"양식·색·줄·무늬·엠블럼·창문 불빛을 바꾸고 외부 부품을 달아요. 양식은 그 종족 승무원이 있으면 열려요. 부품 슬롯은 함선 등급 + 1개예요.",Style paint and parts.,
+ui.part_slots,외부 부품 %d / %d,Parts %d / %d,
+ui.no_parts,단 부품 없음,No parts,
+ui.unmount,떼기,Remove,
+ui.mount,달기,Mount,
+ui.err.no_workshop,공작실 레벨이 부족해요.,Workshop level too low.,
+ui.err.part_slots_full,부품 슬롯이 꽉 찼어요. 더 큰 함선을 사면 늘어나요.,Part slots full.,
+ui.err.wrong_slot,그 칸에 맞는 장비가 아니에요.,Wrong slot.,
+msg.crafted,장비를 만들었어요!,Crafted!,
+msg.equipped,장비를 입혔어요.,Equipped.,
+msg.unequipped,장비를 뺐어요.,Removed.,
+msg.part_bought,부품을 샀어요. 창고에 들어갔어요.,Part bought.,
+msg.part_mounted,부품을 달았어요!,Part mounted!,
+msg.part_unmounted,부품을 뗐어요.,Part removed.,
+msg.paint_set,새 도색이 칠해졌어요!,Painted!,
+desc.module_cargo_hold,항해 화물칸이 레벨마다 15% 늘어납니다 (5레벨까지).,,v2.3
+desc.module_workshop,재료로 장비를 만듭니다. 레벨이 곧 만들 수 있는 장비 등급입니다.,,v2.3
+desc.module_med_bay,기본 분위기 3과 장식 지점 2개. 지친 승무원이 쉬는 곳입니다.,,v2.3
+desc.module_gun_deck,약탈 전투력이 레벨마다 20 오르고 해적 조우가 5% 줄어듭니다 (5레벨까지).,,v2.3
+paint.lights,창문 불빛,Window lights,ship v3.1
+paint.lights.0,따뜻한 노랑,Warm,ship v3.1
+paint.lights.1,하늘빛,Sky,ship v3.1
+paint.lights.2,연두빛,Mint,ship v3.1
+paint.lights.3,주홍빛,Ember,ship v3.1
+paint.lights.4,보랏빛,Violet,ship v3.1
+ui.ship_style,함선 양식,Style,ship v3.1
+ship_style.patch,덧댄 고철,Patchwork,ship v3.1
+ship_style.white,백색 곡선,White curve,ship v3.1
+ship_style.ember,불씨 가시,Ember spike,ship v3.1
+ship_style.coral,산호 생체,Coral,ship v3.1
+ship_style.works,공장 골조,Works,ship v3.1
+ship_style.vessel,에테르 그릇,Vessel,ship v3.1
+ship_style.patch.hint,처음부터 쓸 수 있어요,Always available,ship v3.1
+ship_style.white.hint,안드로이드 승무원이 있으면 열려요,Needs an android crew,ship v3.1
+ship_style.ember.hint,악마 승무원이 있으면 열려요,Needs a demon crew,ship v3.1
+ship_style.coral.hint,외계 생명체 승무원이 있으면 열려요,Needs a xeno crew,ship v3.1
+ship_style.works.hint,사이보그 승무원이 있으면 열려요,Needs a cyborg crew,ship v3.1
+ship_style.vessel.hint,에테르 승무원이 있으면 열려요,Needs an ether crew,ship v3.1
+ui.ship_name,함선 이름,Ship name,ship v3.1
+ui.rename,이름 정하기,Rename,ship v3.1
+ship.default_name,별먼지호,Stardust,ship v3.1
+ui.wear,선체 상태,Hull,ship v3.1
+wear.new,새것,New,ship v3.1
+wear.used,낡음,Worn,ship v3.1
+wear.patched,덧댐 자국,Patched,ship v3.1
+ui.repaint,새로 칠하기,Repaint,ship v3.1
+ui.part_spot,자리 %s/%d,Spot %s/%d,ship v3.1
+ui.auto,자동,Auto,ship v3.1
+ui.view.exterior,외부 보기,Exterior,ship v3.1
+ui.view.cutaway,내부 보기,Cutaway,ship v3.1
+msg.style_set,함선 양식을 바꿨어요.,Style changed.,ship v3.1
+msg.ship_named,함선 이름을 정했어요.,Ship renamed.,ship v3.1
+msg.repainted,선체를 새로 칠했어요.,Repainted.,ship v3.1
+msg.part_moved,부품 자리를 옮겼어요.,Part moved.,ship v3.1
+ui.err.out_of_shape,이 함선의 모양 밖이에요.,Outside this ship's shape.,ship v3.1
+ui.err.style_locked,아직 열리지 않은 양식이에요.,Style not unlocked yet.,ship v3.1
+ui.err.bad_name,이름은 16자까지예요.,Names are up to 16 characters.,ship v3.1
+ui.err.bad_part_spot,그 자리에는 달 수 없어요.,Can't mount there.,ship v3.1
+module.bridge,함교,Bridge,ship v3.1 fixed room
+module.bridge_large,큰 함교,Large bridge,ship v3.1 fixed room
+module.engine_room,기관실,Engine room,ship v3.1 fixed room
+desc.module_bridge,모치와 선장석이 있는 함선의 머리예요. 레벨은 함선 등급을 따라가요.,,ship v3.1
+desc.module_bridge_large,등급 5부터 넓어진 함교예요. 레벨은 함선 등급을 따라가요.,,ship v3.1
+desc.module_engine_room,엔진과 붙은 방이에요. 레벨마다 항해 간격이 3% 줄어요 (5레벨까지).,,ship v3.1
+ui.err.fixed_room,함교와 기관실은 함선에 붙박이라 옮기거나 지을 수 없어요.,Fixed room.,ship v3.1
+ui.err.max_level,이미 최고 레벨이에요.,Already max level.,ship v3.1
+zone.engine,기관 구역: 연료 생산 +10%,Engine zone: fuel +10%,ship v3.1
+zone.lower,아래층: 생산 +5%,Lower floor: +5%,ship v3.1
+zone.bottom,맨 아래 줄: 화물칸 +5%,Bottom row: cargo +5%,ship v3.1
+zone.upper,위층 창가: 분위기 +1,Upper floor: ambience +1,ship v3.1
+ui.captain,선장 노바,Captain Nova,character v3.2
+captain.hair,머리,Hair,character v3.2
+captain.skin,피부,Skin,character v3.2
+captain.coat,코트,Coat,character v3.2
+captain.hair.0,주황,Wild orange,character v3.2
+captain.hair.1,검정,Black bob,character v3.2
+captain.hair.2,금빛,Gold tie,character v3.2
+captain.skin.0,밝게,Light,character v3.2
+captain.skin.1,중간,Medium,character v3.2
+captain.skin.2,짙게,Deep,character v3.2
+captain.coat.0,청록,Teal,character v3.2
+captain.coat.1,자주,Plum,character v3.2
+captain.coat.2,남색,Navy,character v3.2
+msg.captain_look,선장 외형을 바꿨어요.,Captain look changed.,character v3.2
+ui.crew_info,이야기,Story,character v3.2
+bio.crew_human_001,"첫 승무원. 고철 궤도 수거꾼 집안 출신으로 낙천적이에요. ""일단 주워 보죠!"" 꿈은 진짜 행성 땅을 밟아 보는 것.",,character v3.2
+bio.crew_android_001,"7번 성문 정비 로봇. 밤 근무만 기억해요. ""지금 그 표정은 기쁨입니까?"" 자기 이름을 찾는 중.",,character v3.2
+bio.crew_demon_001,레이븐 선단 이탈자. 아이를 쏘라는 명령을 거부했어요. 욱하지만 정이 많고 동생을 찾고 있어요.,,character v3.2
+bio.crew_xeno_001,군체에서 떨어져 나온 어린 개체. 반짝이는 것에 약한 호기심 덩어리로 세상에서 가장 예쁜 방을 만들고 싶어요.,,character v3.2
+bio.crew_cyborg_001,세이지의 제자. 개조 빚을 갚는 중이에요. 말이 짧고 실용적이지만 칭찬에 약해요.,,character v3.2
+bio.crew_ether_001,균열 사이에서 별먼지호의 신호를 따라왔어요. 느리고 시처럼 말하며 침묵의 정체를 찾고 있어요.,,character v3.2
+look.crew_human_001,"외형: 작고 다부진 몸, 노란 덧댄 작업복, 양쪽 올림머리, 이마 고글, 큰 배낭",,character v3.2
+look.crew_android_001,"외형: 넓은 작업형 기체, 노아가 준 빨간 긴 스카프, 화면 눈웃음, 작은 화분",,character v3.2
+look.crew_demon_001,"외형: 큰 덩치, 붕대 감은 팔, 모히칸, 뿔 쇠고리, 등에 부러진 대검",,character v3.2
+look.crew_xeno_001,"외형: 8등신 키다리, 눈 셋, 촉수마다 다른 색 구슬, 반짝이를 모은 병",,character v3.2
+look.crew_cyborg_001,"외형: 거대한 회색 기계팔, 경고 줄 작업복, 투블럭, 용접 마스크, 큰 렌치",,character v3.2
+look.crew_ether_001,"외형: 작은 보랏빛 몸, 물결치는 빛 옷자락, 세 겹 고리, 빛나는 책",,character v3.2
+bio.default.human,고철 궤도에서 별먼지호에 올라탄 인간 승무원이에요.,,character v3.2
+bio.default.android,옛 성문 시대에 만들어진 안드로이드예요. 기체마다 체형이 달라요.,,character v3.2
+bio.default.demon,균열 건너편에서 온 악마형 종족이에요. 뿔과 꼬리가 자랑이에요.,,character v3.2
+bio.default.xeno,군체에서 떨어져 나온 외계 생명체예요. 키와 몸집이 제각각이에요.,,character v3.2
+bio.default.cyborg,빚을 지고 몸 일부를 기계로 바꾼 사이보그예요.,,character v3.2
+bio.default.ether,빛으로 된 몸을 가진 에테르형이에요. 바닥에서 조금 떠 있어요.,,character v3.2
+npc.trader_barge,조합 짐배,Union barge,ship v3.3
+npc.pilgrim,군체 순례선,Colony pilgrim,ship v3.3
+npc.patrol,등대 순찰선,Beacon patrol,ship v3.3
+npc.collector,회사 회수선,Company collector,ship v3.3
+npc.lantern,빛 등불배,Light lantern,ship v3.3
+npc.raider,이빨배,Fang raider,ship v3.3
+npc.stray,들개 해적선,Stray pirate,ship v3.3
+npc.stray_boss,들개 두목선,Stray chief,ship v3.3
+npc.ashwing,잿날개,Ashwing,ship v3.3
+npc.derelict,성문 시대 난파선,Gate-era wreck,ship v3.3
+npc.refugee,피난 구명선,Refugee boat,ship v3.3
+encounter.neutral.pilgrim,군체 순례선과 스쳐 지나갔어요,Passed a colony pilgrim,ship v3.3
+encounter.neutral.collector,회사 회수선과 고철을 나눠 주웠어요,Shared salvage with a company collector,ship v3.3
+encounter.neutral.lantern,빛 등불배를 만났어요. 신호가 반짝여요,Met a light lantern,ship v3.3
+encounter.trade,조합 짐배와 거래했어요,Traded with a union barge,ship v3.3
+encounter.trade_patrol,등대 순찰선이 따라붙었어요,A beacon patrol followed us,ship v3.3
+encounter.robbed,이빨배 세 척이 덮쳤어요!,Three fang raiders struck!,ship v3.3
+encounter.raid,짐배를 노려 다가가요,Closing in on a barge,ship v3.3
+ui.encounter_on,만남 장면: 켜짐,Encounter scenes: on,ship v3.3
+ui.encounter_off,만남 장면: 꺼짐,Encounter scenes: off,ship v3.3
+ui.menu.crew,승무원,Crew,ui v3.5
+ui.page.crew,승무원,Crew,ui v3.5
+ui.page.gear,장비 고르기,Gear,ui v3.5
+ui.summon_banner,멀리서 별먼지호를 부르는 신호가 잡혔어요,A signal is calling the Stardust,ui v3.5
+ui.rates_title,등급별 확률 (언제나 공개),Rates by grade (always shown),ui v3.5
+ui.pity_title,확정까지,Until guaranteed,ui v3.5
+ui.pity_hero_bar,★4 영웅 확정,★4 hero guaranteed,ui v3.5
+ui.pity_legend_bar,★5 전설 확정,★5 legend guaranteed,ui v3.5
+ui.pity_only_advanced,확정 횟수는 고급 신호에만 있어요.,Guarantees apply to advanced signals only.,ui v3.5
+ui.pull_one,1회 수신,1 pull,ui v3.5
+ui.pull_ten,10회 수신,10 pulls,ui v3.5
+ui.summon_result,새 승무원 합류!,New crew!,ui v3.5
+ui.summon_ten_result,10회 수신 결과,10-pull results,ui v3.5
+ui.summon_new,NEW,NEW,ui v3.5
+ui.summon_piece,조각 +%d,Shards +%d,ui v3.5
+ui.summon_ten_note,새 승무원 %d명 · 겹친 승무원은 조각으로 바뀌었어요,"%d new crew, duplicates became shards",ui v3.5
+ui.item_get,아이템 획득,Item acquired,ui v3.5
+ui.item_into_storage,%d개를 창고에 넣었어요,Put %d in storage,ui v3.5
+ui.item_from_workshop,공작실에서 만들었어요,Made in the workshop,ui v3.5
+ui.collect_title,모두 거두기,Collect all,ui v3.5
+ui.collect_all,모두 거두기,Collect all,ui v3.5
+ui.collect_none,지난번 이후 새로 모인 것이 없어요,Nothing new since last time,ui v3.5
+ui.recruit,승무원 모집,Recruit,ui v3.5
+ui.crew_doing_room,%s에서 일해요,Working in %s,ui v3.5
+ui.crew_doing_mission,원정을 나가 있어요,Away on an expedition,ui v3.5
+ui.crew_doing_idle,방에 배치할 수 있어요,Free to assign,ui v3.5
+ui.stat_power,전투력,Power,ui v3.5
+ui.stat_work,작업 효율,Work,ui v3.5
+ui.stat_level,레벨,Level,ui v3.5
+ui.gear_pick,장비 고르기,Pick gear,ui v3.5
+ui.gear_power_change,전투력 %d → %d,Power %d → %d,ui v3.5
+ui.gear_best,가장 좋은 것으로,Best gear,ui v3.5
+ui.gear_apply,장착하기,Equip,ui v3.5
+ui.equipped_tag,장착 중,Equipped,ui v3.5
+ui.card_grade_1,고철판,Scrap,card v3.7
+ui.card_grade_2,구리,Copper,card v3.7
+ui.card_grade_3,강철,Steel,card v3.7
+ui.card_grade_4,에테르,Ether,card v3.7
+ui.card_grade_5,별먼지,Stardust,card v3.7
+ui.card_power,전투력 +%d%%,Power +%d%%,card v3.7
+ui.card_work,생산 +%d%%,Work +%d%%,card v3.7
+ui.card_material,재료,Material,card v3.7
+ui.summon_flip_all,모두 넘기기,Flip all,card v3.7
+ui.summon_tap_hint,카드를 눌러 뒤집으세요,Tap a card to flip it,card v3.7
+ui.card_tap_close,눌러서 닫기,Tap to close,card v3.7
+faction.union,수거꾼 조합,Scavenger Union,galaxy v3.8
+faction.colony,떠도는 군체,Drifting Colony,galaxy v3.8
+faction.authority,관리국 AI,Authority AI,galaxy v3.8
+faction.company,개조 회사,Refit Company,galaxy v3.8
+faction.rift,균열 너머,Beyond the Rift,galaxy v3.8
+faction.raven,레이븐 선단,Raven Fleet,galaxy v3.8
+faction.pirate,들개 해적,Stray Pirates,galaxy v3.8
+sector.1,고철 궤도,Scrap Orbit,galaxy v3.8
+sector.2,잿불 소행성대,Ember Belt,galaxy v3.8
+sector.3,성문 고리,Gate Ring,galaxy v3.8
+sector.4,잊힌 식민지,Forgotten Colony,galaxy v3.8
+sector.5,침묵하는 성단,Silent Cluster,galaxy v3.8
+sector.6,별먼지 중심,Stardust Core,galaxy v3.8
+system.dock,고철 부두,Scrap Dock,galaxy v3.8
+system.drift,잔해 띠,Debris Drift,galaxy v3.8
+system.market,조합 장터,Union Market,galaxy v3.8
+system.beacon,꺼진 등대,Dark Beacon,galaxy v3.8
+system.kennel,들개 굴,Stray Den,galaxy v3.8
+system.anvil,붉은 모루,Red Anvil,galaxy v3.8
+system.ember_ring,잿불 고리,Ember Ring,galaxy v3.8
+system.broken_light,부서진 등대,Broken Light,galaxy v3.8
+system.company_mine,회사 채굴장,Company Mine,galaxy v3.8
+system.den,들개 외항,Stray Outport,galaxy v3.8
+system.pilgrim_road,느린 순례길,Pilgrim Road,galaxy v3.8
+system.black_star,검은 별,Black Star,galaxy v3.8
+star.red_dwarf,적색 왜성,Red dwarf,galaxy v3.8
+star.yellow,황색별,Yellow star,galaxy v3.8
+star.blue_giant,청색 거성,Blue giant,galaxy v3.8
+star.neutron,중성자별,Neutron star,galaxy v3.8
+star.black_hole,블랙홀,Black hole,galaxy v3.8
+star.rift,균열,Rift,galaxy v3.8
+mission.ch1_engine,짐배 엔진 수리,Barge engine repair,galaxy v3.8
+mission.ch1_container,떠도는 컨테이너,Drifting containers,galaxy v3.8
+mission.ch1_beacon_log,등대 기록 복구,Beacon log recovery,galaxy v3.8
+mission.ch1_beacon_guard,등대 지키기,Guard the beacon,galaxy v3.8
+mission.ch1_market_escort,장터 물자 호위,Market supply escort,galaxy v3.8
+mission.ch1_company_survey,회사 측량 의뢰,Company survey job,galaxy v3.8
+mission.ch2_anvil_raid,모루 습격 막기,Hold the anvil,galaxy v3.8
+mission.ch2_ember_ore,잿불 광석 채굴,Ember ore run,galaxy v3.8
+mission.ch2_light_signal,등대 신호 해독,Decode the light,galaxy v3.8
+mission.ch2_mine_contract,채굴 계약,Mining contract,galaxy v3.8
+mission.ch2_mine_guard,채굴장 경비,Mine guard,galaxy v3.8
+mission.ch2_den_sweep,외항 소탕,Outport sweep,galaxy v3.8
+mission.ch2_pilgrim_escort,순례선 호위,Pilgrim escort,galaxy v3.8
+mission.ch2_pilgrim_rescue,순례 낙오자 구조,Pilgrim straggler rescue,galaxy v3.8
+mission.ch2_black_survey,검은 별 관측,Black star survey,galaxy v3.8
+ui.menu.galaxy,은하,Galaxy,galaxy v3.8
+ui.page.galaxy,은하 지도,Galaxy map,galaxy v3.8
+ui.galaxy_here,현재 위치,You are here,galaxy v3.8
+ui.galaxy_travel,이동 · 연료 %d · %s,Travel · fuel %d · %s,galaxy v3.8
+ui.galaxy_traveling,%s(으)로 이동 중 · %s 남음,Travelling to %s · %s left,galaxy v3.8
+ui.galaxy_locked,잠김: 앞 막 보스를 깨면 열려요,Locked: clear the previous act boss,galaxy v3.8
+ui.galaxy_owner,주인 세력,Owner,galaxy v3.8
+ui.galaxy_no_owner,주인 없음,No owner,galaxy v3.8
+ui.galaxy_board,이 성계 미션,Missions here,galaxy v3.8
+ui.galaxy_board_away,이 성계에 가면 미션을 받을 수 있어요,Travel here to take missions,galaxy v3.8
+ui.galaxy_rep,세력 평판,Reputation,galaxy v3.8
+ui.galaxy_lanes,항로로 이어진 성계로만 이동할 수 있어요,You can only travel along lanes,galaxy v3.8
+ui.galaxy_giver,의뢰: %s,Request: %s,galaxy v3.8
+ui.galaxy_rep_gain,평판 %s %+d,Reputation %s %+d,galaxy v3.8
+ui.rep_tier.hostile,적대,Hostile,galaxy v3.8
+ui.rep_tier.wary,경계,Wary,galaxy v3.8
+ui.rep_tier.neutral,중립,Neutral,galaxy v3.8
+ui.rep_tier.friendly,우호,Friendly,galaxy v3.8
+ui.rep_tier.ally,동맹,Allied,galaxy v3.8
+ui.galaxy_friend_bonus,우호 세력 의뢰는 보상 +10%,Friendly requests pay +10%,galaxy v3.8
+msg.travel_started,항로를 따라 출발했어요,Set off along the lane,galaxy v3.8
+msg.travel_arrived,%s에 도착했어요,Arrived at %s,galaxy v3.8
+ui.err.travel,지금은 그 성계로 갈 수 없어요,Can't travel there now,galaxy v3.8
+ui.node.ore,광맥,Ore vein,galaxy v3.8 p2
+ui.node.gas,가스 성운,Gas nebula,galaxy v3.8 p2
+ui.node.debris,잔해장,Debris field,galaxy v3.8 p2
+ui.node.station,정거장,Station,galaxy v3.8 p2
+ui.node.crystal,유적 결정,Ruin crystal,galaxy v3.8 p2
+contest.ore,광맥 쟁탈,Ore vein contest,galaxy v3.8 p2
+contest.gas,가스 성운 쟁탈,Gas nebula contest,galaxy v3.8 p2
+contest.debris,잔해장 쟁탈,Debris field contest,galaxy v3.8 p2
+contest.station,정거장 쟁탈,Station contest,galaxy v3.8 p2
+contest.crystal,유적 결정 쟁탈,Ruin crystal contest,galaxy v3.8 p2
+ui.node_title,자원 거점 (내 거점 %d/%d),Resource nodes (mine %d/%d),galaxy v3.8 p2
+ui.node_row,%s Lv%d · %s %s/시,%s Lv%d · %s %s/h,galaxy v3.8 p2
+ui.node_mine,내 거점 · 쌓임 %s,Mine · stored %s,galaxy v3.8 p2
+ui.node_contest,쟁탈,Contest,galaxy v3.8 p2
+ui.node_upgrade,강화,Upgrade,galaxy v3.8 p2
+ui.node_collect,거두기,Collect,galaxy v3.8 p2
+ui.node_contest_title,%s 쟁탈,Contest: %s,galaxy v3.8 p2
+ui.node_contest_help,승무원을 보내 거점을 지키는 배와 싸워요. 이기면 거점을 차지해요.,Send crew to fight the node's guards. Win to take the node.,galaxy v3.8 p2
+ui.node_rules,"차지한 거점은 꺼 둔 동안에도 최대 %d시간 쌓여요. %d시간마다 되찾으러 올 수 있고, 잃어도 쌓인 자원은 받아요.","A node stores up to %d hours, even while the game is off. Raids may come every %d hours; if lost, you still get what was stored.",galaxy v3.8 p2
+ui.node_taken,거점 차지: %s,Node taken: %s,galaxy v3.8 p2
+ui.err.node,지금은 그 거점을 쟁탈할 수 없어요,You can't contest that node now,galaxy v3.8 p2
+ui.err.node_cap,거점 한도가 찼어요 (함급만큼 가질 수 있어요),Node limit reached (one per ship tier),galaxy v3.8 p2
+msg.node_held,%s 습격을 막았어요,Held off a raid on %s,galaxy v3.8 p2
+msg.node_lost,%s를 빼앗겼어요. 쌓인 자원은 받았어요,Lost %s. You kept what it stored,galaxy v3.8 p2
+msg.node_upgraded,%s를 강화했어요,Upgraded %s,galaxy v3.8 p2
+escort.gun_1,포격정,Gunboat,galaxy v3.8 p3
+escort.guard_1,방패정,Shield boat,galaxy v3.8 p3
+escort.strike_1,돌격정,Strike boat,galaxy v3.8 p3
+escort.gun_2,중포 호위함,Heavy gun escort,galaxy v3.8 p3
+escort.guard_2,방벽 호위함,Bulwark escort,galaxy v3.8 p3
+escort.strike_2,돌격 호위함,Strike escort,galaxy v3.8 p3
+ui.kind.artillery,포격형,Artillery,galaxy v3.8 p3
+ui.kind.guard,방어형,Guard,galaxy v3.8 p3
+ui.kind.assault,돌격형,Assault,galaxy v3.8 p3
+ui.row.front,앞줄,Front,galaxy v3.8 p3
+ui.row.back,뒷줄,Back,galaxy v3.8 p3
+ui.fleet_title,호위함 (%d/%d칸),Escorts (%d/%d slots),galaxy v3.8 p3
+ui.fleet_help,"호위함은 거점 쟁탈 함대전에 함께 나가요. 상성(포격형 > 방어형 > 돌격형 > 포격형)이 맞으면 +25%, 밀리면 −20%. 방어형·돌격형은 앞줄, 포격형은 뒷줄에서 +10%.","Escorts join node contests. Counter +25%, countered -20%. Guard and assault +10% in front, artillery +10% in back.",galaxy v3.8 p3
+ui.fleet_none_slot,지금 함급은 호위함 칸이 없어요. 운반선부터 1칸이 생겨요.,Your ship class has no escort slot yet. The hauler adds one.,galaxy v3.8 p3
+ui.fleet_buy,%s 사기 %s,Buy %s %s,galaxy v3.8 p3
+ui.fleet_row_toggle,%s로 옮기기,Move to %s,galaxy v3.8 p3
+ui.fleet_repair,수리 %s,Repair %s,galaxy v3.8 p3
+ui.fleet_damaged,손상 · %s 남음,Damaged · %s left,galaxy v3.8 p3
+ui.fleet_ready,출전 가능,Ready,galaxy v3.8 p3
+ui.fleet_out,출전 중,Out,galaxy v3.8 p3
+ui.fleet_line,함대: 호위함 %d척 · 상대 %s(%s),Fleet: %d escorts · enemy %s (%s),galaxy v3.8 p3
+ui.fleet_power,함대 전투력 %d (승무원 %d + 호위함 %d),Fleet power %d (crew %d + escorts %d),galaxy v3.8 p3
+ui.fleet_damage_line,손상된 호위함: %s,Damaged escorts: %s,galaxy v3.8 p3
+ui.err.fleet_full,호위함 칸이 찼어요,No free escort slot,galaxy v3.8 p3
+ui.err.fleet,지금은 할 수 없어요,Not possible now,galaxy v3.8 p3
+ui.fleet_phase_1,포격,Bombard,galaxy v3.8 p3
+ui.fleet_phase_2,접근,Close in,galaxy v3.8 p3
+ui.fleet_phase_3,승선·마무리,Board,galaxy v3.8 p3
+ui.fleet_battle,함대전,Fleet battle,galaxy v3.8 p3
+msg.escort_bought,%s를 샀어요,Bought %s,galaxy v3.8 p3
+msg.escort_repaired,%s를 고쳤어요,Repaired %s,galaxy v3.8 p3
+outcome.close,박빙 승리! 호위함 1척이 손상됐어요.,Narrow win! One escort was damaged.,galaxy v3.8 p3
+siege.title,항성 쟁탈,Star siege,galaxy v3.8 p4
+ui.control_line,내 지배율 %d%% (쟁탈 %d%% · 관리자 %d%%),My control %d%% (siege %d%% · manager %d%%),galaxy v3.8 p4
+ui.control_manager,"성계 관리자: 거점 산출 +%d%%, 통행세 %s/시간","System manager: nodes +%d%%, toll %s/h",galaxy v3.8 p4
+ui.control_pact,동맹 협약: 통행세 %s/시간,Alliance pact: toll %s/h,galaxy v3.8 p4
+ui.control_toll,쌓인 통행세 %s,Toll waiting %s,galaxy v3.8 p4
+ui.control_free,주인 없는 성계예요. 지배율 %d%%가 되면 관리자가 돼요.,Nobody holds this system. Reach %d%% control to manage it.,galaxy v3.8 p4
+ui.control_gain,%s 지배율 +%d%%,%s control +%d%%,galaxy v3.8 p4
+ui.control_help,"이 성계에서 미션을 이기면 +%d%%, 거점을 차지하면 +%d%%, 습격을 막으면 +%d%%. 하루에 %d%%씩 줄지만 관리자는 %d%% 아래로 내려가지 않아요.","Winning a mission here gives +%d%%, taking a node +%d%%, holding off a raid +%d%%. Control drops %d%% a day, but a manager never falls under %d%%.",galaxy v3.8 p4
+ui.siege_button,항성 쟁탈,Star siege,galaxy v3.8 p4
+ui.siege_locked,지배율 %d%%부터 열려요,Opens at %d%% control,galaxy v3.8 p4
+ui.siege_title,%s 항성 쟁탈,Star siege: %s,galaxy v3.8 p4
+ui.siege_help,"주인 세력의 기함 함대와 싸워요. 이기면 지배율 +%d%%, 박빙이면 +%d%%. %d%%를 넘으면 성계 관리자가 돼요.","Fight the owner's flagship group. A win gives +%d%% control, a narrow win +%d%%. Past %d%% you manage the system.",galaxy v3.8 p4
+ui.pact_button,동맹 협약,Alliance pact,galaxy v3.8 p4
+ui.err.siege,지금은 항성 쟁탈을 할 수 없어요,Star siege is not open here now,galaxy v3.8 p4
+ui.err.pact,동맹 협약 조건이 안 돼요 (우호 이상 + 지배율 30%),Pact needs a friendly owner and 30% control,galaxy v3.8 p4
+msg.pact_signed,%s 세력과 동맹 협약을 맺었어요.,You signed an alliance pact with %s.,galaxy v3.8 p4
+msg.manager,%s 성계 관리자가 됐어요!,You now manage %s!,galaxy v3.8 p4
+system.gate_ring,성문 고리 입구,Gate Ring Entry,galaxy v3.8 p5
+system.relay,중계소,Relay Post,galaxy v3.8 p5
+system.toll_gate,통행 성문,Toll Gate,galaxy v3.8 p5
+system.broken_arch,부서진 아치,Broken Arch,galaxy v3.8 p5
+system.watch_post,감시 초소,Watch Post,galaxy v3.8 p5
+system.core_gate,중심 성문,Core Gate,galaxy v3.8 p5
+system.landing,옛 착륙장,Old Landing,galaxy v3.8 p5
+system.greenhouse,온실 위성,Greenhouse Moon,galaxy v3.8 p5
+system.quarantine,격리 구역,Quarantine Zone,galaxy v3.8 p5
+system.scrap_town,고철 마을,Scrap Town,galaxy v3.8 p5
+system.hive_reach,군체 변경,Hive Reach,galaxy v3.8 p5
+system.old_capital,옛 수도,Old Capital,galaxy v3.8 p5
+system.silent_edge,침묵 변두리,Silent Edge,galaxy v3.8 p5
+system.echo,메아리 성운,Echo Nebula,galaxy v3.8 p5
+system.lantern_drift,등불 표류지,Lantern Drift,galaxy v3.8 p5
+system.company_lab,회사 연구소,Company Lab,galaxy v3.8 p5
+system.raven_hideout,레이븐 은신처,Raven Hideout,galaxy v3.8 p5
+system.cut_point,절단점,Cut Point,galaxy v3.8 p5
+system.dust_gate,별먼지 관문,Stardust Gate,galaxy v3.8 p5
+system.dust_sea,먼지 바다,Dust Sea,galaxy v3.8 p5
+system.first_station,첫 정거장,First Station,galaxy v3.8 p5
+system.mirror,거울 성계,Mirror System,galaxy v3.8 p5
+system.stardust_heart,별먼지 심장,Stardust Heart,galaxy v3.8 p5
+mission.ch3_gate_survey,성문 점검,Gate survey,galaxy v3.8 p5
+desc.mission_ch3_gate_survey,멈춘 성문 고리의 회로를 살펴봅니다.,Check the circuits of the stopped gate ring.,galaxy v3.8 p5
+mission.ch3_relay_fix,중계소 수리,Relay repair,galaxy v3.8 p5
+desc.mission_ch3_relay_fix,꺼진 중계소에 전력을 다시 넣습니다.,Bring power back to the dark relay post.,galaxy v3.8 p5
+mission.ch3_toll_escort,통행료 호송,Toll convoy,galaxy v3.8 p5
+desc.mission_ch3_toll_escort,회사의 통행료 수송선을 지킵니다.,Guard the company's toll carrier.,galaxy v3.8 p5
+mission.ch3_arch_salvage,아치 잔해 수거,Arch salvage,galaxy v3.8 p5
+desc.mission_ch3_arch_salvage,부서진 아치에서 쓸 만한 부품을 건집니다.,Pull usable parts from the broken arch.,galaxy v3.8 p5
+mission.ch3_watch_guard,초소 방어,Post defense,galaxy v3.8 p5
+desc.mission_ch3_watch_guard,감시 초소를 노리는 해적을 막습니다.,Hold the watch post against pirates.,galaxy v3.8 p5
+mission.ch3_boss,성문 재가동,Gate restart,galaxy v3.8 p5
+desc.mission_ch3_boss,중심 성문을 막고 있는 관리국 경비함과 맞섭니다. 이기면 3막 클리어!,Face the authority warden blocking the core gate. Win to clear act 3!,galaxy v3.8 p5
+mission.ch4_landing_search,착륙장 수색,Landing search,galaxy v3.8 p5
+desc.mission_ch4_landing_search,옛 착륙장에서 생존자 흔적을 찾습니다.,Search the old landing for survivors.,galaxy v3.8 p5
+mission.ch4_green_supply,온실 보급,Greenhouse supply,galaxy v3.8 p5
+desc.mission_ch4_green_supply,온실 위성에 물자를 나릅니다.,Carry supplies to the greenhouse moon.,galaxy v3.8 p5
+mission.ch4_quarantine_break,격리 해제,Quarantine rescue,galaxy v3.8 p5
+desc.mission_ch4_quarantine_break,격리 구역에 갇힌 사람들을 데려옵니다.,Bring out the people shut in the quarantine zone.,galaxy v3.8 p5
+mission.ch4_town_guard,마을 지키기,Town guard,galaxy v3.8 p5
+desc.mission_ch4_town_guard,고철 마을을 노리는 약탈선을 쫓습니다.,Drive raiders off the scrap town.,galaxy v3.8 p5
+mission.ch4_hive_talk,군체와의 대화,Hive contact,galaxy v3.8 p5
+desc.mission_ch4_hive_talk,군체 변경에서 오래된 신호를 해독합니다.,Decode an old signal at the hive reach.,galaxy v3.8 p5
+mission.ch4_boss,옛 수도의 진실,Truth of the capital,galaxy v3.8 p5
+desc.mission_ch4_boss,옛 수도를 지키는 거대 수호선을 넘어섭니다. 이기면 4막 클리어!,Get past the giant guardian of the old capital. Win to clear act 4!,galaxy v3.8 p5
+mission.ch5_edge_listen,침묵 듣기,Listening post,galaxy v3.8 p5
+desc.mission_ch5_edge_listen,침묵 변두리에서 사라진 소리를 기록합니다.,Record the missing sounds at the silent edge.,galaxy v3.8 p5
+mission.ch5_echo_chart,메아리 지도,Echo chart,galaxy v3.8 p5
+desc.mission_ch5_echo_chart,메아리 성운의 항로를 그립니다.,Chart the lanes of the echo nebula.,galaxy v3.8 p5
+mission.ch5_lantern_rescue,등불 구조,Lantern rescue,galaxy v3.8 p5
+desc.mission_ch5_lantern_rescue,표류하는 등불선을 구합니다.,Save a drifting lantern ship.,galaxy v3.8 p5
+mission.ch5_lab_raid,연구소 방어,Lab defense,galaxy v3.8 p5
+desc.mission_ch5_lab_raid,회사 연구소를 노리는 균열 생물을 막습니다.,Hold the company lab against rift creatures.,galaxy v3.8 p5
+mission.ch5_raven_deal,레이븐과의 거래,Raven deal,galaxy v3.8 p5
+desc.mission_ch5_raven_deal,레이븐 선단의 수송을 돕습니다.,Help a Raven convoy get through.,galaxy v3.8 p5
+mission.ch5_boss,절단점,The cut point,galaxy v3.8 p5
+desc.mission_ch5_boss,네트워크를 끊은 존재의 그림자와 맞섭니다. 이기면 5막 클리어!,Face the shadow of whatever cut the network. Win to clear act 5!,galaxy v3.8 p5
+mission.ch6_gate_open,관문 열기,Open the gate,galaxy v3.8 p5
+desc.mission_ch6_gate_open,별먼지 관문의 마지막 잠금을 풉니다.,Undo the last lock of the stardust gate.,galaxy v3.8 p5
+mission.ch6_sea_harvest,먼지 바다 채취,Dust sea harvest,galaxy v3.8 p5
+desc.mission_ch6_sea_harvest,먼지 바다에서 별먼지를 모읍니다.,Gather stardust from the dust sea.,galaxy v3.8 p5
+mission.ch6_station_guard,첫 정거장 방어,First station defense,galaxy v3.8 p5
+desc.mission_ch6_station_guard,첫 정거장을 지키는 마지막 싸움입니다.,The last fight to keep the first station.,galaxy v3.8 p5
+mission.ch6_mirror_escort,거울 통과,Through the mirror,galaxy v3.8 p5
+desc.mission_ch6_mirror_escort,관리국 함대와 함께 거울 성계를 지납니다.,Cross the mirror system with the authority fleet.,galaxy v3.8 p5
+mission.ch6_boss,별먼지 심장,Stardust heart,galaxy v3.8 p5
+desc.mission_ch6_boss,"모치가 기억을 모두 되찾는 곳, 마지막 선택이 기다립니다. 이기면 6막 클리어!",Where Mochi remembers everything and the last choice waits. Win to clear act 6!,galaxy v3.8 p5
+story.ch3_clear,중심 성문이 다시 숨을 쉽니다. 잊힌 식민지로 가는 성문이 열렸어요.,The core gate breathes again. The way to the forgotten colony is open.,galaxy v3.8 p5
+story.ch4_clear,옛 수도의 기록에서 대붕괴의 단서를 찾았어요. 침묵하는 성단으로 갈 수 있어요.,The capital's records hold a clue to the Great Slump. The silent cluster is open.,galaxy v3.8 p5
+story.ch5_clear,절단점의 그림자가 물러났어요. 별먼지 중심이 열렸어요.,The shadow at the cut point pulls back. The stardust core is open.,galaxy v3.8 p5
+story.ch6_clear,모치가 모든 기억을 되찾았어요. 지금은 여기까지예요. 플레이해 주셔서 고마워요!,Mochi remembers everything. That is all for now. Thanks for playing!,galaxy v3.8 p5
+escort.gun_3,성채 포함,Bastion gunship,galaxy v3.8 p5
+escort.guard_3,철벽함,Ironwall,galaxy v3.8 p5
+escort.strike_3,돌파함,Breaker,galaxy v3.8 p5
+escort.gun_4,대형 성채 포함,Heavy Bastion gunship,galaxy v3.8 p5
+escort.guard_4,대형 철벽함,Heavy Ironwall,galaxy v3.8 p5
+escort.strike_4,대형 돌파함,Heavy Breaker,galaxy v3.8 p5
+war.fight,전쟁 전투,War battle,galaxy v3.8 p5
+ui.war_line,세력 전쟁: %s → %s · %s · 남은 %s,Faction war: %s → %s · %s · %s left,galaxy v3.8 p5
+ui.war_counter,반격 전쟁: %s 세력이 %s를 되찾으러 와요 · 남은 %s,Counter war: %s comes to take back %s · %s left,galaxy v3.8 p5
+ui.war_join,%s 편 들기,Side with %s,galaxy v3.8 p5
+ui.war_join_help,빠지면 아무 일도 없어요,Stay out and nothing changes,galaxy v3.8 p5
+ui.war_side,내 편: %s · 기여 %d · 전투 %d/%d,My side: %s · score %d · fights %d/%d,galaxy v3.8 p5
+ui.war_hold,수비 %d/%d,Held %d/%d,galaxy v3.8 p5
+ui.war_fight,전투 나가기,Send a fleet,galaxy v3.8 p5
+ui.war_go_there,%s에 가야 싸울 수 있어요,Go to %s to fight,galaxy v3.8 p5
+ui.war_fight_title,%s 전쟁 전투,War battle at %s,galaxy v3.8 p5
+ui.war_help,"전쟁마다 %d번까지 함대를 보낼 수 있어요. 이긴 전투마다 내 편이 이길 확률이 %d%%씩 올라요. 반격 전쟁은 3번 모두 이겨야 성계를 지켜요.","You can send a fleet up to %d times a war. Each win moves the odds %d%% toward your side. A counter war is held only by winning all 3.",galaxy v3.8 p5
+ui.war_gain,전쟁 기여 +%d,War score +%d,galaxy v3.8 p5
+ui.err.war,지금은 전쟁 전투를 할 수 없어요,No war battle possible now,galaxy v3.8 p5
+msg.war_start,%s 세력이 %s 세력의 %s를 공격해요! 은하에서 편을 들 수 있어요.,%s attacks %s at %s! You can pick a side on the galaxy page.,galaxy v3.8 p5
+msg.war_counter_start,%s 세력이 내가 관리하는 %s를 되찾으러 와요!,%s is coming to take back %s from you!,galaxy v3.8 p5
+msg.war_joined,%s 편에 섰어요.,You sided with %s.,galaxy v3.8 p5
+msg.war_held,%s를 지켜 냈어요!,You held %s!,galaxy v3.8 p5
+msg.war_counter_lost,%s를 지키지 못해 관리자 자리를 잃었어요.,You could not hold %s and lost the manager seat.,galaxy v3.8 p5
+msg.war_won,%s 전쟁에서 내 편이 이겼어요! 크레딧 %d,Your side won the war at %s! %d credits,galaxy v3.8 p5
+msg.war_over,전쟁이 끝났어요. %s 세력이 %s를 차지했어요.,The war is over. %s holds %s.,galaxy v3.8 p5
+ui.tut_ok,좋아요,OK,v3.9-d
+ui.tut_skip,안내 건너뛰기,Skip guide,v3.9-d
+ui.tut_todo,모치의 할 일 %d/%d,Mochi's to-do %d/%d,v3.9-d
+ui.tut_good,좋아요! %s,Nice! %s,v3.9-d
+ui.tut_next,다음 할 일로 가요.,On to the next one.,v3.9-d
+ui.tut_done,안내 끝! 이제 모든 탭이 열렸어요.,Guide done! Every tab is open now.,v3.9-d
+ui.tut_skipped,안내를 건너뛰었어요. 모든 탭이 열렸어요.,Guide skipped. Every tab is open.,v3.9-d
+ui.tut_locked,모치의 할 일을 하면 열려요,Opens as you follow Mochi's to-do,v3.9-d
+ui.tut_new,새로,NEW,v3.9-d
+ui.summon_first_guarantee,첫 소환은 ★2 이상 보장 (안내 중 한 번),"First summon: 2 stars or better (once, during the guide)",v3.9-d
+tut.hello,"부팅 완료! 선장님, 별먼지호예요. 할 일을 하나씩 알려 드릴게요.","Boot complete! Captain, this is the Stardust. I'll show you one thing at a time.",v3.9-d
+tut.hello.title,모치 인사,Meet Mochi,v3.9-d
+tut.scrap_yard,먼저 고철장을 지어요. 함선의 빈 칸을 눌러 보세요.,"First, build a scrap yard. Press an empty cell on the ship.",v3.9-d
+tut.scrap_yard.title,고철장 짓기,Build a scrap yard,v3.9-d
+tut.assign,노아에게 고철장 일을 맡겨요. 방을 누르고 승무원 칸을 골라요.,"Put Noa to work in the scrap yard. Press the room, then the crew tab.",v3.9-d
+tut.assign.title,승무원에게 일 맡기기,Give crew a job,v3.9-d
+tut.mining,광석도 필요해요. 광산을 하나 지어요.,We need ore too. Build a mining bay.,v3.9-d
+tut.mining.title,광산 짓기,Build a mining bay,v3.9-d
+tut.mission,은하 탭이 열렸어요! 첫 의뢰를 보내 봐요.,The galaxy tab is open! Send out the first job.,v3.9-d
+tut.mission.title,첫 의뢰 보내기,Send the first job,v3.9-d
+tut.deco,기다리는 동안 화분을 방에 놓아 봐요. 분위기가 오르면 일이 빨라져요.,"While we wait, put the plant in a room. Better mood, faster work.",v3.9-d
+tut.deco.title,장식 놓기,Place a decoration,v3.9-d
+tut.claim,의뢰가 끝나면 은하 탭에서 결과를 받아요.,"When the job ends, collect it in the galaxy tab.",v3.9-d
+tut.claim.title,의뢰 결과 받기,Collect the job,v3.9-d
+tut.summon,소환 탭이 열렸어요. 항로 코인으로 새 승무원을 불러요.,The summon tab is open. Call new crew with route coins.,v3.9-d
+tut.summon.title,첫 소환,First summon,v3.9-d
+tut.level,방 하나를 레벨 2로 올려요. 항해 탭도 열렸어요.,Raise a room to level 2. The voyage tab is open too.,v3.9-d
+tut.level.title,방 레벨 올리기,Level up a room,v3.9-d
+tut.boss,마지막! 1막 보스를 이기면 함선을 키울 수 있어요.,Last one! Beat the act 1 boss to grow the ship.,v3.9-d
+tut.boss.title,1막 보스 이기기,Beat the act 1 boss,v3.9-d
+ui.saved,저장됨,Saved,v3.9-e
+ui.quit_fail_title,저장하지 못했어요,Could not save,v3.9-e
+ui.quit_fail_body,그래도 끝내면 마지막 저장 뒤의 진행은 사라져요. 디스크 공간이나 폴더 권한을 확인해 주세요.,"If you quit anyway, progress since the last save is lost. Check disk space or folder permissions.",v3.9-e
+ui.quit_retry,다시 시도,Try again,v3.9-e
+ui.quit_anyway,그래도 끝내기,Quit anyway,v3.9-e
+ui.quit_back,돌아가기,Go back,v3.9-e
+ui.deco_off,관리 −%d%% (원래 %d),Managed −%d%% (was %d),v3.9-a
+ui.galaxy_travel_free,무료 항로로 이동 (연료 0 · %s),Free lane (no fuel · %s),v3.9-a
+ui.end_log,항해 일지,Voyage log,v3.9-a
+ui.end_log_lean,지금 기우는 쪽: %s,Leaning now: %s,v3.9-a
+ui.end_log_none,아직 어느 쪽으로도 기울지 않았어요.,No leaning yet.,v3.9-a
+ui.end_log_help,6막 보스를 이기면 가장 높은 성향의 엔딩을 봐요. 두 성향이 5점 안쪽이면 직접 골라요.,"Beat the act 6 boss to see the ending of your top leaning. If the top two are within 5 points, you pick.",v3.9-a
+ui.key_line,열쇠 성계: 지배율 %d/%d%%가 되면 이 막 보스가 나타나요.,Key system: this act's boss shows at %d/%d%% control.,v3.9-a
+ui.ending_title,항해의 끝,End of the voyage,v3.9-a
+ui.ending_pick,두 길이 비슷해요. 어느 쪽으로 기록할까요?,Two paths are close. Which one do we write down?,v3.9-a
+end.kind.pioneer,개척,Pioneer,v3.9-a
+end.kind.merchant,상인,Merchant,v3.9-a
+end.kind.guardian,수호,Guardian,v3.9-a
+end.bonus.pioneer,엔드리스 보너스: 거점 산출 +10%,Endless bonus: nodes +10%,v3.9-a
+end.bonus.merchant,엔드리스 보너스: 통행세 +20%,Endless bonus: toll +20%,v3.9-a
+end.bonus.guardian,엔드리스 보너스: 수비대 +30%,Endless bonus: garrison +30%,v3.9-a
+end.title.pioneer,개척자의 지도,The pioneer's map,v3.9-a
+end.title.merchant,별먼지 교역로,The stardust trade route,v3.9-a
+end.title.guardian,항로의 파수꾼,Watch of the lanes,v3.9-a
+end.text.pioneer,별먼지 심장 너머까지 깃발이 이어졌어요. 선단의 지도는 이제 은하의 지도예요.,Our flags run past the stardust heart. The fleet's map is the galaxy's map now.,v3.9-a
+end.text.merchant,고철 한 조각에서 시작한 장부가 여섯 성역을 잇는 교역로가 됐어요.,A ledger that began with one scrap now links six sectors.,v3.9-a
+end.text.guardian,누구도 선단의 항로를 건드리지 못해요. 별먼지호는 이 은하의 등대가 됐어요.,No one touches the fleet's lanes. The Stardust is this galaxy's lighthouse.,v3.9-a
+end.line.pioneer.20,"모치: 선장, 요즘 지도에 깃발이 늘었어요.","Mochi: Captain, more flags on the map lately.",v3.9-a
+end.line.pioneer.50,모치: 이 정도면 개척자라고 불러도 되겠죠?,Mochi: I think we can call you a pioneer now.,v3.9-a
+end.line.merchant.20,모치: 장부가 두꺼워졌어요. 장사 체질인가 봐요.,Mochi: The ledger got thick. You were born to trade.,v3.9-a
+end.line.merchant.50,모치: 항로마다 우리 이름이 붙은 가게가 있어요!,Mochi: There's a shop with our name on every lane!,v3.9-a
+end.line.guardian.20,"모치: 우리 거점, 한 번도 안 뺏겼어요.",Mochi: Not one of our nodes has fallen.,v3.9-a
+end.line.guardian.50,모치: 이 근처 해적들이 우리 깃발을 보면 돌아간대요.,Mochi: Pirates around here turn back when they see our flag.,v3.9-a
+ui.part_tier_name,%s %d단계,%s tier %d,v3.9-b
+ui.merge_title,부품 합성 (작업장 Lv%d: 그 단계까지 만들 수 있어요),Part merge (workshop Lv%d: up to that tier),v3.9-b
+ui.merge,%d단계로 합성 %s,Merge to tier %d %s,v3.9-b
+ui.merge_rule,"같은 부품·같은 단계 2개를 합쳐요. 장착한 부품은 떼어야 해요. %d막부터, 작업장 Lv%d 필요.","Two of the same part and tier. Unmount first. From act %d, workshop Lv%d.",v3.9-b
+ui.merge_none,보관 중인 부품이 없어요.,No parts in storage.,v3.9-b
+msg.part_merged,합성 완료: %s,Merged: %s,v3.9-b
+ui.err.merge,합성할 수 없어요. 떼어 둔 같은 부품 2개와 막·작업장 레벨을 확인해 주세요.,"Can't merge: need two unmounted, and the act and workshop level.",v3.9-b
+ui.err.ending,지금은 그 엔딩을 고를 수 없어요.,That ending can't be picked now.,v3.9-b
+ui.page.warp,워프 점프,Warp jump,v4.0-c warp
+ui.warp_locked,3막 관문 보스를 이기면 열려요,Opens after the act 3 gate boss,v4.0-c warp
+ui.warp_help,"고물 선단 시절로 돌아가 다시 출발해요. 이번 항해에서 번 만큼 항로 좌표를 얻고, 좌표는 생산을 영구히 늘려요.","Go back to the scrap-fleet days and start again. Earnings this voyage give route coordinates, which raise production for good.",v4.0-c warp
+ui.warp_cycle,이번 항해 수익 %s  →  워프하면 좌표 +%d,This voyage earned %s  →  warp now for +%d coords,v4.0-c warp
+ui.warp_coords,보유 좌표 %d  ·  누적 %d  ·  생산 x%.2f,Coords %d  ·  total %d  ·  production x%.2f,v4.0-c warp
+ui.warp_reset,"초기화: 방 레벨(Lv1로), 고철·광석·연료·크레딧, 거점, 진행 중 미션, 장악도 절반, 승무원 레벨 절반","Reset: room levels (to Lv1), scrap/ore/fuel/credit, nodes, running missions, half of control, half of crew levels",v4.0-c warp
+ui.warp_keep,"유지: 막 진행, 승무원·장비·장식·도색, 평판, 코인·훈장, 워프 연구, 함선 등급","Kept: act progress, crew/gear/decorations/paint, reputation, coins/medals, warp research, ship tier",v4.0-c warp
+ui.warp_go,워프 준비 (좌표 +%d),Prepare warp (+%d coords),v4.0-c warp
+ui.warp_ask,지금 워프하면 좌표 %d개를 얻어요. 아래 항목이 처음으로 돌아가요.,Warping now gives %d coords. The items below start over.,v4.0-c warp
+ui.warp_now,워프,Warp,v4.0-c warp
+ui.warp_new_log,새 항해 일지로 워프,Warp with a new voyage log,v4.0-c warp
+ui.warp_new_log_help,엔딩 성향 점수도 0으로 돌려 다른 엔딩을 노려요,"Also clears ending leanings, to aim for another ending",v4.0-c warp
+ui.warp_done,워프 완료! 좌표 +%d,Warped! +%d coords,v4.0-c warp
+ui.warp_research,워프 연구 (좌표로 영구 강화),"Warp research (permanent, paid in coords)",v4.0-c warp
+ui.warp_buy,연구 (좌표 %d),Research (%d coords),v4.0-c warp
+ui.warp_max,완료,Done,v4.0-c warp
+ui.warp_bought,%s 연구 완료,%s researched,v4.0-c warp
+warp.r.fast_start,빠른 출발,Fast start,v4.0-c warp
+warp.r.fast_start.fx,"워프 뒤 고철 +500, 광석 +200 (레벨마다)","After a warp: +500 scrap, +200 ore (per level)",v4.0-c warp
+warp.r.long_sleep,긴 동면,Long sleep,v4.0-c warp
+warp.r.long_sleep.fx,오프라인 보상 한도 +1시간 (레벨마다),Offline cap +1 h (per level),v4.0-c warp
+warp.r.skill_keep,숙련 기억,Skill memory,v4.0-c warp
+warp.r.skill_keep.fx,워프 뒤 승무원 레벨 유지 +10% (레벨마다),Crew keep +10% of their level (per level),v4.0-c warp
+warp.r.node_memory,거점 기억,Node memory,v4.0-c warp
+warp.r.node_memory.fx,가장 높은 거점 1곳 유지 (레벨마다),Keep your best node through a warp (1 per level),v4.0-c warp
+warp.r.voyage_speed,항로 단축,Short lanes,v4.0-c warp
+warp.r.voyage_speed.fx,항해 주기 -4% (레벨마다),Voyage time -4% (per level),v4.0-c warp
+warp.r.mochi_auto,모치 도우미,Mochi helper,v4.0-c warp
+warp.r.mochi_auto.fx,10초마다 가장 낮은 생산 방을 자동 레벨업,"Every 10 s, levels up your lowest production room",v4.0-c warp
+ui.page.medals,훈장 상점,Medal shop,v4.0-b medals
+ui.medal_shop_btn,훈장 상점 (%d),Medal shop (%d),v4.0-b medals
+ui.medal_held,보유 훈장 %d  ·  지금까지 %d개,Medals %d  ·  %d earned so far,v4.0-b medals
+ui.medal_help,"훈장은 세력 전쟁에서만 얻어요. 싸움 승리 1, 대승 2, 내 편 승리 5, 반격 전쟁 지킴 8. 주간 한정은 월요일 0시에 다시 채워져요.","Medals come only from faction wars: fight win 1, great win 2, your side wins 5, counter war held 8. Weekly limits refill Monday 00:00.",v4.0-b medals
+medalcat.deco,전쟁 장식,War decorations,v4.0-b medals
+medalcat.paint,도색,Paint,v4.0-b medals
+medalcat.util,편의,Supplies,v4.0-b medals
+medalcat.part,전쟁 부품,War parts,v4.0-b medals
+medalcat.weekly,이번 주 한정,This week only,v4.0-b medals
+ui.medal_fx_deco,%s 스타일 · 분위기 +%d,%s style · ambience +%d,v4.0-b medals
+ui.medal_week_left,이번 주 %d/%d,This week %d/%d,v4.0-b medals
+ui.medal_owned,보유,Owned,v4.0-b medals
+ui.medal_act,%d막부터,From act %d,v4.0-b medals
+ui.medal_buy,훈장 %d,%d medals,v4.0-b medals
+ui.medal_bought,훈장 상점에서 샀어요,Bought from the medal shop,v4.0-b medals
+ui.medal_gain,전쟁 훈장 +%d,War medals +%d,v4.0-b medals
+ui.medal_only,훈장 상점,Medal shop,v4.0-b medals
+ui.war_end_title,전쟁이 끝났어요,The war is over,v4.0-b medals
+ui.repair_kits,즉시 수리 키트 %d개,Instant repair kits: %d,v4.0-b medals
+ui.use_kit,키트로 수리,Use a kit,v4.0-b medals
+ui.err.medal,"지금은 살 수 없어요. 막, 이번 주 수량, 이미 가진 품목을 확인해 주세요.","Can't buy now: check the act, this week's limit, or if you already own it.",v4.0-b medals
+ui.err.warp,워프는 3막 관문 보스를 이긴 뒤에 열려요.,Warp opens after the act 3 gate boss.,v4.0-b medals
+medal.repair_kit,즉시 수리 키트,Instant repair kit,v4.0-b medals
+medal.rep_cert,평판 증서,Reputation certificate,v4.0-b medals
+medal.signal_coin,신호 코인,Signal coin,v4.0-b medals
+medal.fx.medal_paint_camo,함선 선체 위장색,Camouflage hull color,v4.0-b medals
+medal.fx.medal_paint_night,함선 선체 야간색,Night hull color,v4.0-b medals
+medal.fx.medal_paint_guard,함선 선체 의장대 붉은색,Honor guard red hull,v4.0-b medals
+medal.fx.medal_emblem_swords,함선 엠블럼 교차한 칼,Crossed swords emblem,v4.0-b medals
+medal.fx.medal_repair_kit,호위함 1척을 바로 수리,Repairs one escort at once,v4.0-b medals
+medal.fx.medal_rep_cert,고른 세력 평판 +5,+5 reputation with a faction you pick,v4.0-b medals
+medal.fx.medal_signal_coin,고급 소환 코인 1개,One signal coin,v4.0-b medals
+medal.fx.medal_part_shield,전쟁 싸움에서만 적 위협 -8%,War fights only: enemy threat -8%,v4.0-b medals
+medal.fx.medal_part_horn,전쟁 싸움 승리마다 훈장 +1,War fight wins: +1 medal,v4.0-b medals
+part.shield.01,방패 발생기,Shield generator,v4.0-b medals
+part.horn.01,전쟁 나팔,War horn,v4.0-b medals
+part.fx.war_guard,전쟁 위협 -%d%%,War threat -%d%%,v4.0-b medals
+part.fx.war_medal,전쟁 훈장 +%d,War medals +%d,v4.0-b medals
+paint.hull.6,위장,Camo,v4.0-b medals
+paint.hull.7,야간,Night,v4.0-b medals
+paint.hull.8,의장대,Honor guard,v4.0-b medals
+paint.emblem.6,교차한 칼,Crossed swords,v4.0-b medals
+deco.medal.01,찢긴 적 깃발,Torn enemy flag,v4.0-b medals
+deco.medal.02,전리품 선반,Trophy shelf,v4.0-b medals
+deco.medal.03,훈장 진열장,Medal case,v4.0-b medals
+deco.medal.04,포탄 화분,Shell-casing planter,v4.0-b medals
+deco.medal.05,작전 지도 탁자,War map table,v4.0-b medals
+deco.medal.06,네온 전투 깃발,Neon battle flag,v4.0-b medals
+deco.medal.07,무명 용사상,Unknown soldier statue,v4.0-b medals
+deco.medal.08,전황 화면,War status screen,v4.0-b medals
+deco.medal.09,귀환 등불,Homecoming lantern,v4.0-b medals
+source.medal,훈장 상점,Medal shop,v4.0-b medals
+res.war_medal,전쟁 훈장,War medal,v4.0-b medals
+res.short.war_medal,훈장,Medal,v4.0-b medals
+ui.garden_locked,정원 식물은 %d막부터 심을 수 있어요,Plants grow from act %d,v4.0-c late acts
+ui.garden_seeds,씨앗: %s,Seeds: %s,v4.0-c late acts
+ui.garden_help,화단에 씨앗을 심으면 실시간으로 자라요. 승무원을 이 방에 두면 쉬면서 경험치를 1.2배로 얻어요.,Seeds grow in real time. Crew placed here rest and earn 1.2x exp.,v4.0-c late acts
+ui.garden_empty,빈 화단,Empty bed,v4.0-c late acts
+ui.garden_ripe,다 자랐어요,Ready,v4.0-c late acts
+ui.garden_growing,자라는 중 %s,Growing %s,v4.0-c late acts
+ui.garden_harvest,수확,Harvest,v4.0-c late acts
+ui.garden_pull,뽑기,Pull out,v4.0-c late acts
+ui.garden_planted,%s 씨앗을 심었어요,Planted %s,v4.0-c late acts
+garden.got.herb,빛 허브 수확: 호위함 수리 30분 단축,Light herb: escort repair -30 min,v4.0-c late acts
+garden.got.tomato,운석 토마토 수확: 다음 원정 성공률 +3%p,Meteor tomato: next mission +3%p,v4.0-c late acts
+garden.got.star,별꽃을 뽑았어요,Star flower pulled,v4.0-c late acts
+ui.garden_tomato_buff,다음 원정 +3%%p x%d,Next mission +3%%p x%d,v4.0-c late acts
+ui.garden_herb_left,허브 남음 %d (다음 수리에 씀),Herbs left %d (used on the next repair),v4.0-c late acts
+seed.herb,빛 허브,Light herb,v4.0-c late acts
+seed.star,별꽃,Star flower,v4.0-c late acts
+seed.tomato,운석 토마토,Meteor tomato,v4.0-c late acts
+plant.herb,빛 허브,Light herb,v4.0-c late acts
+plant.star,별꽃 (분위기 +3),Star flower (ambience +3),v4.0-c late acts
+plant.tomato,운석 토마토,Meteor tomato,v4.0-c late acts
+res.plant_herb,빛 허브 수확,Light herb harvest,v4.0-c late acts
+res.plant_tomato,운석 토마토 수확,Meteor tomato harvest,v4.0-c late acts
+res.seed_herb,빛 허브 씨앗,Light herb seed,v4.0-c late acts
+res.seed_star,별꽃 씨앗,Star flower seed,v4.0-c late acts
+res.seed_tomato,운석 토마토 씨앗,Meteor tomato seed,v4.0-c late acts
+res.short.dark_matter,암흑,Dark,v4.0-c late acts
+ui.dm_title,암흑물질 %d,Dark matter %d,v4.0-c late acts
+ui.dm_locked,암흑물질은 %d막 성역에서 얻어요,Dark matter comes from act %d,v4.0-c late acts
+ui.dm_help,5막 암흑 성운 거점과 5·6막 유적 미션에서 얻어요. 연구는 워프해도 사라지지 않아요.,From act 5 nebula nodes and act 5-6 ruins missions. Research stays through warps.,v4.0-c late acts
+ui.dm_buy,연구 (암흑 %d),Research (%d dark),v4.0-c late acts
+ui.dm_bought,%s 연구 완료,%s researched,v4.0-c late acts
+ui.dm_rare_title,희귀 장식 (공허 스타일),Rare decorations (void),v4.0-c late acts
+ui.dm_rare_buy,크레딧 %d + 암흑 %d,%d credits + %d dark,v4.0-c late acts
+ui.dm_resonance_note,에테르 공명: 같은 등급 안에서 에테르형 확률 x%.1f,Ether resonance: ether crew x%.1f within a grade,v4.0-c late acts
+ui.err.late,"아직 할 수 없어요. 막, 씨앗, 화단, 연구를 확인해 주세요.","Not yet: check the act, seeds, the bed, or research.",v4.0-c late acts
+dm.r.dm_large,대형 모듈 설계,Large room plans,v4.0-c late acts
+dm.r.dm_large.fx,3x2 대형 정련소 · 대형 교역소 건설,Build 3x2 large refinery and trade hub,v4.0-c late acts
+dm.r.dm_anchor,중력 닻,Gravity anchor,v4.0-c late acts
+dm.r.dm_anchor.fx,거점 한도 +1,Node limit +1,v4.0-c late acts
+dm.r.dm_vault,공허 창고,Void storage,v4.0-c late acts
+dm.r.dm_vault.fx,거점이 쌓아 두는 시간 8 → 12시간,Nodes store 12 h instead of 8,v4.0-c late acts
+dm.r.dm_alloy,별먼지 합금,Stardust alloy,v4.0-c late acts
+dm.r.dm_alloy.fx,부품 4단계 합성의 결정 -1,Tier 4 part merge: one crystal less,v4.0-c late acts
+dm.r.dm_resonance,에테르 공명,Ether resonance,v4.0-c late acts
+dm.r.dm_resonance.fx,고급 소환에서 에테르형 확률 x1.5 (확률표에 표시),Advanced summons: ether crew x1.5 (shown with the rates),v4.0-c late acts
+dm.r.dm_rare_shop,희귀 장식 상점,Rare decoration shop,v4.0-c late acts
+dm.r.dm_rare_shop.fx,공허 스타일 희귀 장식 6종 판매,Six rare void decorations for sale,v4.0-c late acts
+dm.r.dm_abyss,심연 항법,Abyss navigation,v4.0-c late acts
+dm.r.dm_abyss.fx,심연 항로 도전 간격 60 → 40분,Abyss lane every 40 min instead of 60,v4.0-c late acts
+module.refinery_large,대형 정련소,Large refinery,v4.0-c late acts
+module.trade_hub_large,대형 교역소,Large trade hub,v4.0-c late acts
+desc.module_refinery_large,연료를 크게 정련해요. 암흑물질 연구로 열려요.,Refines fuel at scale. Opens with dark matter research.,v4.0-c late acts
+desc.module_trade_hub_large,항로 코인을 더 많이 벌어요. 암흑물질 연구로 열려요.,Earns more route coins. Opens with dark matter research.,v4.0-c late acts
+source.dark,암흑물질 상점,Dark matter shop,v4.0-c late acts
+deco.abyss.01,이끼 정원,Abyss moss,v4.0-c late acts
+deco.abyss.02,공허 홀로그램,Void hologram,v4.0-c late acts
+deco.abyss.03,별빛 샹들리에,Starlight chandelier,v4.0-c late acts
+deco.abyss.04,심해 수조,Deep aquarium,v4.0-c late acts
+deco.abyss.05,침묵의 석상,Silent statue,v4.0-c late acts
+deco.abyss.06,공허 융단,Void rug,v4.0-c late acts
+ui.node.nebula,암흑 성운,Dark nebula,v4.0-c late acts
+contest.nebula,암흑 성운 쟁탈,Dark nebula contest,v4.0-c late acts
+end.scene.heart,"선장, 저… 여기서 왔나 봐요. 이 문을 다시 열지, 닫을지, 아니면 모두에게 나눌지. 선장이 정해 줘요.","Captain, I think… I came from here. Open this gate again, close it, or share it with everyone. You decide.",v4.0-a ending
+end.scene.pioneer_1,성문 고리가 하나씩 켜졌어요. 노바의 등불이 첫 고리를 밝혔어요.,The gate rings light one by one. Nova's lantern lit the first.,v4.0-a ending
+end.scene.pioneer_2,은하 지도 위로 빛 항로가 그어져요. 세이지는 새 항로마다 이름을 붙였어요.,Light lanes draw across the galaxy map. Sage names every new lane.,v4.0-a ending
+end.scene.pioneer_3,별먼지호가 새 성문 너머로 출항해요. 레이븐의 깃발을 단 선단이 뒤를 따라요.,"The Stardust sails past the new gate, the fleet behind under Raven's banner.",v4.0-a ending
+end.scene.merchant_1,정거장마다 선단 깃발이 걸렸어요. 노바가 첫 장부를 펼쳤어요.,Fleet flags hang at every station. Nova opens the first ledger.,v4.0-a ending
+end.scene.merchant_2,여러 세력의 함선이 한 정거장에 나란히 정박해요. 세이지의 차가 모두에게 돌아가요.,Ships of every faction dock side by side. Sage's tea goes round.,v4.0-a ending
+end.scene.merchant_3,별먼지호 선내가 시장 거리가 됐어요. 레이븐도 가게를 하나 열었어요.,The Stardust's halls become a market street. Even Raven opens a stall.,v4.0-a ending
+end.scene.guardian_1,성문이 하나씩 닫혀요. 마지막 고리 앞에서 노바가 잠깐 망설였어요.,The gates close one by one. Nova pauses at the last ring.,v4.0-a ending
+end.scene.guardian_2,생존자 함선들이 선단 곁으로 모여요. 세이지가 자리를 마련해요.,Survivor ships gather by the fleet. Sage makes room for them.,v4.0-a ending
+end.scene.guardian_3,닫힌 성문 앞에서 별먼지호는 등대가 됐어요. 창문마다 불이 켜져 있어요.,"Before the closed gate the Stardust becomes a lighthouse, every window lit.",v4.0-a ending
+end.scene.hidden,모치가 선단 전체를 바라봐요. 흩어졌던 조각들이 모두 제자리를 찾았어요.,Mochi looks over the whole fleet. Every scattered piece has found its place.,v4.0-a ending
+ui.ending_skip,건너뛰기,Skip,v4.0-a ending
+ui.ending_after,항해는 계속돼요. 은하 화면에 심연 항로가 열렸어요.,The voyage goes on. The abyss lane is open on the galaxy screen.,v4.0-a ending
+ui.ending_hidden,엔딩 3개를 모두 봤어요! 숨은 장면과 별먼지 코어 조각을 받았어요.,All three endings seen! A hidden scene and a stardust core shard.,v4.0-a ending
+ui.dex_title,엔딩 도감,Ending dex,v4.0-a ending
+ui.dex_replay,다시 보기,Watch again,v4.0-a ending
+ui.dex_how,%s 점수를 가장 높게 해서 6막 보스를 이기면 봐요,Beat the act 6 boss with %s highest,v4.0-a ending
+ui.dex_hidden,숨은 장면 다시 보기,Watch the hidden scene,v4.0-a ending
+ui.dex_abyss,심연 항로 최고 %d층,Abyss lane best: floor %d,v4.0-a ending
+ui.abyss_line,심연 항로 %d층  위협 %d  (최고 %d층),Abyss lane floor %d  threat %d  (best %d),v4.0-a ending
+ui.abyss_go,도전 준비,Prepare,v4.0-a ending
+ui.abyss_wait,다음 도전 %s,Next try %s,v4.0-a ending
+ui.abyss_running,도전 중,In progress,v4.0-a ending
+ui.abyss_title,심연 항로 %d층 함대전,Abyss lane floor %d fleet battle,v4.0-a ending
+ui.abyss_help,"이기면 항로 좌표 %d, 암흑물질 %d. 10층마다 희귀 장식. 지면 호위함만 다쳐요.","Win: %d route coords, %d dark matter; a rare decoration every 10 floors. A loss only damages escorts.",v4.0-a ending
+ui.abyss_clear,"심연 항로 %d층 돌파! 좌표 +%d, 암흑물질 +%d","Abyss floor %d cleared! +%d coords, +%d dark matter",v4.0-a ending
+ui.abyss_deco,장식 %s 획득,Decoration: %s,v4.0-a ending
+mission.abyss,심연 항로 층 도전,Abyss lane floor,v4.0-a ending
+hint.abyss,심연 항로에 다시 도전할 수 있어요.,The abyss lane is ready for another try.,v4.0-a ending
+deco.core.01,별먼지 코어 조각,Stardust core shard,v4.0-a ending
+hint.end.pioneer.1,새 성문 너머 좌표를 정리하고 있어요.,,v4.0-a ending
+hint.end.pioneer.2,열린 항로로 낯선 함선이 들어와요. 반갑게 맞아요.,,v4.0-a ending
+hint.end.pioneer.3,성문 고리 하나가 살짝 깜빡여요. 괜찮을 거예요.,,v4.0-a ending
+hint.end.pioneer.4,노바가 다음 탐사 계획을 또 세웠어요.,,v4.0-a ending
+hint.end.pioneer.5,지도 빈칸이 하루하루 줄어들어요.,,v4.0-a ending
+hint.end.pioneer.6,심연 항로 끝에도 성문이 있을까요?,,v4.0-a ending
+hint.end.merchant.1,"오늘 장부도 흑자예요, 선장.",,v4.0-a ending
+hint.end.merchant.2,다른 세력 상인이 선내 시장에 자리를 물어봐요.,,v4.0-a ending
+hint.end.merchant.3,세이지가 새 차 메뉴를 붙였어요.,,v4.0-a ending
+hint.end.merchant.4,교역로마다 선단 깃발이 잘 보여요.,,v4.0-a ending
+hint.end.merchant.5,레이븐 가게에 손님이 줄을 섰어요.,,v4.0-a ending
+hint.end.merchant.6,심연 항로에서 나온 물건은 비싸게 팔릴 거예요.,,v4.0-a ending
+hint.end.guardian.1,닫힌 성문은 오늘도 조용해요.,,v4.0-a ending
+hint.end.guardian.2,생존자 함선이 또 하나 합류했어요.,,v4.0-a ending
+hint.end.guardian.3,등대 불빛이 멀리까지 닿아요.,,v4.0-a ending
+hint.end.guardian.4,노바가 성문 앞 순찰을 마쳤어요.,,v4.0-a ending
+hint.end.guardian.5,항로가 안전하니 모두 푹 자요.,,v4.0-a ending
+hint.end.guardian.6,심연 항로 너머도 우리가 지켜야겠죠.,,v4.0-a ending
+medal.fx.medal_seed_herb,정원에 심는 빛 허브 씨앗 (4막부터),A light herb seed for the garden (act 4+),v4.0-b medals

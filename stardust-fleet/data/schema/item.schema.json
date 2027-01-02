@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "item.json",
+  "type": "object",
+  "required": [
+    "version",
+    "items"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "items": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name_key",
+          "kind",
+          "grade"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^item_[a-z]+_[0-9]{2}$"
+          },
+          "name_key": {
+            "type": "string",
+            "pattern": "^item\\.[a-z]+\\.[0-9]{2}$"
+          },
+          "kind": {
+            "enum": [
+              "material",
+              "equipment"
+            ]
+          },
+          "grade": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5
+          },
+          "slot": {
+            "enum": [
+              "weapon",
+              "armor",
+              "tool"
+            ]
+          },
+          "power": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "work": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 0.5
+          },
+          "craft": {
+            "type": "object",
+            "required": [
+              "workshop_level",
+              "materials",
+              "credit"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "workshop_level": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 5
+              },
+              "materials": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "item_alloy_01": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "item_fabric_01": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "item_circuit_01": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "item_crystal_01": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              },
+              "credit": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

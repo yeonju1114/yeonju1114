@@ -1,0 +1,158 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "npc_ship.json",
+  "type": "object",
+  "required": [
+    "version",
+    "ships"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ships": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name_key",
+          "faction",
+          "style",
+          "light",
+          "blocks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "name_key": {
+            "type": "string",
+            "pattern": "^npc\\.[a-z_]+$"
+          },
+          "faction": {
+            "enum": [
+              "union",
+              "colony",
+              "authority",
+              "company",
+              "rift",
+              "raven",
+              "pirate",
+              "none",
+              "refugee"
+            ]
+          },
+          "style": {
+            "enum": [
+              "patch",
+              "white",
+              "ember",
+              "coral",
+              "works",
+              "vessel"
+            ]
+          },
+          "light": {
+            "enum": [
+              "trade",
+              "neutral",
+              "law",
+              "company",
+              "raid",
+              "sos",
+              "none"
+            ]
+          },
+          "banner": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "beacon": {
+            "type": "boolean"
+          },
+          "boss": {
+            "type": "boolean"
+          },
+          "dead": {
+            "type": "boolean"
+          },
+          "tilt": {
+            "type": "array",
+            "items": {
+              "type": "number",
+              "minimum": -1,
+              "maximum": 1
+            }
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "array",
+              "minItems": 5,
+              "maxItems": 7,
+              "prefixItems": [
+                {
+                  "enum": [
+                    "hull",
+                    "bow",
+                    "engine",
+                    "tower",
+                    "wing",
+                    "dome",
+                    "pod",
+                    "container",
+                    "spine",
+                    "strut",
+                    "cable",
+                    "claw",
+                    "mast",
+                    "sail",
+                    "turret",
+                    "ring_back",
+                    "ring_front"
+                  ]
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "enum": [
+                    "",
+                    "up",
+                    "down"
+                  ]
+                },
+                {
+                  "enum": [
+                    "",
+                    "patch",
+                    "white",
+                    "ember",
+                    "coral",
+                    "works",
+                    "vessel"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  }
+}

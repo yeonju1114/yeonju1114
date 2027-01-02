@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "required": [
+    "version",
+    "scenes"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "cut",
+          "text_key",
+          "png"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z]+(_[1-3])?$"
+          },
+          "kind": {
+            "enum": [
+              "common",
+              "pioneer",
+              "merchant",
+              "guardian",
+              "hidden"
+            ]
+          },
+          "cut": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 3
+          },
+          "text_key": {
+            "type": "string",
+            "pattern": "^end\\.scene\\."
+          },
+          "png": {
+            "type": "string",
+            "pattern": "^res://assets/ending/[a-z_0-9]+\\.png$"
+          }
+        }
+      }
+    }
+  }
+}

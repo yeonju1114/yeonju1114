@@ -160,6 +160,11 @@ func test_apply_offline() -> void:
 func test_save_roundtrip() -> void:
 	var g := _rich_game()
 	var prod: int = g.build_module("prod", 0, 0)["instance_id"]
+	g.crew_roster.add("crew_h")
+	g.crew_roster.set_progress("crew_h", 5, 40)
+	g.inventory.add_decoration("deco_cozy", 2)
+	g.inventory.add_currency("route_coin", 3)
+	g.missions.add_story_flag("ch1_clear")
 	g.layout.assign_crew("crew_h", prod)
 	g.layout.place_decoration(prod, 0, "deco_cozy")
 	var r := SaveGame.decode(SaveGame.encode(g.to_save(), 500), _module_defs())
@@ -167,6 +172,10 @@ func test_save_roundtrip() -> void:
 	var loaded := GameState.from_save(r["state"], _module_defs(), _crew_defs(), _deco_defs())
 	assert_near(_amount(loaded, "scrap"), _amount(g, "scrap"), 0.0001, "scrap")
 	assert_near(loaded.per_sec()["scrap"].to_float(), g.per_sec()["scrap"].to_float(), 0.0001, "rate")
+	assert_eq(loaded.crew_roster.level("crew_h"), 5, "crew level")
+	assert_eq(loaded.inventory.owned_decoration("deco_cozy"), 2, "owned decorations")
+	assert_eq(loaded.inventory.currency("route_coin"), 3, "coins")
+	assert_true(loaded.missions.has_story_flag("ch1_clear"), "story flag")
 
 
 func test_ambience_bonus_matches_rooms() -> void:
@@ -176,3 +185,30 @@ func test_ambience_bonus_matches_rooms() -> void:
 	assert_near(g.ambience_bonus(), 0.02, 0.000001, "ambience_base 4 * 0.005")
 	g.layout.place_decoration(id, 0, "deco_cozy")
 	assert_near(g.ambience_bonus(), 0.035, 0.000001, "(4 + 3) * 0.005")
+
+
+func test_new_game_owns_nothing() -> void:
+	var g := _new_game()
+	assert_eq(g.crew_roster.size(), 0, "no crew")
+	assert_eq(g.inventory.decoration_ids(), [], "no decorations")
+	assert_eq(g.missions.active.size(), 0, "no missions")
+
+
+func test_crew_level_from_roster_raises_production() -> void:
+	var g := _rich_game()
+	var prod: int = g.build_module("prod", 0, 0)["instance_id"]
+	g.crew_roster.add("crew_h")
+	g.layout.assign_crew("crew_h", prod)
+	# grade 2 (0.10) * role match 1.5 * (1 + 0.02 * (level - 1))
+	assert_near(g.per_sec()["scrap"].to_float(), 1.0 * (1.0 + 0.15), 0.0001, "level 1")
+	g.crew_roster.set_progress("crew_h", 11, 0)
+	assert_near(g.per_sec()["scrap"].to_float(), 1.0 * (1.0 + 0.15 * 1.2), 0.0001, "level 11")
+
+
+func test_from_save_completes_v1_state() -> void:
+	var g := _rich_game()
+	var prod: int = g.build_module("prod", 0, 0)["instance_id"]
+	g.layout.assign_crew("crew_h", prod)
+	var loaded := GameState.from_save({"resources": g.resources, "layout": g.layout}, _module_defs(),
+		_crew_defs(), _deco_defs())
+	assert_true(loaded.crew_roster.has("crew_h"), "placed crew owned")

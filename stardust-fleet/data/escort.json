@@ -1,0 +1,611 @@
+{
+  "version": 1,
+  "escorts": [
+    {
+      "id": "escort_gun_1",
+      "name_key": "escort.gun_1",
+      "kind": "artillery",
+      "chapter": 1,
+      "power": 14,
+      "cells": 4,
+      "cost": {
+        "scrap": 400,
+        "ore": 120
+      },
+      "repair_sec": 1200,
+      "blocks": [
+        [
+          "engine",
+          0,
+          0.7,
+          1.0,
+          1.0
+        ],
+        [
+          "hull",
+          1.0,
+          0.5,
+          2.6,
+          1.4
+        ],
+        [
+          "turret",
+          1.6,
+          -0.4,
+          1.4,
+          0.9
+        ],
+        [
+          "bow",
+          3.6,
+          0.5,
+          1.2,
+          1.4
+        ]
+      ]
+    },
+    {
+      "id": "escort_guard_1",
+      "name_key": "escort.guard_1",
+      "kind": "guard",
+      "chapter": 1,
+      "power": 12,
+      "cells": 5,
+      "cost": {
+        "scrap": 450,
+        "ore": 150
+      },
+      "repair_sec": 1200,
+      "blocks": [
+        [
+          "engine",
+          0,
+          0.6,
+          1.0,
+          1.4
+        ],
+        [
+          "hull",
+          1.0,
+          0.2,
+          3.0,
+          2.0
+        ],
+        [
+          "wing",
+          1.4,
+          -0.5,
+          2.2,
+          0.8,
+          "up"
+        ],
+        [
+          "wing",
+          1.4,
+          2.1,
+          2.2,
+          0.8,
+          "down"
+        ],
+        [
+          "bow",
+          4.0,
+          0.2,
+          1.0,
+          2.0
+        ]
+      ]
+    },
+    {
+      "id": "escort_strike_1",
+      "name_key": "escort.strike_1",
+      "kind": "assault",
+      "chapter": 1,
+      "power": 13,
+      "cells": 3,
+      "cost": {
+        "scrap": 380,
+        "ore": 100
+      },
+      "repair_sec": 1200,
+      "blocks": [
+        [
+          "engine",
+          0,
+          0.6,
+          0.9,
+          1.0
+        ],
+        [
+          "hull",
+          0.9,
+          0.5,
+          2.2,
+          1.2
+        ],
+        [
+          "bow",
+          3.1,
+          0.5,
+          1.8,
+          1.2
+        ],
+        [
+          "claw",
+          4.9,
+          0.6,
+          1.0,
+          1.0
+        ]
+      ]
+    },
+    {
+      "id": "escort_gun_2",
+      "name_key": "escort.gun_2",
+      "kind": "artillery",
+      "chapter": 2,
+      "power": 48,
+      "cells": 7,
+      "cost": {
+        "scrap": 2200,
+        "ore": 800,
+        "fuel": 100
+      },
+      "repair_sec": 2400,
+      "blocks": [
+        [
+          "engine",
+          0,
+          0.8,
+          1.2,
+          1.4
+        ],
+        [
+          "hull",
+          1.2,
+          0.5,
+          4.2,
+          2.0
+        ],
+        [
+          "turret",
+          1.8,
+          -0.5,
+          1.4,
+          1.0
+        ],
+        [
+          "turret",
+          3.6,
+          -0.5,
+          1.4,
+          1.0
+        ],
+        [
+          "bow",
+          5.4,
+          0.5,
+          1.6,
+          2.0
+        ]
+      ]
+    },
+    {
+      "id": "escort_guard_2",
+      "name_key": "escort.guard_2",
+      "kind": "guard",
+      "chapter": 2,
+      "power": 42,
+      "cells": 8,
+      "cost": {
+        "scrap": 2400,
+        "ore": 900,
+        "fuel": 100
+      },
+      "repair_sec": 2400,
+      "blocks": [
+        [
+          "engine",
+          0,
+          0.6,
+          1.2,
+          2.0
+        ],
+        [
+          "hull",
+          1.2,
+          0.2,
+          4.4,
+          2.6
+        ],
+        [
+          "wing",
+          1.6,
+          -0.7,
+          3.0,
+          1.0,
+          "up"
+        ],
+        [
+          "wing",
+          1.6,
+          2.7,
+          3.0,
+          1.0,
+          "down"
+        ],
+        [
+          "bow",
+          5.6,
+          0.2,
+          1.4,
+          2.6
+        ]
+      ]
+    },
+    {
+      "id": "escort_strike_2",
+      "name_key": "escort.strike_2",
+      "kind": "assault",
+      "chapter": 2,
+      "power": 45,
+      "cells": 6,
+      "cost": {
+        "scrap": 2100,
+        "ore": 750,
+        "fuel": 120
+      },
+      "repair_sec": 2400,
+      "blocks": [
+        [
+          "engine",
+          0,
+          0.6,
+          1.1,
+          1.4
+        ],
+        [
+          "hull",
+          1.1,
+          0.4,
+          3.4,
+          1.6
+        ],
+        [
+          "wing",
+          1.6,
+          -0.4,
+          2.4,
+          0.8,
+          "up"
+        ],
+        [
+          "bow",
+          4.5,
+          0.4,
+          2.2,
+          1.6
+        ],
+        [
+          "claw",
+          6.7,
+          0.6,
+          1.2,
+          1.2
+        ]
+      ]
+    },
+    {
+      "id": "escort_gun_3",
+      "name_key": "escort.gun_3",
+      "kind": "artillery",
+      "chapter": 4,
+      "power": 154,
+      "cells": 8,
+      "cost": {
+        "scrap": 13200,
+        "ore": 4800,
+        "fuel": 600
+      },
+      "repair_sec": 3600,
+      "blocks": [
+        [
+          "engine",
+          0,
+          0.8,
+          1.2,
+          1.4
+        ],
+        [
+          "hull",
+          1.2,
+          0.5,
+          4.2,
+          2.0
+        ],
+        [
+          "turret",
+          1.8,
+          -0.5,
+          1.4,
+          1.0
+        ],
+        [
+          "turret",
+          3.6,
+          -0.5,
+          1.4,
+          1.0
+        ],
+        [
+          "bow",
+          5.4,
+          0.5,
+          1.6,
+          2.0
+        ]
+      ]
+    },
+    {
+      "id": "escort_guard_3",
+      "name_key": "escort.guard_3",
+      "kind": "guard",
+      "chapter": 4,
+      "power": 134,
+      "cells": 9,
+      "cost": {
+        "scrap": 14400,
+        "ore": 5400,
+        "fuel": 600
+      },
+      "repair_sec": 3600,
+      "blocks": [
+        [
+          "engine",
+          0,
+          0.6,
+          1.2,
+          2.0
+        ],
+        [
+          "hull",
+          1.2,
+          0.2,
+          4.4,
+          2.6
+        ],
+        [
+          "wing",
+          1.6,
+          -0.7,
+          3.0,
+          1.0,
+          "up"
+        ],
+        [
+          "wing",
+          1.6,
+          2.7,
+          3.0,
+          1.0,
+          "down"
+        ],
+        [
+          "bow",
+          5.6,
+          0.2,
+          1.4,
+          2.6
+        ]
+      ]
+    },
+    {
+      "id": "escort_strike_3",
+      "name_key": "escort.strike_3",
+      "kind": "assault",
+      "chapter": 4,
+      "power": 144,
+      "cells": 7,
+      "cost": {
+        "scrap": 12600,
+        "ore": 4500,
+        "fuel": 720
+      },
+      "repair_sec": 3600,
+      "blocks": [
+        [
+          "engine",
+          0,
+          0.6,
+          1.1,
+          1.4
+        ],
+        [
+          "hull",
+          1.1,
+          0.4,
+          3.4,
+          1.6
+        ],
+        [
+          "wing",
+          1.6,
+          -0.4,
+          2.4,
+          0.8,
+          "up"
+        ],
+        [
+          "bow",
+          4.5,
+          0.4,
+          2.2,
+          1.6
+        ],
+        [
+          "claw",
+          6.7,
+          0.6,
+          1.2,
+          1.2
+        ]
+      ]
+    },
+    {
+      "id": "escort_gun_4",
+      "name_key": "escort.gun_4",
+      "kind": "artillery",
+      "chapter": 6,
+      "power": 456,
+      "cells": 9,
+      "cost": {
+        "scrap": 55000,
+        "ore": 20000,
+        "fuel": 2500
+      },
+      "repair_sec": 4800,
+      "blocks": [
+        [
+          "engine",
+          0,
+          0.8,
+          1.2,
+          1.4
+        ],
+        [
+          "hull",
+          1.2,
+          0.5,
+          4.2,
+          2.0
+        ],
+        [
+          "turret",
+          1.8,
+          -0.5,
+          1.4,
+          1.0
+        ],
+        [
+          "turret",
+          3.6,
+          -0.5,
+          1.4,
+          1.0
+        ],
+        [
+          "bow",
+          5.4,
+          0.5,
+          1.6,
+          2.0
+        ]
+      ]
+    },
+    {
+      "id": "escort_guard_4",
+      "name_key": "escort.guard_4",
+      "kind": "guard",
+      "chapter": 6,
+      "power": 399,
+      "cells": 10,
+      "cost": {
+        "scrap": 60000,
+        "ore": 22500,
+        "fuel": 2500
+      },
+      "repair_sec": 4800,
+      "blocks": [
+        [
+          "engine",
+          0,
+          0.6,
+          1.2,
+          2.0
+        ],
+        [
+          "hull",
+          1.2,
+          0.2,
+          4.4,
+          2.6
+        ],
+        [
+          "wing",
+          1.6,
+          -0.7,
+          3.0,
+          1.0,
+          "up"
+        ],
+        [
+          "wing",
+          1.6,
+          2.7,
+          3.0,
+          1.0,
+          "down"
+        ],
+        [
+          "bow",
+          5.6,
+          0.2,
+          1.4,
+          2.6
+        ]
+      ]
+    },
+    {
+      "id": "escort_strike_4",
+      "name_key": "escort.strike_4",
+      "kind": "assault",
+      "chapter": 6,
+      "power": 428,
+      "cells": 8,
+      "cost": {
+        "scrap": 52500,
+        "ore": 18750,
+        "fuel": 3000
+      },
+      "repair_sec": 4800,
+      "blocks": [
+        [
+          "engine",
+          0,
+          0.6,
+          1.1,
+          1.4
+        ],
+        [
+          "hull",
+          1.1,
+          0.4,
+          3.4,
+          1.6
+        ],
+        [
+          "wing",
+          1.6,
+          -0.4,
+          2.4,
+          0.8,
+          "up"
+        ],
+        [
+          "bow",
+          4.5,
+          0.4,
+          2.2,
+          1.6
+        ],
+        [
+          "claw",
+          6.7,
+          0.6,
+          1.2,
+          1.2
+        ]
+      ]
+    }
+  ]
+}

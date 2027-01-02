@@ -1,11 +1,13 @@
 {
-  "version": 1,
+  "version": 2,
   "ship_classes": [
-    { "id": "class_scavenger", "name_key": "class.scavenger", "chapter": 1, "grid_cols": 4, "grid_rows": 2, "palette_set": "warm_ruin" },
-    { "id": "class_hauler", "name_key": "class.hauler", "chapter": 2, "grid_cols": 5, "grid_rows": 3, "palette_set": "warm_ruin" },
-    { "id": "class_escort", "name_key": "class.escort", "chapter": 3, "grid_cols": 6, "grid_rows": 3, "palette_set": "transition" },
-    { "id": "class_pioneer", "name_key": "class.pioneer", "chapter": 4, "grid_cols": 7, "grid_rows": 3, "palette_set": "transition" },
-    { "id": "class_cruiser", "name_key": "class.cruiser", "chapter": 5, "grid_cols": 8, "grid_rows": 4, "palette_set": "neon" },
-    { "id": "class_flagship", "name_key": "class.flagship", "chapter": 6, "grid_cols": 9, "grid_rows": 4, "palette_set": "neon" }
+    {"id": "class_scavenger", "name_key": "class.scavenger", "tier": 1, "chapter": 1, "grid_cols": 10, "grid_rows": 4, "palette_set": "warm_ruin", "hull_cost": {"scrap": 40}, "start_hull": {"cols": 5, "rows": 2}},
+    {"id": "class_freighter", "name_key": "class.freighter", "tier": 2, "chapter": 1, "grid_cols": 14, "grid_rows": 5, "palette_set": "warm_ruin", "hull_cost": {"scrap": 60}, "start_hull": {"cols": 7, "rows": 3}, "buy_price": {"credit": 600}},
+    {"id": "class_hauler", "name_key": "class.hauler", "tier": 3, "chapter": 2, "grid_cols": 16, "grid_rows": 5, "palette_set": "warm_ruin", "hull_cost": {"scrap": 200, "ore": 80}, "start_hull": {"cols": 9, "rows": 3}, "buy_price": {"credit": 2500}},
+    {"id": "class_trader", "name_key": "class.trader", "tier": 4, "chapter": 2, "grid_cols": 18, "grid_rows": 6, "palette_set": "warm_ruin", "hull_cost": {"scrap": 300, "ore": 120}, "start_hull": {"cols": 10, "rows": 4}, "buy_price": {"credit": 6000}},
+    {"id": "class_escort", "name_key": "class.escort", "tier": 5, "chapter": 3, "grid_cols": 20, "grid_rows": 6, "palette_set": "transition", "hull_cost": {"scrap": 800, "ore": 300}, "start_hull": {"cols": 12, "rows": 4}, "buy_price": {"credit": 15000}},
+    {"id": "class_pioneer", "name_key": "class.pioneer", "tier": 6, "chapter": 4, "grid_cols": 26, "grid_rows": 9, "palette_set": "transition", "hull_cost": {"scrap": 2000, "ore": 800, "fuel": 100}, "start_hull": {"cols": 14, "rows": 5}, "buy_price": {"credit": 40000}},
+    {"id": "class_cruiser", "name_key": "class.cruiser", "tier": 7, "chapter": 5, "grid_cols": 29, "grid_rows": 9, "palette_set": "neon", "hull_cost": {"scrap": 6000, "ore": 2500, "fuel": 400}, "start_hull": {"cols": 16, "rows": 5}, "buy_price": {"credit": 100000}},
+    {"id": "class_flagship", "name_key": "class.flagship", "tier": 8, "chapter": 6, "grid_cols": 33, "grid_rows": 11, "palette_set": "neon", "hull_cost": {"scrap": 15000, "ore": 6000, "fuel": 1000}, "start_hull": {"cols": 18, "rows": 6}, "buy_price": {"credit": 250000}}
   ]
 }

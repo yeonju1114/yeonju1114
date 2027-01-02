@@ -29,8 +29,8 @@ def demon_split():
 
 
 def deco_split():
-    """Current decoration.json: the first 6 entries existed before TASK-002."""
-    items = load("data/decoration.json")["decorations"]
+    """decoration.json as TASK-002 left it: 6 entries before, 14 added (later entries came from v2.3)."""
+    items = load("data/decoration.json")["decorations"][:20]
     return items, items[6:]
 
 

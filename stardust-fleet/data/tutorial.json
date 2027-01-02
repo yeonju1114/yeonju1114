@@ -1,0 +1,112 @@
+{
+ "version": 1,
+ "steps": [
+  {
+   "id": "hello",
+   "text_key": "tut.hello",
+   "done_when": "ready",
+   "unlock_tabs": [],
+   "reward": {},
+   "target": ""
+  },
+  {
+   "id": "scrap_yard",
+   "text_key": "tut.scrap_yard",
+   "done_when": "room_built:module_scrap_yard",
+   "unlock_tabs": [],
+   "reward": {
+    "scrap": 50
+   },
+   "target": "ship"
+  },
+  {
+   "id": "assign",
+   "text_key": "tut.assign",
+   "done_when": "crew_assigned",
+   "unlock_tabs": [
+    "crew"
+   ],
+   "reward": {
+    "scrap": 50
+   },
+   "target": "ship"
+  },
+  {
+   "id": "mining",
+   "text_key": "tut.mining",
+   "done_when": "room_built:module_mining_bay",
+   "unlock_tabs": [],
+   "reward": {
+    "ore": 30
+   },
+   "target": "ship"
+  },
+  {
+   "id": "mission",
+   "text_key": "tut.mission",
+   "done_when": "mission_sent",
+   "unlock_tabs": [
+    "mission"
+   ],
+   "reward": {
+    "route_coin": 5
+   },
+   "target": "mission"
+  },
+  {
+   "id": "deco",
+   "text_key": "tut.deco",
+   "done_when": "deco_placed",
+   "unlock_tabs": [
+    "storage"
+   ],
+   "reward": {},
+   "target": "ship"
+  },
+  {
+   "id": "claim",
+   "text_key": "tut.claim",
+   "done_when": "mission_cleared",
+   "unlock_tabs": [],
+   "reward": {},
+   "target": "mission"
+  },
+  {
+   "id": "summon",
+   "text_key": "tut.summon",
+   "done_when": "summon_count",
+   "unlock_tabs": [
+    "summon"
+   ],
+   "reward": {
+    "route_coin": 10
+   },
+   "target": "summon"
+  },
+  {
+   "id": "level",
+   "text_key": "tut.level",
+   "done_when": "room_level:2",
+   "unlock_tabs": [
+    "voyage"
+   ],
+   "reward": {
+    "fuel": 20
+   },
+   "target": "ship"
+  },
+  {
+   "id": "boss",
+   "text_key": "tut.boss",
+   "done_when": "story:ch1_clear",
+   "unlock_tabs": [
+    "shipyard",
+    "exterior"
+   ],
+   "reward": {
+    "signal_coin": 3
+   },
+   "target": "mission"
+  }
+ ]
+}

@@ -1,0 +1,230 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "medal_deco_flag",
+      "name_key": "deco.medal.01",
+      "cat": "deco",
+      "price": 20,
+      "limit": "none",
+      "chapter": 1,
+      "grant": {
+        "deco": "deco_medal_01"
+      }
+    },
+    {
+      "id": "medal_deco_trophy",
+      "name_key": "deco.medal.02",
+      "cat": "deco",
+      "price": 30,
+      "limit": "none",
+      "chapter": 1,
+      "grant": {
+        "deco": "deco_medal_02"
+      }
+    },
+    {
+      "id": "medal_deco_case",
+      "name_key": "deco.medal.03",
+      "cat": "deco",
+      "price": 45,
+      "limit": "none",
+      "chapter": 1,
+      "grant": {
+        "deco": "deco_medal_03"
+      }
+    },
+    {
+      "id": "medal_deco_shellpot",
+      "name_key": "deco.medal.04",
+      "cat": "deco",
+      "price": 25,
+      "limit": "none",
+      "chapter": 1,
+      "grant": {
+        "deco": "deco_medal_04"
+      }
+    },
+    {
+      "id": "medal_deco_maptable",
+      "name_key": "deco.medal.05",
+      "cat": "deco",
+      "price": 35,
+      "limit": "none",
+      "chapter": 1,
+      "grant": {
+        "deco": "deco_medal_05"
+      }
+    },
+    {
+      "id": "medal_paint_camo",
+      "name_key": "paint.hull.6",
+      "cat": "paint",
+      "price": 15,
+      "limit": "once",
+      "chapter": 1,
+      "grant": {
+        "paint": "hull",
+        "index": 6
+      }
+    },
+    {
+      "id": "medal_paint_night",
+      "name_key": "paint.hull.7",
+      "cat": "paint",
+      "price": 15,
+      "limit": "once",
+      "chapter": 1,
+      "grant": {
+        "paint": "hull",
+        "index": 7
+      }
+    },
+    {
+      "id": "medal_paint_guard",
+      "name_key": "paint.hull.8",
+      "cat": "paint",
+      "price": 15,
+      "limit": "once",
+      "chapter": 1,
+      "grant": {
+        "paint": "hull",
+        "index": 8
+      }
+    },
+    {
+      "id": "medal_emblem_swords",
+      "name_key": "paint.emblem.6",
+      "cat": "paint",
+      "price": 40,
+      "limit": "once",
+      "chapter": 1,
+      "grant": {
+        "paint": "emblem",
+        "index": 6
+      }
+    },
+    {
+      "id": "medal_repair_kit",
+      "name_key": "medal.repair_kit",
+      "cat": "util",
+      "price": 4,
+      "limit": "weekly",
+      "n": 5,
+      "chapter": 1,
+      "grant": {
+        "repair_kit": 1
+      }
+    },
+    {
+      "id": "medal_rep_cert",
+      "name_key": "medal.rep_cert",
+      "cat": "util",
+      "price": 12,
+      "limit": "weekly",
+      "n": 2,
+      "chapter": 1,
+      "grant": {
+        "rep": 5
+      }
+    },
+    {
+      "id": "medal_signal_coin",
+      "name_key": "medal.signal_coin",
+      "cat": "util",
+      "price": 6,
+      "limit": "weekly",
+      "n": 5,
+      "chapter": 1,
+      "grant": {
+        "currency": "signal_coin",
+        "n": 1
+      }
+    },
+    {
+      "id": "medal_seed_herb",
+      "name_key": "seed.herb",
+      "cat": "util",
+      "price": 5,
+      "limit": "weekly",
+      "n": 3,
+      "chapter": 4,
+      "grant": {
+        "currency": "seed_herb",
+        "n": 1
+      }
+    },
+    {
+      "id": "medal_part_shield",
+      "name_key": "part.shield.01",
+      "cat": "part",
+      "price": 60,
+      "limit": "once",
+      "chapter": 2,
+      "grant": {
+        "part": "part_shield_01"
+      }
+    },
+    {
+      "id": "medal_part_horn",
+      "name_key": "part.horn.01",
+      "cat": "part",
+      "price": 80,
+      "limit": "once",
+      "chapter": 3,
+      "grant": {
+        "part": "part_horn_01"
+      }
+    }
+  ],
+  "weekly_pool": [
+    {
+      "id": "medal_rot_neonflag",
+      "name_key": "deco.medal.06",
+      "cat": "weekly",
+      "price": 30,
+      "limit": "weekly",
+      "n": 1,
+      "chapter": 1,
+      "grant": {
+        "deco": "deco_medal_06"
+      }
+    },
+    {
+      "id": "medal_rot_statue",
+      "name_key": "deco.medal.07",
+      "cat": "weekly",
+      "price": 40,
+      "limit": "weekly",
+      "n": 1,
+      "chapter": 1,
+      "grant": {
+        "deco": "deco_medal_07"
+      }
+    },
+    {
+      "id": "medal_rot_screen",
+      "name_key": "deco.medal.08",
+      "cat": "weekly",
+      "price": 30,
+      "limit": "weekly",
+      "n": 1,
+      "chapter": 1,
+      "grant": {
+        "deco": "deco_medal_08"
+      }
+    },
+    {
+      "id": "medal_rot_lantern",
+      "name_key": "deco.medal.09",
+      "cat": "weekly",
+      "price": 20,
+      "limit": "weekly",
+      "n": 1,
+      "chapter": 1,
+      "grant": {
+        "deco": "deco_medal_09"
+      }
+    }
+  ]
+}

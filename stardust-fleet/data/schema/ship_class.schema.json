@@ -2,23 +2,108 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ship_class.json",
   "type": "object",
-  "required": ["version", "ship_classes"],
+  "required": [
+    "version",
+    "ship_classes"
+  ],
   "additionalProperties": false,
   "properties": {
-    "version": { "type": "integer", "minimum": 1 },
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
     "ship_classes": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["id", "name_key", "chapter", "grid_cols", "grid_rows", "palette_set"],
+        "required": [
+          "id",
+          "name_key",
+          "chapter",
+          "grid_cols",
+          "grid_rows",
+          "palette_set",
+          "hull_cost",
+          "tier",
+          "start_hull"
+        ],
         "additionalProperties": false,
         "properties": {
-          "id": { "type": "string", "pattern": "^class_[a-z]+$" },
-          "name_key": { "type": "string", "pattern": "^class\\.[a-z]+$" },
-          "chapter": { "type": "integer", "minimum": 1, "maximum": 6 },
-          "grid_cols": { "type": "integer", "minimum": 2, "maximum": 12 },
-          "grid_rows": { "type": "integer", "minimum": 1, "maximum": 6 },
-          "palette_set": { "enum": ["warm_ruin", "transition", "neon"] }
+          "id": {
+            "type": "string",
+            "pattern": "^class_[a-z]+$"
+          },
+          "name_key": {
+            "type": "string",
+            "pattern": "^class\\.[a-z]+$"
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "grid_cols": {
+            "type": "integer",
+            "minimum": 2,
+            "maximum": 34
+          },
+          "grid_rows": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "palette_set": {
+            "enum": [
+              "warm_ruin",
+              "transition",
+              "neon"
+            ]
+          },
+          "hull_cost": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "propertyNames": {
+              "pattern": "^[a-z_]+$"
+            }
+          },
+          "start_hull": {
+            "type": "object",
+            "required": [
+              "cols",
+              "rows"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "cols": {
+                "type": "integer",
+                "minimum": 1
+              },
+              "rows": {
+                "type": "integer",
+                "minimum": 1
+              }
+            }
+          },
+          "tier": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20
+          },
+          "buy_price": {
+            "type": "object",
+            "minProperties": 1,
+            "additionalProperties": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "propertyNames": {
+              "pattern": "^[a-z_]+$"
+            }
+          }
         }
       }
     }

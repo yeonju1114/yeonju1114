@@ -1,0 +1,1159 @@
+[
+ {
+  "id": "crew_human_002",
+  "name": "한솔",
+  "race": "human",
+  "grade": 1,
+  "role": "mining",
+  "traits": [],
+  "hair": "bob",
+  "mark": "mole",
+  "prop": "pickaxe",
+  "colors": [
+   "#c8a050",
+   "#6fa8d0"
+  ],
+  "sil": "덧댄 작업복, 작은 배낭",
+  "bio": "노아의 사촌, 수거꾼 견습",
+  "motive": "노아보다 먼저 행성 땅을 밟기",
+  "faction": "union",
+  "new_prop": "",
+  "get": "",
+  "body": {
+   "h": 6.4,
+   "size": 0.9
+  },
+  "expr": ""
+ },
+ {
+  "id": "crew_android_002",
+  "name": "유닛-12",
+  "race": "android",
+  "grade": 1,
+  "role": "repair",
+  "traits": [
+   "night_owl"
+  ],
+  "hair": "antenna",
+  "mark": "lens_glow",
+  "prop": "oil_can",
+  "colors": [
+   "#e8e8e0",
+   "#5fbf7a"
+  ],
+  "sil": "청소용 둥근 몸통",
+  "bio": "12번 성문 청소 로봇, 지금도 바닥부터 닦는다",
+  "motive": "'깨끗함'이 왜 기분 좋은지 알아내기",
+  "faction": "authority",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_android_003",
+  "name": "유닛-31",
+  "race": "android",
+  "grade": 1,
+  "role": "mining",
+  "traits": [],
+  "hair": "short",
+  "mark": "goggles",
+  "prop": "ore_sack",
+  "colors": [
+   "#d8d4c8",
+   "#c07040"
+  ],
+  "sil": "짧은 굴착형 몸",
+  "bio": "발성 장치가 고장 나 휘파람으로만 말한다",
+  "motive": "고친 목소리로 노래 한 곡",
+  "faction": "authority",
+  "new_prop": "",
+  "get": "",
+  "body": {
+   "size": 0.85
+  },
+  "expr": ""
+ },
+ {
+  "id": "crew_xeno_002",
+  "name": "피포",
+  "race": "xeno",
+  "grade": 1,
+  "role": "explore",
+  "traits": [
+   "curious"
+  ],
+  "hair": "ear_fins",
+  "mark": "spots",
+  "prop": "compass",
+  "colors": [
+   "#9ab8c8",
+   "#e8a0a0"
+  ],
+  "sil": "색 바랜 작은 몸, 큰 귀지느러미",
+  "bio": "군체에서 너무 일찍 떨어져 색이 바랜 어린 개체",
+  "motive": "색을 되찾을 만큼 예쁜 것 보기",
+  "faction": "",
+  "new_prop": "",
+  "get": "",
+  "body": {
+   "size": 0.82
+  },
+  "expr": ""
+ },
+ {
+  "id": "crew_xeno_003",
+  "name": "루루",
+  "race": "xeno",
+  "grade": 1,
+  "role": "trade",
+  "traits": [],
+  "hair": "antenna",
+  "mark": "mole",
+  "prop": "coin_pouch",
+  "colors": [
+   "#5fc0a8",
+   "#e0b040"
+  ],
+  "sil": "주머니 달린 망토",
+  "bio": "반짝이는 동전만 모으는 꼬마 상인",
+  "motive": "동전으로 탑 쌓기",
+  "faction": "company",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_cyborg_002",
+  "name": "도윤",
+  "race": "cyborg",
+  "grade": 1,
+  "role": "mining",
+  "traits": [
+   "frugal"
+  ],
+  "hair": "crop_tail",
+  "mark": "nose_bandage",
+  "prop": "lunchbox",
+  "colors": [
+   "#8a8f98",
+   "#d8b040"
+  ],
+  "sil": "왼손 드릴 의수(임대)",
+  "bio": "드릴 손 임대료를 갚는 신입 광부",
+  "motive": "드릴을 '내 손'이라고 부르기",
+  "faction": "company",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_cyborg_003",
+  "name": "강미",
+  "race": "cyborg",
+  "grade": 1,
+  "role": "refining",
+  "traits": [],
+  "hair": "tied",
+  "mark": "square_glasses",
+  "prop": "flask",
+  "colors": [
+   "#9aa0a8",
+   "#e07a6a"
+  ],
+  "sil": "정련소 작업복, 렌즈 한쪽",
+  "bio": "정련소 야간조, 늘 졸리다",
+  "motive": "낮에 자는 삶",
+  "faction": "company",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_ether_002",
+  "name": "이슬",
+  "race": "ether",
+  "grade": 1,
+  "role": "refining",
+  "traits": [
+   "calm"
+  ],
+  "hair": "halo",
+  "mark": "glow_lines",
+  "prop": "music_box",
+  "colors": [
+   "#a8c8f0",
+   "#f0f0ff"
+  ],
+  "sil": "작은 빛 방울 몸",
+  "bio": "균열에서 갓 흘러온 작은 빛",
+  "motive": "오르골 소리를 따라 형태 지키기",
+  "faction": "rift",
+  "new_prop": "",
+  "get": "",
+  "body": {
+   "size": 0.8
+  },
+  "expr": ""
+ },
+ {
+  "id": "crew_ether_003",
+  "name": "휘",
+  "race": "ether",
+  "grade": 1,
+  "role": "explore",
+  "traits": [],
+  "hair": "halo",
+  "mark": "lens_glow",
+  "prop": "spyglass",
+  "colors": [
+   "#b0a0e8",
+   "#d0f0ff"
+  ],
+  "sil": "바람결처럼 흩날리는 옷자락",
+  "bio": "말이 없고 먼 곳만 본다",
+  "motive": "별 하나에 이름 붙이기",
+  "faction": "rift",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_human_003",
+  "name": "마루",
+  "race": "human",
+  "grade": 2,
+  "role": "trade",
+  "traits": [
+   "greedy"
+  ],
+  "hair": "slick",
+  "mark": "chin_scar",
+  "prop": "ledger",
+  "colors": [
+   "#3a5a8a",
+   "#e0c070"
+  ],
+  "sil": "정거장 시장 조끼",
+  "bio": "정거장 시장의 흥정꾼, 입이 빠르다",
+  "motive": "가게 하나 갖기",
+  "faction": "union",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_human_004",
+  "name": "보람",
+  "race": "human",
+  "grade": 2,
+  "role": "repair",
+  "traits": [
+   "meticulous"
+  ],
+  "hair": "braid",
+  "mark": "cheek_line",
+  "prop": "toolbox",
+  "colors": [
+   "#c05a40",
+   "#e8dcc0"
+  ],
+  "sil": "멜빵 작업복",
+  "bio": "세이지에게 배운 수리공 견습 졸업생",
+  "motive": "세이지의 찻잔을 고쳐 주기",
+  "faction": "union",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_android_004",
+  "name": "스물셋",
+  "race": "android",
+  "grade": 2,
+  "role": "refining",
+  "traits": [],
+  "hair": "crest",
+  "mark": "lens_glow",
+  "prop": "thermos",
+  "colors": [
+   "#f0ece0",
+   "#e0a040"
+  ],
+  "sil": "앞치마를 두른 기체",
+  "bio": "요리 흉내를 내는 안드로이드(맛은 모른다)",
+  "motive": "누군가 '맛있다'고 말하게 하기",
+  "faction": "authority",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_android_005",
+  "name": "포티",
+  "race": "android",
+  "grade": 2,
+  "role": "combat",
+  "traits": [
+   "disciplined"
+  ],
+  "hair": "short",
+  "mark": "eyepatch",
+  "prop": "baton",
+  "colors": [
+   "#c8ccd4",
+   "#3a4a70"
+  ],
+  "sil": "각진 경비형, 금 간 한쪽 렌즈",
+  "bio": "정거장 경비 로봇, 주인 없는 순찰을 40년째",
+  "motive": "지킬 사람 찾기",
+  "faction": "authority",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_xeno_004",
+  "name": "나르",
+  "race": "xeno",
+  "grade": 2,
+  "role": "mining",
+  "traits": [
+   "collector"
+  ],
+  "hair": "antenna",
+  "mark": "spots",
+  "prop": "ore_sack",
+  "colors": [
+   "#5a9a70",
+   "#c08040"
+  ],
+  "sil": "두꺼운 흙빛 껍질",
+  "bio": "광석을 맛보고 품질을 아는 개체",
+  "motive": "가장 달콤한 광석 찾기",
+  "faction": "",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_cyborg_004",
+  "name": "반석",
+  "race": "cyborg",
+  "grade": 2,
+  "role": "combat",
+  "traits": [
+   "resilient"
+  ],
+  "hair": "spiky",
+  "mark": "chin_scar",
+  "prop": "shield_badge",
+  "colors": [
+   "#6a6f78",
+   "#c04040"
+  ],
+  "sil": "방패 의수, 회사 경비복",
+  "bio": "해고된 경비 사이보그, 방패 팔이 아직 회사 것",
+  "motive": "방패에 내 색 칠하기",
+  "faction": "company",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_cyborg_005",
+  "name": "소리",
+  "race": "cyborg",
+  "grade": 2,
+  "role": "trade",
+  "traits": [],
+  "hair": "bob",
+  "mark": "square_glasses",
+  "prop": "coin_pouch",
+  "colors": [
+   "#8890a0",
+   "#e0a0c0"
+  ],
+  "sil": "회사 정장 위 작업 망토",
+  "bio": "빚 상담원 출신, 이제 빚진 사람 편",
+  "motive": "빚 장부 없는 세상",
+  "faction": "company",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_ether_004",
+  "name": "여울",
+  "race": "ether",
+  "grade": 2,
+  "role": "explore",
+  "traits": [
+   "curious"
+  ],
+  "hair": "halo",
+  "mark": "glow_lines",
+  "prop": "compass",
+  "colors": [
+   "#80c0e0",
+   "#f0e0a0"
+  ],
+  "sil": "흐르는 물 같은 옷자락",
+  "bio": "균열 냄새를 맡아 길을 찾는다",
+  "motive": "고향 틈의 냄새 찾기",
+  "faction": "rift",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_ether_005",
+  "name": "미명",
+  "race": "ether",
+  "grade": 2,
+  "role": "repair",
+  "traits": [
+   "calm"
+  ],
+  "hair": "long",
+  "mark": "lens_glow",
+  "prop": "music_box",
+  "colors": [
+   "#c0a8e0",
+   "#a0e0d0"
+  ],
+  "sil": "새벽빛 그릇 고리",
+  "bio": "기계 소리를 노래로 듣는다",
+  "motive": "함선 엔진 소리로 노래 만들기",
+  "faction": "rift",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_human_005",
+  "name": "서하",
+  "race": "human",
+  "grade": 3,
+  "role": "combat",
+  "traits": [
+   "disciplined"
+  ],
+  "hair": "tied",
+  "mark": "eyepatch",
+  "prop": "shield_badge",
+  "colors": [
+   "#2a4a6a",
+   "#e0c050"
+  ],
+  "sil": "자경단 어깨 갑옷",
+  "bio": "고철 궤도 자경단장",
+  "motive": "정거장 아이들이 밤에 잠들 수 있게",
+  "faction": "union",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_human_006",
+  "name": "진",
+  "race": "human",
+  "grade": 3,
+  "role": "explore",
+  "traits": [
+   "collector"
+  ],
+  "hair": "long",
+  "mark": "square_glasses",
+  "prop": "spyglass",
+  "colors": [
+   "#6a5030",
+   "#a0d0e0"
+  ],
+  "sil": "지도 통을 멘 긴 코트",
+  "bio": "옛 행성 지도 수집가",
+  "motive": "지도 속 바다를 직접 보기",
+  "faction": "",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_android_006",
+  "name": "트리",
+  "race": "android",
+  "grade": 3,
+  "role": "explore",
+  "traits": [],
+  "hair": "crest",
+  "mark": "lens_glow",
+  "prop": "compass",
+  "colors": [
+   "#e0e0f0",
+   "#7080e0"
+  ],
+  "sil": "관리국 도장 반쯤 남은 외장",
+  "bio": "3번 성문 기억 조각을 가진 탐사 로봇",
+  "motive": "3번 성문 안쪽에서 본 것 떠올리기",
+  "faction": "authority",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_xeno_005",
+  "name": "에일라",
+  "race": "xeno",
+  "grade": 3,
+  "role": "repair",
+  "traits": [
+   "tinkerer"
+  ],
+  "hair": "ear_fins",
+  "mark": "spots",
+  "prop": "tongs",
+  "colors": [
+   "#40b0b0",
+   "#f0a080"
+  ],
+  "sil": "산호 조각을 단 공구 띠",
+  "bio": "군체 산호로 선체 구멍을 메우는 개체",
+  "motive": "별먼지호를 산호 정원으로",
+  "faction": "",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_xeno_006",
+  "name": "쿠아",
+  "race": "xeno",
+  "grade": 3,
+  "role": "combat",
+  "traits": [
+   "fierce"
+  ],
+  "hair": "crest",
+  "mark": "glow_lines",
+  "prop": "baton",
+  "colors": [
+   "#304a60",
+   "#f06060"
+  ],
+  "sil": "단단한 등 껍질",
+  "bio": "군체 경비 개체, 혼자 남아도 순찰",
+  "motive": "새 군체(선단) 지키기",
+  "faction": "",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_cyborg_006",
+  "name": "망치",
+  "race": "cyborg",
+  "grade": 3,
+  "role": "repair",
+  "traits": [
+   "tinkerer"
+  ],
+  "hair": "crop_tail",
+  "mark": "goggles",
+  "prop": "oil_can",
+  "colors": [
+   "#707880",
+   "#f0c040"
+  ],
+  "sil": "양쪽 어깨 보조팔",
+  "bio": "강철의 동기, 늘 강철과 내기",
+  "motive": "강철보다 먼저 빚 갚기",
+  "faction": "company",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_cyborg_007",
+  "name": "연",
+  "race": "cyborg",
+  "grade": 3,
+  "role": "refining",
+  "traits": [
+   "meticulous"
+  ],
+  "hair": "tied",
+  "mark": "lens_glow",
+  "prop": "flask",
+  "colors": [
+   "#a0a8b8",
+   "#60c0e0"
+  ],
+  "sil": "정련 회로가 비치는 팔",
+  "bio": "정련 회로 장인",
+  "motive": "완벽한 연료 한 방울",
+  "faction": "company",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_ether_006",
+  "name": "노을",
+  "race": "ether",
+  "grade": 3,
+  "role": "combat",
+  "traits": [
+   "fierce"
+  ],
+  "hair": "halo",
+  "mark": "glow_lines",
+  "prop": "spyglass",
+  "colors": [
+   "#e08060",
+   "#7050a0"
+  ],
+  "sil": "노을빛 갑주 그릇",
+  "bio": "균열 너머 틈의 경비였던 존재",
+  "motive": "틈에 남은 동료의 신호 듣기",
+  "faction": "rift",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_ether_007",
+  "name": "잔향",
+  "race": "ether",
+  "grade": 3,
+  "role": "trade",
+  "traits": [],
+  "hair": "halo",
+  "mark": "lens_glow",
+  "prop": "coin_pouch",
+  "colors": [
+   "#d0c0f0",
+   "#e0c060"
+  ],
+  "sil": "시계 고리를 두른 몸",
+  "bio": "시간 감각이 달라 '기다림'을 파는 상인",
+  "motive": "가장 긴 하루 사기",
+  "faction": "rift",
+  "new_prop": "",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_human_007",
+  "name": "도하",
+  "race": "human",
+  "grade": 4,
+  "role": "combat",
+  "traits": [
+   "resilient",
+   "fierce"
+  ],
+  "hair": "short",
+  "mark": "chin_scar",
+  "prop": "baton",
+  "colors": [
+   "#2a3a6a",
+   "#f08030"
+  ],
+  "sil": "견인 케이블을 감은 비행 재킷",
+  "bio": "대붕괴 날 정거장 7곳의 피난을 이끈 견인선 조종사",
+  "motive": "그날 못 데려온 여덟 번째 정거장 찾기",
+  "faction": "union",
+  "new_prop": "견인 갈고리",
+  "get": "",
+  "body": {
+   "h": 7.2
+  },
+  "expr": ""
+ },
+ {
+  "id": "crew_human_008",
+  "name": "마야",
+  "race": "human",
+  "grade": 4,
+  "role": "trade",
+  "traits": [
+   "meticulous",
+   "frugal"
+  ],
+  "hair": "braid",
+  "mark": "square_glasses",
+  "prop": "ledger",
+  "colors": [
+   "#3a6a4a",
+   "#e0c050"
+  ],
+  "sil": "숄 두른 긴 작업복",
+  "bio": "수거꾼 조합의 장부 관리인, 별명 '금고'",
+  "motive": "조합원 누구도 빚에 팔려 가지 않게",
+  "faction": "union",
+  "new_prop": "금박 조합 장부",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_android_007",
+  "name": "원",
+  "race": "android",
+  "grade": 4,
+  "role": "repair",
+  "traits": [
+   "disciplined",
+   "night_owl"
+  ],
+  "hair": "crest",
+  "mark": "lens_glow",
+  "prop": "toolbox",
+  "colors": [
+   "#f0f0f0",
+   "#3a70c0"
+  ],
+  "sil": "성문 방수포를 망토처럼",
+  "bio": "처음 깨어난 정비 로봇 무리의 반장",
+  "motive": "깨어난 동료 모두 이름 찾아 주기",
+  "faction": "authority",
+  "new_prop": "성문 정비 열쇠",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_android_008",
+  "name": "시엘",
+  "race": "android",
+  "grade": 4,
+  "role": "explore",
+  "traits": [
+   "curious"
+  ],
+  "hair": "long",
+  "mark": "square_glasses",
+  "prop": "spyglass",
+  "colors": [
+   "#f0e8d8",
+   "#8a4a9a"
+  ],
+  "sil": "코트와 직접 만든 사람 얼굴 가면",
+  "bio": "사람 얼굴 가면을 만들어 쓰는 안드로이드",
+  "motive": "가면 없이도 웃는 법",
+  "faction": "",
+  "new_prop": "웃는 가면",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_xeno_007",
+  "name": "오르니",
+  "race": "xeno",
+  "grade": 4,
+  "role": "explore",
+  "traits": [
+   "collector",
+   "calm"
+  ],
+  "hair": "ear_fins",
+  "mark": "glow_lines",
+  "prop": "music_box",
+  "colors": [
+   "#30b0a0",
+   "#f08ab0"
+  ],
+  "sil": "산호 망토",
+  "bio": "군체 지도를 노래로 전하는 가수",
+  "motive": "흩어진 군체에 노래 닿게 하기",
+  "faction": "",
+  "new_prop": "소리 조개",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_xeno_008",
+  "name": "탈라",
+  "race": "xeno",
+  "grade": 4,
+  "role": "combat",
+  "traits": [
+   "fierce",
+   "resilient"
+  ],
+  "hair": "crest",
+  "mark": "spots",
+  "prop": "baton",
+  "colors": [
+   "#e05a30",
+   "#203040"
+  ],
+  "sil": "가시 갑각",
+  "bio": "군체를 지키는 가시 갑각 개체",
+  "motive": "다시는 군체를 잃지 않기",
+  "faction": "",
+  "new_prop": "산호 창",
+  "get": "",
+  "body": {
+   "h": 7.6,
+   "sw_k": 1.2
+  },
+  "expr": ""
+ },
+ {
+  "id": "crew_cyborg_008",
+  "name": "백야",
+  "race": "cyborg",
+  "grade": 4,
+  "role": "combat",
+  "traits": [
+   "fierce"
+  ],
+  "hair": "slick",
+  "mark": "lens_glow",
+  "prop": "shield_badge",
+  "colors": [
+   "#c8ccd4",
+   "#c02030"
+  ],
+  "sil": "양팔 기계, 찢긴 회사 코트",
+  "bio": "회사 용병이었다 빚 대신 자유를 택함",
+  "motive": "회사 장부에서 이름 지우기",
+  "faction": "company",
+  "new_prop": "절단 블레이드",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_ether_008",
+  "name": "사라",
+  "race": "ether",
+  "grade": 4,
+  "role": "refining",
+  "traits": [
+   "calm",
+   "meticulous"
+  ],
+  "hair": "halo",
+  "mark": "glow_lines",
+  "prop": "flask",
+  "colors": [
+   "#7080e0",
+   "#e0e8ff"
+  ],
+  "sil": "빛 앞치마 그릇",
+  "bio": "빛으로 연료를 거르는 정련사",
+  "motive": "형태를 오래 지키는 연료 만들기",
+  "faction": "rift",
+  "new_prop": "빛 증류병",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_ether_009",
+  "name": "에코",
+  "race": "ether",
+  "grade": 4,
+  "role": "combat",
+  "traits": [
+   "void_touched"
+  ],
+  "hair": "halo",
+  "mark": "lens_glow",
+  "prop": "compass",
+  "colors": [
+   "#4a3a8a",
+   "#f0f0ff"
+  ],
+  "sil": "두 겹 그림자 몸",
+  "bio": "균열의 메아리, 같은 말을 두 번 한다",
+  "motive": "첫 목소리의 주인 찾기",
+  "faction": "rift",
+  "new_prop": "메아리 종",
+  "get": "",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_demon_012",
+  "name": "카르",
+  "race": "demon",
+  "grade": 4,
+  "role": "repair",
+  "traits": [
+   "tinkerer",
+   "resilient"
+  ],
+  "hair": "spiky",
+  "mark": "cheek_line",
+  "prop": "toolbox",
+  "colors": [
+   "#a04020",
+   "#202020"
+  ],
+  "sil": "가죽 앞치마, 뿔 보호대",
+  "bio": "균열 문양의 열로 쇠를 붙이는 대장장이",
+  "motive": "형제단 모두에게 맞는 갑옷",
+  "faction": "raven",
+  "new_prop": "잿불 망치",
+  "get": "",
+  "body": {
+   "sw_k": 1.25
+  },
+  "expr": ""
+ },
+ {
+  "id": "crew_human_009",
+  "name": "아린",
+  "race": "human",
+  "grade": 5,
+  "role": "trade",
+  "traits": [
+   "collector",
+   "meticulous",
+   "frugal"
+  ],
+  "hair": "braid",
+  "mark": "chin_scar",
+  "prop": "ledger",
+  "colors": [
+   "#8a5a30",
+   "#f0d070"
+  ],
+  "sil": "정거장 패치 수백 개를 기운 망토",
+  "bio": "대붕괴 뒤 고립된 정거장을 처음 이은 '고철 항로'의 개척자, 수거꾼 조합 창설자",
+  "motive": "마지막 정거장까지 항로 잇기",
+  "faction": "union",
+  "new_prop": "첫 항로 지도",
+  "get": "",
+  "body": {
+   "slouch": 2
+  },
+  "expr": ""
+ },
+ {
+  "id": "crew_android_009",
+  "name": "제로",
+  "race": "android",
+  "grade": 5,
+  "role": "repair",
+  "traits": [
+   "disciplined",
+   "calm",
+   "night_owl"
+  ],
+  "hair": "crest",
+  "mark": "lens_glow",
+  "prop": "toolbox",
+  "colors": [
+   "#f8f8ff",
+   "#e0c050"
+  ],
+  "sil": "등에 짊어진 성문 고리 조각",
+  "bio": "GK-0. 대붕괴 날 가장 먼저 깨어나 스스로 성문 하나를 닫아 균열을 막았다는 관리 AI",
+  "motive": "닫은 성문 너머에 무엇이 있었는지 확인",
+  "faction": "authority",
+  "new_prop": "관리 코어 열쇠",
+  "get": "",
+  "body": {
+   "h": 7.8
+  },
+  "expr": ""
+ },
+ {
+  "id": "crew_demon_013",
+  "name": "아스타",
+  "race": "demon",
+  "grade": 5,
+  "role": "combat",
+  "traits": [
+   "fierce",
+   "resilient",
+   "disciplined"
+  ],
+  "hair": "long",
+  "mark": "chin_scar",
+  "prop": "shield_badge",
+  "colors": [
+   "#d04020",
+   "#f0c040"
+  ],
+  "sil": "왕관처럼 갈라진 두 뿔, 온몸에 타오르는 균열 문양",
+  "bio": "균열의 밤에 닫히는 균열을 몸으로 버텨 동족 수천을 넘어오게 한 잿불 장수, 레이븐의 스승",
+  "motive": "버티지 못한 나머지 동족을 데려오기",
+  "faction": "raven",
+  "new_prop": "잿불 깃발",
+  "get": "",
+  "body": {
+   "h": 8.0,
+   "sw_k": 1.2
+  },
+  "expr": ""
+ },
+ {
+  "id": "crew_xeno_009",
+  "name": "오르나",
+  "race": "xeno",
+  "grade": 5,
+  "role": "explore",
+  "traits": [
+   "collector",
+   "calm",
+   "curious"
+  ],
+  "hair": "crest",
+  "mark": "spots",
+  "prop": "compass",
+  "colors": [
+   "#20a0a0",
+   "#f0f0e0"
+  ],
+  "sil": "산호 왕관과 수백 개의 눈",
+  "bio": "군체의 기억을 모두 가진 장로 개체",
+  "motive": "흩어진 군체를 하나의 노래로 묶기",
+  "faction": "",
+  "new_prop": "군체 진주",
+  "get": "",
+  "body": {
+   "h": 8.2
+  },
+  "expr": ""
+ },
+ {
+  "id": "crew_cyborg_009",
+  "name": "한결",
+  "race": "cyborg",
+  "grade": 5,
+  "role": "mining",
+  "traits": [
+   "frugal",
+   "resilient",
+   "tinkerer"
+  ],
+  "hair": "crop_tail",
+  "mark": "goggles",
+  "prop": "pickaxe",
+  "colors": [
+   "#d05050",
+   "#40a0d0"
+  ],
+  "sil": "직접 칠한 색색 기계 몸",
+  "bio": "빚 없이 몸 전부를 되찾은 첫 사이보그, 회사 빚 장부를 불태운 '무채의 광부'",
+  "motive": "모든 사이보그의 장부 태우기",
+  "faction": "company",
+  "new_prop": "불탄 장부 조각",
+  "get": "",
+  "body": {
+   "sw_k": 1.15
+  },
+  "expr": ""
+ },
+ {
+  "id": "crew_human_010",
+  "name": "한별",
+  "race": "human",
+  "grade": 6,
+  "role": "explore",
+  "traits": [
+   "resilient",
+   "calm",
+   "collector"
+  ],
+  "hair": "long",
+  "mark": "chin_scar",
+  "prop": "spyglass",
+  "colors": [
+   "#1a3a5a",
+   "#ffe08a"
+  ],
+  "sil": "빛바랜 선장 코트, 심장 빛이 스민 한쪽 눈",
+  "bio": "별먼지호의 전 선장. 실종된 뒤 별먼지 심장 안에서 성문의 답을 기다리고 있었다",
+  "motive": "노바에게 배를 제대로 넘겨주기",
+  "faction": "",
+  "new_prop": "별 등불(노바 등불의 짝)",
+  "get": "엔딩을 하나라도 본 뒤 심장에서 합류",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_android_010",
+  "name": "아르카",
+  "race": "android",
+  "grade": 6,
+  "role": "repair",
+  "traits": [
+   "disciplined",
+   "calm",
+   "void_touched"
+  ],
+  "hair": "halo",
+  "mark": "lens_glow",
+  "prop": "toolbox",
+  "colors": [
+   "#f0f8ff",
+   "#80d0ff"
+  ],
+  "sil": "날개처럼 펼친 성문 판과 빛 고리 여러 겹",
+  "bio": "성문 중앙 코어의 또 다른 조각. 모치가 '언니'라고 부른다",
+  "motive": "흩어진 코어 조각을 모두 만나기",
+  "faction": "authority",
+  "new_prop": "성문 판 날개",
+  "get": "심연 항로 30층 돌파",
+  "body": {},
+  "expr": ""
+ },
+ {
+  "id": "crew_ether_010",
+  "name": "벨라",
+  "race": "ether",
+  "grade": 6,
+  "role": "explore",
+  "traits": [
+   "void_touched",
+   "calm",
+   "curious"
+  ],
+  "hair": "halo",
+  "mark": "glow_lines",
+  "prop": "music_box",
+  "colors": [
+   "#101030",
+   "#c0d0ff"
+  ],
+  "sil": "별 하늘이 비치는 투명한 몸",
+  "bio": "성문 너머 '침묵' 그 자체의 목소리. 세 엔딩을 모두 본 선장에게만 말을 건다",
+  "motive": "침묵을 끝낼 이유 찾기",
+  "faction": "rift",
+  "new_prop": "침묵의 오르골",
+  "get": "엔딩 3개 모두 본 뒤",
+  "body": {},
+  "expr": ""
+ }
+]

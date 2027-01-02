@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "escort.json",
+  "type": "object",
+  "required": [
+    "version",
+    "escorts"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "escorts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name_key",
+          "kind",
+          "chapter",
+          "power",
+          "cells",
+          "cost",
+          "repair_sec",
+          "blocks"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^escort_[a-z0-9_]+$"
+          },
+          "name_key": {
+            "type": "string",
+            "pattern": "^escort\\.[a-z0-9_]+$"
+          },
+          "kind": {
+            "enum": [
+              "artillery",
+              "guard",
+              "assault"
+            ]
+          },
+          "chapter": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 6
+          },
+          "power": {
+            "type": "number",
+            "exclusiveMinimum": 0
+          },
+          "cells": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "cost": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "scrap": {
+                "type": "number",
+                "minimum": 0
+              },
+              "ore": {
+                "type": "number",
+                "minimum": 0
+              },
+              "fuel": {
+                "type": "number",
+                "minimum": 0
+              },
+              "credit": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          },
+          "repair_sec": {
+            "type": "integer",
+            "minimum": 60
+          },
+          "blocks": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "array"
+            }
+          }
+        }
+      }
+    }
+  }
+}

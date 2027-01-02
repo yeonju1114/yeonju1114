@@ -1,0 +1,60 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "faction.json",
+  "type": "object",
+  "required": [
+    "version",
+    "factions"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "factions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name_key",
+          "color",
+          "ship",
+          "start_rep"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "enum": [
+              "union",
+              "colony",
+              "authority",
+              "company",
+              "rift",
+              "raven",
+              "pirate"
+            ]
+          },
+          "name_key": {
+            "type": "string",
+            "pattern": "^faction\\.[a-z_]+$"
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-f]{6}$"
+          },
+          "ship": {
+            "type": "string",
+            "pattern": "^[a-z_]+$"
+          },
+          "start_rep": {
+            "type": "integer",
+            "minimum": -100,
+            "maximum": 100
+          }
+        }
+      }
+    }
+  }
+}
