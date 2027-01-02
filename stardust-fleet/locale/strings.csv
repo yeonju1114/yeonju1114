@@ -967,3 +967,65 @@ deco.medal.09,귀환 등불,Homecoming lantern,v4.0-b medals
 source.medal,훈장 상점,Medal shop,v4.0-b medals
 res.war_medal,전쟁 훈장,War medal,v4.0-b medals
 res.short.war_medal,훈장,Medal,v4.0-b medals
+ui.garden_locked,정원 식물은 %d막부터 심을 수 있어요,Plants grow from act %d,v4.0-c late acts
+ui.garden_seeds,씨앗: %s,Seeds: %s,v4.0-c late acts
+ui.garden_help,화단에 씨앗을 심으면 실시간으로 자라요. 승무원을 이 방에 두면 쉬면서 경험치를 1.2배로 얻어요.,Seeds grow in real time. Crew placed here rest and earn 1.2x exp.,v4.0-c late acts
+ui.garden_empty,빈 화단,Empty bed,v4.0-c late acts
+ui.garden_ripe,다 자랐어요,Ready,v4.0-c late acts
+ui.garden_growing,자라는 중 %s,Growing %s,v4.0-c late acts
+ui.garden_harvest,수확,Harvest,v4.0-c late acts
+ui.garden_pull,뽑기,Pull out,v4.0-c late acts
+ui.garden_planted,%s 씨앗을 심었어요,Planted %s,v4.0-c late acts
+garden.got.herb,빛 허브 수확: 호위함 수리 30분 단축,Light herb: escort repair -30 min,v4.0-c late acts
+garden.got.tomato,운석 토마토 수확: 다음 원정 성공률 +3%p,Meteor tomato: next mission +3%p,v4.0-c late acts
+garden.got.star,별꽃을 뽑았어요,Star flower pulled,v4.0-c late acts
+ui.garden_tomato_buff,다음 원정 +3%%p x%d,Next mission +3%%p x%d,v4.0-c late acts
+ui.garden_herb_left,허브 남음 %d (다음 수리에 씀),Herbs left %d (used on the next repair),v4.0-c late acts
+seed.herb,빛 허브,Light herb,v4.0-c late acts
+seed.star,별꽃,Star flower,v4.0-c late acts
+seed.tomato,운석 토마토,Meteor tomato,v4.0-c late acts
+plant.herb,빛 허브,Light herb,v4.0-c late acts
+plant.star,별꽃 (분위기 +3),Star flower (ambience +3),v4.0-c late acts
+plant.tomato,운석 토마토,Meteor tomato,v4.0-c late acts
+res.plant_herb,빛 허브 수확,Light herb harvest,v4.0-c late acts
+res.plant_tomato,운석 토마토 수확,Meteor tomato harvest,v4.0-c late acts
+res.seed_herb,빛 허브 씨앗,Light herb seed,v4.0-c late acts
+res.seed_star,별꽃 씨앗,Star flower seed,v4.0-c late acts
+res.seed_tomato,운석 토마토 씨앗,Meteor tomato seed,v4.0-c late acts
+res.short.dark_matter,암흑,Dark,v4.0-c late acts
+ui.dm_title,암흑물질 %d,Dark matter %d,v4.0-c late acts
+ui.dm_locked,암흑물질은 %d막 성역에서 얻어요,Dark matter comes from act %d,v4.0-c late acts
+ui.dm_help,5막 암흑 성운 거점과 5·6막 유적 미션에서 얻어요. 연구는 워프해도 사라지지 않아요.,From act 5 nebula nodes and act 5-6 ruins missions. Research stays through warps.,v4.0-c late acts
+ui.dm_buy,연구 (암흑 %d),Research (%d dark),v4.0-c late acts
+ui.dm_bought,%s 연구 완료,%s researched,v4.0-c late acts
+ui.dm_rare_title,희귀 장식 (공허 스타일),Rare decorations (void),v4.0-c late acts
+ui.dm_rare_buy,크레딧 %d + 암흑 %d,%d credits + %d dark,v4.0-c late acts
+ui.dm_resonance_note,에테르 공명: 같은 등급 안에서 에테르형 확률 x%.1f,Ether resonance: ether crew x%.1f within a grade,v4.0-c late acts
+ui.err.late,"아직 할 수 없어요. 막, 씨앗, 화단, 연구를 확인해 주세요.","Not yet: check the act, seeds, the bed, or research.",v4.0-c late acts
+dm.r.dm_large,대형 모듈 설계,Large room plans,v4.0-c late acts
+dm.r.dm_large.fx,3x2 대형 정련소 · 대형 교역소 건설,Build 3x2 large refinery and trade hub,v4.0-c late acts
+dm.r.dm_anchor,중력 닻,Gravity anchor,v4.0-c late acts
+dm.r.dm_anchor.fx,거점 한도 +1,Node limit +1,v4.0-c late acts
+dm.r.dm_vault,공허 창고,Void storage,v4.0-c late acts
+dm.r.dm_vault.fx,거점이 쌓아 두는 시간 8 → 12시간,Nodes store 12 h instead of 8,v4.0-c late acts
+dm.r.dm_alloy,별먼지 합금,Stardust alloy,v4.0-c late acts
+dm.r.dm_alloy.fx,부품 4단계 합성의 결정 -1,Tier 4 part merge: one crystal less,v4.0-c late acts
+dm.r.dm_resonance,에테르 공명,Ether resonance,v4.0-c late acts
+dm.r.dm_resonance.fx,고급 소환에서 에테르형 확률 x1.5 (확률표에 표시),Advanced summons: ether crew x1.5 (shown with the rates),v4.0-c late acts
+dm.r.dm_rare_shop,희귀 장식 상점,Rare decoration shop,v4.0-c late acts
+dm.r.dm_rare_shop.fx,공허 스타일 희귀 장식 6종 판매,Six rare void decorations for sale,v4.0-c late acts
+dm.r.dm_abyss,심연 항법,Abyss navigation,v4.0-c late acts
+dm.r.dm_abyss.fx,심연 항로 도전 간격 60 → 40분,Abyss lane every 40 min instead of 60,v4.0-c late acts
+module.refinery_large,대형 정련소,Large refinery,v4.0-c late acts
+module.trade_hub_large,대형 교역소,Large trade hub,v4.0-c late acts
+desc.module_refinery_large,연료를 크게 정련해요. 암흑물질 연구로 열려요.,Refines fuel at scale. Opens with dark matter research.,v4.0-c late acts
+desc.module_trade_hub_large,항로 코인을 더 많이 벌어요. 암흑물질 연구로 열려요.,Earns more route coins. Opens with dark matter research.,v4.0-c late acts
+source.dark,암흑물질 상점,Dark matter shop,v4.0-c late acts
+deco.abyss.01,이끼 정원,Abyss moss,v4.0-c late acts
+deco.abyss.02,공허 홀로그램,Void hologram,v4.0-c late acts
+deco.abyss.03,별빛 샹들리에,Starlight chandelier,v4.0-c late acts
+deco.abyss.04,심해 수조,Deep aquarium,v4.0-c late acts
+deco.abyss.05,침묵의 석상,Silent statue,v4.0-c late acts
+deco.abyss.06,공허 융단,Void rug,v4.0-c late acts
+ui.node.nebula,암흑 성운,Dark nebula,v4.0-c late acts
+contest.nebula,암흑 성운 쟁탈,Dark nebula contest,v4.0-c late acts

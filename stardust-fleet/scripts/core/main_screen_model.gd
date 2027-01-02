@@ -25,6 +25,7 @@ const ERROR_KEYS := {
 	GameState.ERR_MERGE: "ui.err.merge",
 	GameState.ERR_MEDAL: "ui.err.medal",
 	GameState.ERR_WARP: "ui.err.warp",
+	GameState.ERR_LATE: "ui.err.late",
 	ShipLayout.ERR_OUT_OF_GRID: "ui.err.out_of_grid",
 	ShipLayout.ERR_OVERLAP: "ui.err.overlap",
 	ShipLayout.ERR_LOCKED: "ui.err.locked",
@@ -140,6 +141,8 @@ static func build_options(state: GameState, col: int, row: int) -> Array:
 		for id in base:
 			cost[str(id)] = BigNum.from_float(float(base[id]))
 		var err := state.layout.can_place(def, col, row)
+		if def.has("research") and not state.has_dm(str(def["research"])):
+			err = GameState.ERR_LATE   # large rooms: dark matter research first
 		if err == ShipLayout.OK and not state.can_afford(cost):
 			err = GameState.ERR_COST
 		result.append({"module_id": str(def.get("id", "")), "name_key": str(def.get("name_key", "")),

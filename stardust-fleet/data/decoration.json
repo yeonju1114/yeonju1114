@@ -44,6 +44,12 @@
     { "id": "deco_medal_06", "name_key": "deco.medal.06", "category": "banner", "style": "neon", "ambience_points": 4, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "flag" },
     { "id": "deco_medal_07", "name_key": "deco.medal.07", "category": "art", "style": "ruin", "ambience_points": 5, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "statue" },
     { "id": "deco_medal_08", "name_key": "deco.medal.08", "category": "art", "style": "tech", "ambience_points": 4, "grade": 3, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "screen" },
-    { "id": "deco_medal_09", "name_key": "deco.medal.09", "category": "light", "style": "cozy", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "lantern" }
+    { "id": "deco_medal_09", "name_key": "deco.medal.09", "category": "light", "style": "cozy", "ambience_points": 3, "grade": 2, "size": { "w": 1, "h": 1 }, "source": "medal", "shape": "lantern" },
+    { "id": "deco_abyss_01", "name_key": "deco.abyss.01", "category": "plant", "style": "void", "ambience_points": 7, "grade": 4, "size": { "w": 1, "h": 1 }, "source": "dark", "shape": "moss", "price_credit": 2000 },
+    { "id": "deco_abyss_02", "name_key": "deco.abyss.02", "category": "art", "style": "void", "ambience_points": 8, "grade": 4, "size": { "w": 1, "h": 1 }, "source": "dark", "shape": "hologram", "price_credit": 2500 },
+    { "id": "deco_abyss_03", "name_key": "deco.abyss.03", "category": "light", "style": "void", "ambience_points": 8, "grade": 4, "size": { "w": 1, "h": 1 }, "source": "dark", "shape": "chandelier", "price_credit": 3000 },
+    { "id": "deco_abyss_04", "name_key": "deco.abyss.04", "category": "furniture", "style": "void", "ambience_points": 9, "grade": 4, "size": { "w": 1, "h": 1 }, "source": "dark", "shape": "aquarium", "price_credit": 3500 },
+    { "id": "deco_abyss_05", "name_key": "deco.abyss.05", "category": "art", "style": "void", "ambience_points": 9, "grade": 4, "size": { "w": 1, "h": 1 }, "source": "dark", "shape": "statue", "price_credit": 4000 },
+    { "id": "deco_abyss_06", "name_key": "deco.abyss.06", "category": "furniture", "style": "void", "ambience_points": 7, "grade": 4, "size": { "w": 1, "h": 1 }, "source": "dark", "shape": "rug", "price_credit": 4500 }
   ]
 }

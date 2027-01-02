@@ -50,7 +50,8 @@ static func next_pity(grade: int, since_hero: int, since_legend: int) -> Array:
 
 # Crew id of the grade (roll picks among ids sorted). If the data has none of that grade,
 # the nearest lower grade is used, then higher. "" if crew_defs is empty.
-static func pick_crew(crew_defs: Dictionary, grade: int, roll: float) -> String:
+# ether_mult > 1: ether crew weigh that much more within the grade (dark matter research "ether resonance").
+static func pick_crew(crew_defs: Dictionary, grade: int, roll: float, ether_mult: float = 1.0) -> String:
 	var order: Array = []
 	for g in range(grade, 0, -1):
 		order.append(g)
@@ -63,7 +64,17 @@ static func pick_crew(crew_defs: Dictionary, grade: int, roll: float) -> String:
 				pool.append(str(id))
 		if not pool.is_empty():
 			pool.sort()
-			return pool[clampi(int(roll * pool.size()), 0, pool.size() - 1)]
+			if ether_mult == 1.0:
+				return pool[clampi(int(roll * pool.size()), 0, pool.size() - 1)]
+			var total := 0.0
+			for id in pool:
+				total += ether_mult if str(crew_defs[id].get("race", "")) == "ether" else 1.0
+			var at := roll * total
+			for id in pool:
+				at -= ether_mult if str(crew_defs[id].get("race", "")) == "ether" else 1.0
+				if at < 0.0:
+					return id
+			return pool[pool.size() - 1]
 	return ""
 
 

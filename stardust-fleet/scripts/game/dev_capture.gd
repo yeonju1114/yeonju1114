@@ -7,9 +7,10 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["tutorial", "ship", "build", "hull", "room", "deco", "crew", "story", "end_log", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "galaxy_control", "galaxy_war", "galaxy_act5", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "part_merge", "warp", "warp_ask", "medal_shop", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle", "siege_battle", "war_battle"]
+var _steps: Array = ["tutorial", "ship", "build", "hull", "room", "deco", "crew", "story", "end_log", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "galaxy_control", "galaxy_war", "galaxy_act5", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "part_merge", "warp", "warp_ask", "dark_matter", "medal_shop", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle", "siege_battle", "war_battle"]
 var _wait := 1.5
 var _count := 0
+var _saved_chapter := 0
 
 
 func _process(delta: float) -> void:
@@ -157,9 +158,24 @@ func _show(screen: Node, step: String) -> void:
 			screen.open_page("warp")
 		"warp_ask":
 			screen.ask_warp()
+		"dark_matter":  # v4.0-c dark matter research rows (act 5 for this shot only)
+			if screen.has_popup():
+				screen.close_popup()
+			_saved_chapter = screen.state.layout.chapter
+			screen.state.layout.chapter = 5
+			screen.state.inventory.add_currency(LateRules.DM, 34)
+			screen.state.progress["dm_rare_shop"] = 1
+			screen.state.progress["dm_anchor"] = 1
+			screen.open_page("warp")
+			var sc = screen._page_lists["warp"].get_parent()
+			await get_tree().process_frame
+			if sc is ScrollContainer:
+				sc.scroll_vertical = 100000
 		"medal_shop":  # v4.0-b medal shop with a few medals and one bought decoration
 			if screen.has_popup():
 				screen.close_popup()
+			if _saved_chapter > 0:
+				screen.state.layout.chapter = _saved_chapter
 			screen.state.add_medals(57)
 			screen.state.buy_medal_item("medal_deco_flag", screen.now())
 			screen.state.buy_medal_item("medal_signal_coin", screen.now())

@@ -685,6 +685,12 @@
      "kind": "gas",
      "level": 2,
      "owner": "rift"
+    },
+    {
+     "id": "node_silent_nebula",
+     "kind": "nebula",
+     "level": 1,
+     "owner": "none"
     }
    ]
   },
@@ -814,6 +820,12 @@
      "id": "node_cut_point_crystal",
      "kind": "crystal",
      "level": 3,
+     "owner": "none"
+    },
+    {
+     "id": "node_cut_nebula",
+     "kind": "nebula",
+     "level": 1,
      "owner": "none"
     }
    ]

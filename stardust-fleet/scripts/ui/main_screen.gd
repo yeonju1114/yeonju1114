@@ -956,6 +956,8 @@ func _panel_room() -> void:
 	_add(UiKit.label("%s %d/%d   %s %d/%d" % [tr("ui.slots"), state.layout.room_crew(selected_instance).size(),
 		int(p["slots"]), tr("ui.tab.deco"), placed, spots.size()], Palette.TEXT_DIM))
 	_add(UiKit.wrap_label(tr("ui.room_help"), Palette.TEXT_DIM))
+	if str(p["module_id"]) == LateRules.GARDEN_ID:
+		_garden_rows()
 	_add(HSeparator.new())
 	if not p["fixed"]:
 		_add(UiKit.wide(UiKit.button(tr("ui.demolish"), demolish_selected)))
@@ -1903,6 +1905,8 @@ func _rebuild_summon_page() -> void:
 		right.add_child(row)
 	if TutorialRules.active(state) and int(state.progress.get("summons", 0)) == 0:
 		right.add_child(UiKit.label(tr("ui.summon_first_guarantee"), Palette.SELECT))
+	if summon_kind == Summon.ADVANCED and state.has_dm("dm_resonance"):
+		right.add_child(UiKit.label(tr("ui.dm_resonance_note") % LateRules.RESONANCE_MULT, Palette.GLOW))
 	if summon_kind == Summon.ADVANCED:
 		right.add_child(UiKit.label(tr("ui.pity_title"), Palette.SELECT))
 		var pity := [[tr("ui.pity_hero_bar"), Summon.PITY_HERO - int(info["pity_hero_left"]), Summon.PITY_HERO, 4],
@@ -3583,6 +3587,7 @@ func _rebuild_warp_page() -> void:
 		b.set_meta("warp_research", id)
 		h.add_child(b)
 		list.add_child(h)
+	_dm_rows(list)
 
 
 func buy_warp_research(id: String) -> int:
@@ -3697,5 +3702,128 @@ func use_repair_kit(index: int) -> int:
 		return say_code(err)
 	say("msg.escort_repaired", [_escort_name(index)])
 	_rebuild_shipyard_page()
+	refresh()
+	return GameState.OK
+
+
+# ---------------------------------------------------------------- garden panel (late_acts_design.md 2)
+
+func _garden_rows() -> void:
+	_add(HSeparator.new())
+	if not state.garden_open():
+		_add(UiKit.wrap_label(tr("ui.garden_locked") % LateRules.GARDEN_CHAPTER, Palette.TEXT_DIM))
+		return
+	var seeds: PackedStringArray = []
+	for pl in LateRules.PLANTS:
+		seeds.append("%s %d" % [tr("seed." + str(pl)), state.coin(LateRules.SEED_PREFIX + str(pl))])
+	_add(UiKit.label(tr("ui.garden_seeds") % "  ".join(seeds), Palette.SELECT))
+	_add(UiKit.wrap_label(tr("ui.garden_help"), Palette.TEXT_DIM))
+	var t := now()
+	var beds := state.garden_beds(selected_instance, t)
+	for k in beds.size():
+		var b: Dictionary = beds[k]
+		var h := UiKit.hrow()
+		if str(b["plant"]) == "":
+			h.add_child(UiKit.label("%d. %s" % [k + 1, tr("ui.garden_empty")], Palette.TEXT_DIM))
+			for pl in LateRules.PLANTS:
+				var pb := UiKit.button(tr("seed." + str(pl)), plant_bed.bind(k, str(pl)),
+					state.coin(LateRules.SEED_PREFIX + str(pl)) <= 0)
+				pb.set_meta("plant", "%d:%s" % [k, pl])
+				h.add_child(pb)
+		else:
+			var left := int(b["planted"]) + LateRules.grow_sec(int(state.layout.get_module(selected_instance)["level"])) - t
+			var st := tr("ui.garden_ripe") if bool(b["ripe"]) else tr("ui.garden_growing") % MainScreenModel.format_duration(left)
+			var nl := UiKit.label("%d. %s  %s" % [k + 1, tr("plant." + str(b["plant"])), st], Palette.OK if bool(b["ripe"]) else Palette.TEXT)
+			nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(nl)
+			if bool(b["ripe"]):
+				var hb := UiKit.button(tr("ui.garden_pull") if str(b["plant"]) == "star" else tr("ui.garden_harvest"), harvest_bed.bind(k))
+				hb.set_meta("harvest", k)
+				h.add_child(hb)
+		_add(h)
+	var buffs: PackedStringArray = []
+	if int(state.progress.get("tomato_buff", 0)) > 0:
+		buffs.append(tr("ui.garden_tomato_buff") % int(state.progress["tomato_buff"]))
+	if int(state.progress.get("herb_charges", 0)) > 0:
+		buffs.append(tr("ui.garden_herb_left") % int(state.progress["herb_charges"]))
+	if not buffs.is_empty():
+		_add(UiKit.wrap_label("  ".join(buffs), Palette.GLOW))
+
+
+func plant_bed(bed: int, plant_id: String) -> int:
+	var err := state.plant(selected_instance, bed, plant_id, now())
+	if err != GameState.OK:
+		return say_code(err)
+	say("ui.garden_planted", [tr("plant." + plant_id)])
+	_rebuild_panel()
+	return GameState.OK
+
+
+func harvest_bed(bed: int) -> int:
+	var r := state.harvest_bed(selected_instance, bed, now())
+	if int(r["error"]) != GameState.OK:
+		return say_code(int(r["error"]))
+	say("garden.got." + str(r["plant"]))
+	_rebuild_panel()
+	refresh()
+	return GameState.OK
+
+
+# ---------------------------------------------------------------- dark matter (late_acts_design.md 3), on the warp page
+
+func _dm_rows(list: VBoxContainer) -> void:
+	list.add_child(HSeparator.new())
+	list.add_child(UiKit.label(tr("ui.dm_title") % state.dark_matter(), Palette.SELECT))
+	if not state.dm_open():
+		list.add_child(UiKit.wrap_label(tr("ui.dm_locked") % LateRules.DM_CHAPTER, Palette.TEXT_DIM))
+		return
+	list.add_child(UiKit.wrap_label(tr("ui.dm_help"), Palette.TEXT_DIM))
+	for id in LateRules.DM_ORDER:
+		var h := UiKit.hrow()
+		var nl := UiKit.label(tr("dm.r." + id))
+		nl.custom_minimum_size = Vector2(220, 0)
+		h.add_child(nl)
+		var fl := UiKit.label(tr("dm.r." + id + ".fx"), Palette.TEXT_DIM)
+		fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(fl)
+		var done := state.has_dm(id)
+		var cost := int(LateRules.DM_RESEARCH[id])
+		var b := UiKit.button(tr("ui.warp_max") if done else tr("ui.dm_buy") % cost, buy_dm.bind(id),
+			done or state.dark_matter() < cost)
+		b.custom_minimum_size = Vector2(170, 0)
+		b.set_meta("dm_research", id)
+		h.add_child(b)
+		list.add_child(h)
+	if state.has_dm("dm_rare_shop"):
+		list.add_child(UiKit.label(tr("ui.dm_rare_title"), Palette.SELECT))
+		for id in state.rare_deco_ids():
+			var d: Dictionary = state.deco_defs[id]
+			var h := UiKit.hrow()
+			var nl := UiKit.label("%s  %s +%d  %s %d" % [tr(str(d["name_key"])), tr("ui.ambience"), int(d["ambience_points"]),
+				tr("ui.owned"), state.inventory.owned_decoration(id)])
+			nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			h.add_child(nl)
+			var b := UiKit.button(tr("ui.dm_rare_buy") % [int(d.get("price_credit", 0)), LateRules.RARE_DECO_DM],
+				buy_rare_deco.bind(id))
+			b.set_meta("rare_deco", id)
+			h.add_child(b)
+			list.add_child(h)
+
+
+func buy_dm(id: String) -> int:
+	var err := state.buy_dm_research(id)
+	if err != GameState.OK:
+		return say_code(err)
+	say("ui.dm_bought", [tr("dm.r." + id)])
+	_rebuild_warp_page()
+	return GameState.OK
+
+
+func buy_rare_deco(id: String) -> int:
+	var err := state.buy_rare_deco(id)
+	if err != GameState.OK:
+		return say_code(err)
+	say("ui.medal_bought")
+	_rebuild_warp_page()
 	refresh()
 	return GameState.OK

@@ -157,7 +157,8 @@
                     "gas",
                     "debris",
                     "station",
-                    "crystal"
+                    "crystal",
+                    "nebula"
                   ]
                 },
                 "level": {

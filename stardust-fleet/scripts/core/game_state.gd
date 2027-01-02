@@ -39,6 +39,7 @@ const ERR_WAR := 127             # no war, side already picked, not in the war s
 const ERR_ENDING := 128          # no ending to pick yet, or not one of the choices (galaxy_extras_design.md 2-3)
 const ERR_MERGE := 129           # part merge: top tier, tier not open yet (act / workshop level) or fewer than 2 free
 const ERR_MEDAL := 131           # medal shop: unknown item, act not reached, bought out (once / this week) or bad target
+const ERR_LATE := 132            # garden / dark matter: act not reached, empty or busy bed, no seed, research done or locked
 const ERR_WARP := 130            # warp not open yet (act 3 boss), or research at its top / unknown
 
 # NEEDS CONFIRMATION: initial proposals, tune in prototype.
@@ -78,6 +79,8 @@ var fleet: Array = []    # my escorts: [{id, row, repair (unix until repaired, 0
 var control := {}        # my control per system: system id -> {pct, pact (0/1), toll (unix)} (save field "control")
 var war := {}            # current faction war: {id, sys, atk, def, end, side, wins, fights, counter} (save field "war")
 var owners := {}         # system id -> faction that took it in a war (overrides galaxy.json; save field "war")
+var garden_now := 0      # last clock seen by update_voyages (star flowers bloom by it; not saved)
+var garden := {}         # garden beds: room instance id (String) -> [[plant index, planted unix] or []] (save field "garden")
 var nodes := {}          # my resource nodes: node id -> {lv, since, raid} (unix seconds; save field "nodes")
 var npc_defs := {}       # id -> npc_ship.json entry (set by the caller; drawing only, ship_design.md 10)
 var ship_classes := []   # ship_class.json entries (set by the caller)
@@ -122,6 +125,7 @@ static func from_save(state: Dictionary, p_module_defs: Dictionary, p_crew_defs:
 	g.progress = s["progress"].duplicate()
 	g.outfit = s["outfit"]
 	g.nodes = (s.get("nodes", {}) as Dictionary).duplicate(true)
+	g.garden = (s.get("garden", {}) as Dictionary).duplicate(true)
 	g.fleet = (s.get("fleet", []) as Array).duplicate(true)
 	g.control = (s.get("control", {}) as Dictionary).duplicate(true)
 	var w: Dictionary = s.get("war", {}) if s.get("war") is Dictionary else {}
@@ -136,7 +140,7 @@ static func from_save(state: Dictionary, p_module_defs: Dictionary, p_crew_defs:
 func to_save() -> Dictionary:
 	return {"resources": resources, "layout": layout, "crew_roster": crew_roster, "inventory": inventory,
 		"missions": missions, "progress": progress, "outfit": outfit, "nodes": nodes, "fleet": fleet,
-		"control": control, "war": {"cur": war, "owners": owners}}
+		"control": control, "war": {"cur": war, "owners": owners}, "garden": garden}
 
 
 # Gives the beta start pack (crew, decoration, coins) to a new game.
@@ -222,8 +226,8 @@ func ambience_bonus() -> float:
 		var points: Array = []
 		for deco in _room_decos(id):
 			points.append(float(deco.get("ambience_points", 0)))
-		room_values.append(Ambience.room_ambience(float(def.get("ambience_base", 0)) + float(room_zone(id)["ambience"]),
-			points))
+		room_values.append(Ambience.room_ambience(float(def.get("ambience_base", 0)) + float(room_zone(id)["ambience"])
+			+ LateRules.STAR_AMBIENCE * garden_stars(id), points))
 	return Ambience.ambience_bonus(Ambience.ship_ambience(room_values))
 
 
@@ -242,6 +246,7 @@ func tick(dt: float) -> void:
 			if layout.get_module(id)["def"].get("category", "") == "production":
 				for crew_id in layout.room_crew(id):
 					crew_roster.add_exp(crew_id, 1)
+		_rest_exp()
 
 
 # Whole coins produced by rooms (e.g. trade hub route_coin) move from resources to the inventory;
@@ -287,6 +292,8 @@ func build_module(module_id: String, col: int, row: int) -> Dictionary:
 	var def: Dictionary = module_defs[module_id]
 	if ShipZones.is_fixed(def):
 		return {"error": ERR_FIXED_ROOM, "instance_id": 0}
+	if def.has("research") and not has_dm(str(def["research"])):
+		return {"error": ERR_LATE, "instance_id": 0}
 	var err := layout.can_place(def, col, row)
 	if err != ShipLayout.OK:
 		return {"error": err, "instance_id": 0}
@@ -294,7 +301,12 @@ func build_module(module_id: String, col: int, row: int) -> Dictionary:
 	if not can_afford(cost):
 		return {"error": ERR_COST, "instance_id": 0}
 	_spend(cost)
-	return layout.place_module(def, col, row)
+	var placed := layout.place_module(def, col, row)
+	if module_id == LateRules.GARDEN_ID and layout.chapter >= LateRules.GARDEN_CHAPTER and int(progress.get("garden_seeded", 0)) == 0:
+		progress["garden_seeded"] = 1   # first garden in act 4+: a few seeds to start
+		for pl in LateRules.PLANTS:
+			inventory.add_currency(LateRules.SEED_PREFIX + str(pl), LateRules.START_SEEDS)
+	return placed
 
 
 # {resource id: BigNum}; empty for an unknown instance. No level cap.
@@ -557,7 +569,8 @@ func summon(kind: String, rng: RandomNumberGenerator) -> Dictionary:
 		progress["summon_since_hero"] = nxt[0]
 		progress["summon_since_legend"] = nxt[1]
 	progress["summons"] = int(progress["summons"]) + 1
-	var crew_id := Summon.pick_crew(crew_defs, grade, rng.randf())
+	var ether := LateRules.RESONANCE_MULT if kind == Summon.ADVANCED and has_dm("dm_resonance") else 1.0
+	var crew_id := Summon.pick_crew(crew_defs, grade, rng.randf(), ether)
 	var actual_grade := int(crew_defs[crew_id].get("grade", grade))
 	result["crew_id"] = crew_id
 	result["grade"] = actual_grade
@@ -744,7 +757,12 @@ func nodes_at(system_id: String) -> Array:
 
 
 func node_cap() -> int:
-	return maxi(ship_tier(), 1)
+	return maxi(ship_tier(), 1) + (1 if has_dm("dm_anchor") else 0)
+
+
+# Hours a node stores (void storage research: 8 -> 12 h).
+func node_cap_sec() -> int:
+	return LateRules.VAULT_CAP_SEC if has_dm("dm_vault") else GalaxyRules.NODE_CAP_SEC
 
 
 func node_contested(node_id: String) -> bool:
@@ -826,7 +844,7 @@ func node_stash(node_id: String, now_unix: int) -> float:
 		return 0.0
 	var n: Dictionary = galaxy["nodes"].get(node_id, {})
 	return GalaxyRules.stash(str(n.get("kind", "")), int(nodes[node_id]["lv"]), now_unix - int(nodes[node_id]["since"]),
-		int(n.get("chapter", 1))) \
+		int(n.get("chapter", 1)), node_cap_sec()) \
 		* node_mult(node_id)
 
 
@@ -861,17 +879,17 @@ func _harvest(node_id: String, now_unix: int, out: Dictionary) -> void:
 	var kind := str(n["kind"])
 	var res := GalaxyRules.node_resource(kind)
 	var lv := int(nodes[node_id]["lv"])
-	var held := clampi(now_unix - int(nodes[node_id]["since"]), 0, GalaxyRules.NODE_CAP_SEC)
+	var held := clampi(now_unix - int(nodes[node_id]["since"]), 0, node_cap_sec())
 	var mult := node_mult(node_id)
 	var ch := int(n.get("chapter", 1))
-	var amount := GalaxyRules.stash(kind, lv, held, ch) * mult
+	var amount := GalaxyRules.stash(kind, lv, held, ch, node_cap_sec()) * mult
 	if MissionRules.CURRENCY_IDS.has(res):
 		var whole := int(floor(amount))
 		if whole <= 0:
 			return
 		inventory.add_currency(res, whole)
 		var used := int(ceil(float(whole) * 3600.0 / (GalaxyRules.node_rate(kind, lv, ch) * mult)))
-		nodes[node_id]["since"] = maxi(int(nodes[node_id]["since"]), now_unix - GalaxyRules.NODE_CAP_SEC) + used
+		nodes[node_id]["since"] = maxi(int(nodes[node_id]["since"]), now_unix - node_cap_sec()) + used
 		out[res] = int(out.get(res, 0)) + whole
 		return
 	if amount <= 0.0:
@@ -1396,7 +1414,11 @@ func mission_preview(queue_index: int, crew_ids: Array, now_unix: int = 0) -> Di
 		return _fleet_preview(def, FleetRules.faction_kind(system_owner(str(def.get("system", "")))), crew_ids, now_unix)
 	var power := MissionRules.party_power(_party(crew_ids), mtype)
 	var difficulty := float(def.get("difficulty", 1))
-	return {"power": power, "chance": MissionRules.success_chance(power, difficulty) if not crew_ids.is_empty() else 0.0,
+	var chance := MissionRules.success_chance(power, difficulty) if not crew_ids.is_empty() else 0.0
+	var tomato := int(progress.get("tomato_buff", 0)) > 0 and not crew_ids.is_empty()
+	if tomato:
+		chance = minf(1.0, chance + LateRules.TOMATO_CHANCE)   # meteor tomato: next mission +3%p
+	return {"power": power, "chance": chance, "tomato": tomato,
 		"difficulty": difficulty, "duration_sec": int(def.get("duration_sec", 0)), "type": mtype}
 
 
@@ -1429,6 +1451,8 @@ func dispatch(queue_index: int, crew_ids: Array, now_unix: int, rng: RandomNumbe
 			layout.unassign_crew(crew_id)
 		return {"error": ERR_BAD_INDEX, "end_unix": 0}
 	missions.set_outcome(missions.active.size() - 1, outcome)
+	if bool(preview.get("tomato", false)):
+		progress["tomato_buff"] = int(progress["tomato_buff"]) - 1
 	if fleet_boss:
 		for e in ready_escorts(now_unix):
 			fleet[int(e["index"])]["out"] = mission_id
@@ -1526,6 +1550,21 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 		note_earned(str(id), float(rw["resources"][id]))
 	for cur in rw["currencies"]:
 		inventory.add_currency(cur, int(rw["currencies"][cur]))
+	var ch := int(def.get("chapter", 1))
+	if outcome != MissionRules.OUTCOME_FAIL and ch >= LateRules.GARDEN_CHAPTER and str(def.get("type", "")) != "boss" \
+			and not bool(def.get("contest", false)) and not bool(def.get("war", false)):
+		var seed_id := LateRules.seed_for("%s:%d" % [entry["mission_id"], int(progress.get("summons", 0)) + missions.active.size()])
+		inventory.add_currency(seed_id, 1)
+		rw["currencies"][seed_id] = int(rw["currencies"].get(seed_id, 0)) + 1
+	if outcome != MissionRules.OUTCOME_FAIL and ch >= LateRules.DM_CHAPTER and str(def.get("type", "")) == "ruins":
+		var dm := LateRules.RUINS_DM[0] + posmod(hash(str(entry["mission_id"]) + str(entry.get("start_unix", 0))),
+			LateRules.RUINS_DM[1] - LateRules.RUINS_DM[0] + 1)
+		for crew_id in entry["crew"]:
+			if str(crew_defs.get(crew_id, {}).get("race", "")) == LateRules.ETHER_RACE:
+				dm += 1   # an ether crew member in the party
+				break
+		inventory.add_currency(LateRules.DM, dm)
+		rw["currencies"][LateRules.DM] = int(rw["currencies"].get(LateRules.DM, 0)) + dm
 	if not str(rw["story_flag"]).is_empty():
 		missions.add_story_flag(rw["story_flag"])
 	if outcome != MissionRules.OUTCOME_FAIL:
@@ -1732,6 +1771,7 @@ func voyage_interval() -> int:
 
 # Resolves every voyage that is due (offline time counts, at most MAX_CATCH_UP). Returns the results.
 func update_voyages(now_unix: int, rng: RandomNumberGenerator) -> Array:
+	garden_now = now_unix
 	var done: Array = []
 	if int(progress.get("next_voyage_unix", 0)) <= 0:
 		progress["next_voyage_unix"] = now_unix + voyage_interval()
@@ -1771,6 +1811,8 @@ func _apply_voyage(r: Dictionary) -> void:
 	if str(r["role"]) == VoyageRules.TRADE and str(r["outcome"]) != VoyageRules.OUTCOME_FAIL \
 			and str(r["outcome"]) != VoyageRules.OUTCOME_ROBBED:
 		progress["trade_voyages"] = int(progress.get("trade_voyages", 0)) + 1
+		if layout.chapter >= LateRules.GARDEN_CHAPTER and int(progress["trade_voyages"]) % 3 == 0:
+			inventory.add_currency(LateRules.SEED_PREFIX + "tomato", 1)   # every third trade voyage in act 4+
 		if int(progress["trade_voyages"]) % GalaxyRules.TRADE_VOYAGES_PER_POINT == 0:
 			add_end("trade_voyages")
 	var vr := GalaxyRules.voyage_rep(str(r["role"]), str(r["outcome"]))
@@ -1901,7 +1943,7 @@ func can_merge_part(key: String) -> int:
 	if next > OutfitRules.TIER_MAX or layout.chapter < int(OutfitRules.MERGE_CHAPTER[next]) or workshop_level() < next \
 			or outfit.available(key) < 2:
 		return ERR_MERGE
-	var cost: Dictionary = OutfitRules.MERGE_COST[next]
+	var cost := merge_cost(next)
 	for id in cost:
 		if str(id).begins_with("item_"):
 			if outfit.available(str(id)) < int(cost[id]):
@@ -1916,7 +1958,7 @@ func merge_part(key: String) -> int:
 	if err != OK:
 		return err
 	var next := OutfitRules.part_tier(key) + 1
-	err = _pay_mixed(OutfitRules.MERGE_COST[next], OutfitRules.part_key(OutfitRules.part_base(key), next))
+	err = _pay_mixed(merge_cost(next), OutfitRules.part_key(OutfitRules.part_base(key), next))
 	if err == OK:
 		outfit.take_items({key: 2})
 	return err
@@ -2200,6 +2242,10 @@ func collect_all(now_unix: int = -1) -> Dictionary:
 				out[k] = int(got[k])
 			else:
 				_tally_add(str(k), float(got[k]))
+	if now_unix >= 0:
+		var crops := harvest_garden(now_unix)
+		for pl in crops:
+			out["plant_" + str(pl)] = int(crops[pl])
 	for id in gain_tally:
 		var v = gain_tally[id]
 		if v is BigNum:
@@ -2553,4 +2599,172 @@ func use_repair_kit(index: int, now_unix: int) -> int:
 		return ERR_MEDAL
 	progress["repair_kits"] = int(progress["repair_kits"]) - 1
 	fleet[index]["repair"] = 0
+	return OK
+
+
+# ---------------------------------------------------------------- garden (late_acts_design.md 2)
+
+func garden_open() -> bool:
+	return layout.chapter >= LateRules.GARDEN_CHAPTER
+
+
+func garden_rooms() -> Array:
+	var out: Array = []
+	for id in layout.instance_ids():
+		if str(layout.get_module(id)["def"].get("id", "")) == LateRules.GARDEN_ID:
+			out.append(int(id))
+	return out
+
+
+# Beds of one garden room: [{plant ("" = empty), planted, ripe}] sized by the room level.
+func garden_beds(instance_id: int, now_unix: int) -> Array:
+	var m := layout.get_module(instance_id)
+	if m.is_empty() or str(m["def"].get("id", "")) != LateRules.GARDEN_ID:
+		return []
+	var lv := int(m["level"])
+	var raw: Array = garden.get(str(instance_id), [])
+	var out: Array = []
+	for k in LateRules.beds(lv):
+		var b: Array = raw[k] if k < raw.size() and raw[k] is Array else []
+		if b.size() < 2:
+			out.append({"plant": "", "planted": 0, "ripe": false})
+		else:
+			var pl := str(LateRules.PLANTS[clampi(int(b[0]), 0, LateRules.PLANTS.size() - 1)])
+			out.append({"plant": pl, "planted": int(b[1]), "ripe": now_unix >= int(b[1]) + LateRules.grow_sec(lv)})
+	return out
+
+
+func _set_bed(instance_id: int, bed: int, value: Array) -> void:
+	var raw: Array = garden.get(str(instance_id), [])
+	while raw.size() <= bed:
+		raw.append([])
+	raw[bed] = value
+	garden[str(instance_id)] = raw
+
+
+func plant(instance_id: int, bed: int, plant_id: String, now_unix: int) -> int:
+	var beds := garden_beds(instance_id, now_unix)
+	var seed_id := LateRules.SEED_PREFIX + plant_id
+	if not garden_open() or bed < 0 or bed >= beds.size() or str(beds[bed]["plant"]) != "" \
+			or not LateRules.PLANTS.has(plant_id):
+		return ERR_LATE
+	if plant_id == "star" and garden_stars(instance_id, true) >= LateRules.STAR_MAX:
+		return ERR_LATE
+	if not inventory.spend_currency(seed_id, 1):
+		return ERR_COST
+	_set_bed(instance_id, bed, [LateRules.PLANTS.find(plant_id), now_unix])
+	return OK
+
+
+# Star flowers blooming in a garden room (counted = also the ones still growing).
+func garden_stars(instance_id: int, counted: bool = false) -> int:
+	if not garden.has(str(instance_id)):
+		return 0
+	var n := 0
+	for b in garden_beds(instance_id, garden_now):
+		if str(b["plant"]) == "star" and (counted or bool(b["ripe"])):
+			n += 1
+	return mini(n, LateRules.STAR_MAX)
+
+
+# Harvests one ripe bed. herb: an escort's repair -30 min (kept for later if none is damaged);
+# tomato: next mission +3%p; star: pulled out (it only blooms). Returns {error, plant}.
+func harvest_bed(instance_id: int, bed: int, now_unix: int) -> Dictionary:
+	var beds := garden_beds(instance_id, now_unix)
+	if bed < 0 or bed >= beds.size() or str(beds[bed]["plant"]) == "" or not bool(beds[bed]["ripe"]):
+		return {"error": ERR_LATE, "plant": ""}
+	var pl := str(beds[bed]["plant"])
+	match pl:
+		"herb":
+			progress["herb_charges"] = int(progress.get("herb_charges", 0)) + 1
+			use_herbs(now_unix)
+		"tomato":
+			progress["tomato_buff"] = int(progress.get("tomato_buff", 0)) + 1
+	_set_bed(instance_id, bed, [])
+	return {"error": OK, "plant": pl}
+
+
+# Herb charges shorten the repairs of damaged escorts, 30 min each.
+func use_herbs(now_unix: int) -> void:
+	for i in fleet.size():
+		while int(progress.get("herb_charges", 0)) > 0 and int(fleet[i]["repair"]) > now_unix:
+			fleet[i]["repair"] = int(fleet[i]["repair"]) - LateRules.HERB_REPAIR_SEC
+			progress["herb_charges"] = int(progress["herb_charges"]) - 1
+
+
+# Collect-all: ripe herbs and tomatoes (star flowers stay to bloom). Returns {plant: count}.
+func harvest_garden(now_unix: int) -> Dictionary:
+	var out := {}
+	for id in garden_rooms():
+		var beds := garden_beds(int(id), now_unix)
+		for k in beds.size():
+			if bool(beds[k]["ripe"]) and str(beds[k]["plant"]) != "star":
+				var r := harvest_bed(int(id), k, now_unix)
+				if int(r["error"]) == OK:
+					out[r["plant"]] = int(out.get(r["plant"], 0)) + 1
+	return out
+
+
+# Crew resting in a garden (act 4+) earn work exp x1.2 (kept in thousandths between ticks).
+func _rest_exp() -> void:
+	if not garden_open():
+		return
+	for id in garden_rooms():
+		for crew_id in layout.room_crew(int(id)):
+			var milli := int(progress.get("rest_exp_milli", 0)) + int(round(LateRules.REST_EXP_MULT * 1000.0))
+			crew_roster.add_exp(crew_id, milli / 1000)
+			progress["rest_exp_milli"] = milli % 1000
+
+
+# ---------------------------------------------------------------- dark matter (late_acts_design.md 3)
+
+func dark_matter() -> int:
+	return inventory.currency(LateRules.DM)
+
+
+func dm_open() -> bool:
+	return layout.chapter >= LateRules.DM_CHAPTER
+
+
+func has_dm(id: String) -> bool:
+	return int(progress.get(id, 0)) > 0
+
+
+func buy_dm_research(id: String) -> int:
+	if not dm_open() or not LateRules.DM_RESEARCH.has(id) or has_dm(id):
+		return ERR_LATE
+	if not inventory.spend_currency(LateRules.DM, int(LateRules.DM_RESEARCH[id])):
+		return ERR_COST
+	progress[id] = 1
+	return OK
+
+
+# Tier merge cost; stardust alloy research: one ether crystal less at tier 4.
+func merge_cost(tier: int) -> Dictionary:
+	var cost: Dictionary = (OutfitRules.MERGE_COST[tier] as Dictionary).duplicate()
+	if tier == OutfitRules.TIER_MAX and has_dm("dm_alloy") and cost.has("item_crystal_01"):
+		cost["item_crystal_01"] = maxi(int(cost["item_crystal_01"]) - 1, 0)
+	return cost
+
+
+# Rare void decorations (dark matter research): credits + dark matter.
+func rare_deco_ids() -> Array:
+	var out: Array = []
+	for id in deco_defs:
+		if str(deco_defs[id].get("source", "")) == "dark":
+			out.append(str(id))
+	out.sort()
+	return out
+
+
+func buy_rare_deco(deco_id: String) -> int:
+	var def: Dictionary = deco_defs.get(deco_id, {})
+	if def.is_empty() or str(def.get("source", "")) != "dark" or not has_dm("dm_rare_shop"):
+		return ERR_LATE
+	var cr := {"credit": BigNum.from_float(float(def.get("price_credit", 0)))}
+	if not can_afford(cr) or dark_matter() < LateRules.RARE_DECO_DM:
+		return ERR_COST
+	_spend(cr)
+	inventory.spend_currency(LateRules.DM, LateRules.RARE_DECO_DM)
+	inventory.add_decoration(deco_id, 1)
 	return OK

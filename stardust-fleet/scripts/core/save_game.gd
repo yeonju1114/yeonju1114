@@ -42,7 +42,9 @@ const PROGRESS_DEFAULTS := {"summon_since_hero": 0, "summon_since_legend": 0, "s
 	"warp_count": 0, "route_coords": 0, "coords_total": 0, "cycle_earned": 0, "journal_cycle": 0,
 	"wr_fast_start": 0, "wr_long_sleep": 0, "wr_skill_keep": 0, "wr_node_memory": 0, "wr_voyage_speed": 0, "wr_mochi_auto": 0,
 	"medal_week": 0, "repair_kits": 0, "medals_total": 0, "mw_medal_repair_kit": 0, "mw_medal_rep_cert": 0, "mw_medal_signal_coin": 0,
-	"mw_rot_0": 0, "mw_rot_1": 0}
+	"mw_rot_0": 0, "mw_rot_1": 0, "mw_medal_seed_herb": 0,
+	"herb_charges": 0, "tomato_buff": 0, "garden_seeded": 0, "rest_exp_milli": 0,
+	"dm_large": 0, "dm_anchor": 0, "dm_vault": 0, "dm_alloy": 0, "dm_resonance": 0, "dm_rare_shop": 0, "dm_abyss": 0}
 # warp (late_acts_design.md 1): route_coords held, coords_total ever, cycle_earned credit-equivalent this cycle, wr_* research levels
 # end_* / ending (galaxy_extras_design.md 2): leaning points, chosen ending 1-3 (0 = none); sectors_seen = bit per act
 # tutorial_step (onboarding_design.md): 1-10 = guide step, 11 = done, 99 = skipped or an old save
@@ -105,7 +107,7 @@ static func encode(state: Dictionary, now_unix: int) -> String:
 		"missions": s["missions"].to_dict(), "progress": _progress_out(s["progress"]),
 		"outfit": s["outfit"].to_dict(), "nodes": _nodes_out(s.get("nodes", {})),
 		"fleet": _fleet_out(s.get("fleet", [])), "control": _control_out(s.get("control", {})),
-		"war": _war_out(s.get("war", {}))}
+		"war": _war_out(s.get("war", {})), "garden": _garden_out(s.get("garden", {}))}
 	# sort_keys + full_precision: deterministic text, no BigNum mantissa loss.
 	var data_json := JSON.stringify(data, "", true, true)
 	var envelope := {
@@ -180,6 +182,9 @@ static func decode(text: String, module_defs: Dictionary) -> Dictionary:
 			return fail.call(ERR_INVALID_PROGRESS)
 		state["war"] = _parse_war(data.get("war", {}))  # optional: galaxy v3.8 phase 5
 		if state["war"] == null:
+			return fail.call(ERR_INVALID_PROGRESS)
+		state["garden"] = _parse_garden(data.get("garden", {}))  # optional: v4.0 act 4 garden
+		if state["garden"] == null:
 			return fail.call(ERR_INVALID_PROGRESS)
 	state = complete_state(state)
 	var err := validate_state(state)
@@ -404,3 +409,36 @@ static func load_game(dir: String, module_defs: Dictionary) -> Dictionary:
 		if first_error == ERR_NOT_FOUND:
 			first_error = r["error"]
 	return {"error": first_error, "state": {}, "source": ""}
+
+
+# Garden beds (late_acts_design.md 2): {room instance id: [[plant index, planted unix] or []]}.
+static func _garden_out(g) -> Dictionary:
+	var out := {}
+	if g is Dictionary:
+		for id in g:
+			var beds: Array = []
+			for b in (g[id] if g[id] is Array else []):
+				beds.append([int(b[0]), int(b[1])] if b is Array and b.size() >= 2 else [])
+			out[str(id)] = beds
+	return out
+
+
+static func _parse_garden(g):
+	if not JsonCheck.is_dict(g):
+		return null
+	var out := {}
+	for id in g:
+		if not (g[id] is Array):
+			return null
+		var beds: Array = []
+		for b in g[id]:
+			if not (b is Array) or (b.size() != 0 and b.size() != 2):
+				return null
+			if b.size() == 2:
+				if not JsonCheck.whole(b[0], 0) or not JsonCheck.whole(b[1], 0):
+					return null
+				beds.append([int(b[0]), int(b[1])])
+			else:
+				beds.append([])
+		out[str(id)] = beds
+	return out

@@ -142,6 +142,19 @@
       }
     },
     {
+      "id": "medal_seed_herb",
+      "name_key": "seed.herb",
+      "cat": "util",
+      "price": 5,
+      "limit": "weekly",
+      "n": 3,
+      "chapter": 4,
+      "grant": {
+        "currency": "seed_herb",
+        "n": 1
+      }
+    },
+    {
       "id": "medal_part_shield",
       "name_key": "part.shield.01",
       "cat": "part",

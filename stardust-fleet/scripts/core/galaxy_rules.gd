@@ -86,6 +86,7 @@ static func voyage_rep(role: String, outcome: String) -> Dictionary:
 const NODE_KINDS := {  # resource or coin, amount per hour at level 1 in act 1 (economy_design.md 3: x10 of the first draft)
 	"ore": {"res": "ore", "rate": 400.0}, "gas": {"res": "fuel", "rate": 80.0}, "debris": {"res": "scrap", "rate": 600.0},
 	"station": {"res": "credit", "rate": 300.0}, "crystal": {"res": "route_coin", "rate": 1.0},
+	"nebula": {"res": "dark_matter", "rate": 0.5},   # act 5 (late_acts_design.md 3-1)
 }
 # Power curve: typical party power at the end of each act over act 1 (economy_design.md 2-3). Replaces the old 1, 3, 5 .. 11.
 const POWER_CURVE := [1.0, 2.7, 4.8, 9.0, 14.0, 26.0]
@@ -111,7 +112,7 @@ static func act_factor(chapter: int) -> float:
 static func node_rate(kind: String, level: int, chapter: int = 1) -> float:
 	var r := float(NODE_KINDS.get(kind, {}).get("rate", 0.0)) * float(maxi(level, 1))
 	var res := str(NODE_KINDS.get(kind, {}).get("res", ""))
-	return r if res.ends_with("_coin") else r * act_factor(chapter)
+	return r if res.ends_with("_coin") or res == "dark_matter" else r * act_factor(chapter)
 
 
 static func node_resource(kind: String) -> String:
@@ -135,8 +136,8 @@ static func upgrade_cost(chapter: int, level: int) -> Dictionary:
 
 
 # Amount in the stash after held_sec (capped at NODE_CAP_SEC).
-static func stash(kind: String, level: int, held_sec: int, chapter: int = 1) -> float:
-	return node_rate(kind, level, chapter) * float(clampi(held_sec, 0, NODE_CAP_SEC)) / 3600.0
+static func stash(kind: String, level: int, held_sec: int, chapter: int = 1, cap_sec: int = NODE_CAP_SEC) -> float:
+	return node_rate(kind, level, chapter) * float(clampi(held_sec, 0, cap_sec)) / 3600.0
 
 
 # ---------------------------------------------------------------- control and star siege (galaxy_design.md 5)
