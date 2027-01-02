@@ -38,6 +38,7 @@ const ERR_PACT := 126            # alliance pact needs a friendly owner and the 
 const ERR_WAR := 127             # no war, side already picked, not in the war system or no fights left (galaxy_design.md 6-3)
 const ERR_ENDING := 128          # no ending to pick yet, or not one of the choices (galaxy_extras_design.md 2-3)
 const ERR_MERGE := 129           # part merge: top tier, tier not open yet (act / workshop level) or fewer than 2 free
+const ERR_WARP := 130            # warp not open yet (act 3 boss), or research at its top / unknown
 
 # NEEDS CONFIRMATION: initial proposals, tune in prototype.
 const LEVEL_COST_GROWTH := 1.10  # level-up cost = build_cost * growth^level (design.md: 1.07 ~ 1.15)
@@ -195,7 +196,8 @@ func _room_rate(id: int, ambience: float):
 		crews, Ambience.style_bonus(races, styles), ambience)
 	var extra := room_work_bonus(id) + float(OutfitRules.part_effects(outfit.parts, part_defs)["production"]) \
 		+ float(room_zone(id)["production"])
-	return rate.mul_float(1.0 + extra) if extra > 0.0 else rate
+	rate = rate.mul_float(1.0 + extra) if extra > 0.0 else rate
+	return rate.mul_float(warp_bonus()) if int(progress.get("coords_total", 0)) > 0 else rate
 
 
 # Production bonus of one room from crew tools and work furniture (0.1 = +10%).
@@ -230,6 +232,7 @@ func tick(dt: float) -> void:
 		var amount: BigNum = rates[id].mul_float(dt)
 		resources[id] = get_amount(id).add(amount)
 		gain_tally[id] = gain_tally.get(id, BigNum.from_float(0.0)).add(amount)
+		note_earned(str(id), amount.to_float())
 	_settle_currencies()
 	_work_seconds += dt
 	while _work_seconds >= WORK_EXP_SEC:
@@ -262,8 +265,9 @@ func apply_offline(saved_unix: int, now_unix: int) -> Dictionary:
 	var rates := per_sec()
 	var gained := {}
 	for id in rates:
-		gained[id] = OfflineReward.calc(rates[id], saved_unix, now_unix)
+		gained[id] = OfflineReward.calc(rates[id], saved_unix, now_unix, OfflineReward.OFFLINE_EFFICIENCY, offline_cap())
 		resources[id] = get_amount(id).add(gained[id])
+		note_earned(str(id), (gained[id] as BigNum).to_float())
 	_settle_currencies()
 	return gained
 
@@ -872,6 +876,7 @@ func _harvest(node_id: String, now_unix: int, out: Dictionary) -> void:
 	if amount <= 0.0:
 		return
 	resources[res] = get_amount(res).add(BigNum.from_float(amount))
+	note_earned(res, amount)
 	nodes[node_id]["since"] = now_unix
 	out[res] = float(out.get(res, 0.0)) + amount
 
@@ -1505,6 +1510,7 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 			rep_gain[str(f)] = int(reps[f])
 	for id in rw["resources"]:
 		resources[id] = get_amount(id).add(BigNum.from_float(float(rw["resources"][id])))
+		note_earned(str(id), float(rw["resources"][id]))
 	for cur in rw["currencies"]:
 		inventory.add_currency(cur, int(rw["currencies"][cur]))
 	if not str(rw["story_flag"]).is_empty():
@@ -1707,6 +1713,7 @@ func voyage_interval() -> int:
 		var m := layout.get_module(id)
 		if str(m["def"].get("id", "")) == ShipZones.ENGINE_ROOM:
 			fx["interval"] = float(fx["interval"]) + ShipZones.ENGINE_INTERVAL_PER_LEVEL * (int(m["level"]) - 1)
+	fx["interval"] = float(fx["interval"]) + warp_research("voyage_speed") * float(WarpRules.RESEARCH["voyage_speed"]["per"])
 	return OutfitRules.voyage_interval(VoyageRules.VOYAGE_SEC, fx)
 
 
@@ -1744,6 +1751,7 @@ func _apply_voyage(r: Dictionary) -> void:
 			inventory.add_currency(id, int(r["gain"][id]))
 		else:
 			resources[id] = get_amount(id).add(BigNum.from_float(float(r["gain"][id])))
+			note_earned(str(id), float(r["gain"][id]))
 	progress["notoriety"] = clampi(int(progress.get("notoriety", 0)) + int(r["notoriety_delta"]), 0,
 		VoyageRules.NOTORIETY_MAX)
 	progress["voyages"] = int(progress.get("voyages", 0)) + 1
@@ -2301,3 +2309,119 @@ func choose_ending(kind: String) -> int:
 		return ERR_ENDING
 	progress["ending"] = GalaxyRules.END_KINDS.find(kind) + 1
 	return OK
+
+
+# ---------------------------------------------------------------- warp jump (late_acts_design.md 1)
+
+var _earn_frac := 0.0   # part of a credit-equivalent not yet counted in progress.cycle_earned
+
+
+# Adds credit-equivalent earnings to this warp cycle (production, offline, missions, nodes, voyages).
+func note_earned(res_id: String, amount: float) -> void:
+	if amount <= 0.0 or not WarpRules.EARN_WEIGHT.has(res_id):
+		return
+	_earn_frac += amount * float(WarpRules.EARN_WEIGHT[res_id])
+	var whole := int(floor(_earn_frac))
+	if whole > 0:
+		progress["cycle_earned"] = int(progress.get("cycle_earned", 0)) + whole
+		_earn_frac -= float(whole)
+
+
+func warp_open() -> bool:
+	return missions.has_story_flag(WarpRules.OPEN_FLAG)
+
+
+func warp_preview() -> int:
+	return WarpRules.coords_for(float(progress.get("cycle_earned", 0)))
+
+
+func warp_bonus() -> float:
+	return WarpRules.bonus(int(progress.get("coords_total", 0)))
+
+
+func warp_research(id: String) -> int:
+	return int(progress.get("wr_" + id, 0))
+
+
+func offline_cap() -> int:
+	return OfflineReward.MAX_OFFLINE_SEC + warp_research("long_sleep") * int(WarpRules.RESEARCH["long_sleep"]["per"])
+
+
+func buy_warp_research(id: String) -> int:
+	var cost: int = WarpRules.research_cost(id, warp_research(id))
+	if not warp_open() or cost < 0:
+		return ERR_WARP
+	if int(progress.get("route_coords", 0)) < cost:
+		return ERR_COST
+	progress["route_coords"] = int(progress["route_coords"]) - cost
+	progress["wr_" + id] = warp_research(id) + 1
+	return OK
+
+
+# Light prestige: rooms back to Lv1, basic resources, nodes and running missions go; control halves; crew keep half
+# their level (+research). Act progress, crew, gear, decorations, paint, reputation, coins, medals and research stay.
+# new_journal = start the ending leanings again (ending_endless_design.md 3-2). Returns {error, coords}.
+func warp(now_unix: int, new_journal: bool = false) -> Dictionary:
+	if not warp_open():
+		return {"error": ERR_WARP, "coords": 0}
+	var got := warp_preview()
+	progress["route_coords"] = int(progress.get("route_coords", 0)) + got
+	progress["coords_total"] = int(progress.get("coords_total", 0)) + got
+	progress["cycle_earned"] = 0
+	_earn_frac = 0.0
+	progress["warp_count"] = int(progress.get("warp_count", 0)) + 1
+	for id in layout.instance_ids():
+		if int(layout.get_module(id)["level"]) > 1:
+			layout.set_module_level(id, 1)
+	for res in ["scrap", "ore", "fuel", "credit"]:
+		resources[res] = BigNum.from_float(0.0)
+	var fs: Dictionary = WarpRules.RESEARCH["fast_start"]
+	resources["scrap"] = BigNum.from_float(float(START_RESOURCES.get("scrap", 0.0)) + float(fs["scrap"]) * warp_research("fast_start"))
+	resources["ore"] = BigNum.from_float(float(fs["ore"]) * warp_research("fast_start"))
+	var keep_n := warp_research("node_memory")
+	var kept: Array = nodes.keys()
+	kept.sort_custom(func(a, b) -> bool: return int(nodes[a]["lv"]) > int(nodes[b]["lv"]))
+	for i in kept.size():
+		if i >= keep_n:
+			nodes.erase(kept[i])
+		else:
+			nodes[kept[i]]["since"] = now_unix
+	for sys in control:
+		control[sys]["pct"] = int(control[sys]["pct"]) / 2
+		control[sys]["toll"] = now_unix
+	for a in missions.active:
+		for crew_id in a.get("crew", []):
+			layout.unassign_crew(str(crew_id))
+	missions.active.clear()
+	missions.queue.clear()
+	progress["next_mission_unix"] = now_unix
+	progress["next_voyage_unix"] = now_unix + voyage_interval()
+	for e in fleet:
+		e["out"] = ""
+		e["repair"] = 0
+	var keep := minf(1.0, WarpRules.CREW_KEEP_BASE + float(WarpRules.RESEARCH["skill_keep"]["per"]) * warp_research("skill_keep"))
+	for crew_id in crew_roster.ids():
+		crew_roster.set_progress(crew_id, maxi(1, int(ceil(crew_roster.level(crew_id) * keep))), 0)
+	if new_journal:
+		for k in GalaxyRules.END_KINDS:
+			progress["end_" + str(k)] = 0
+		progress["journal_cycle"] = int(progress.get("journal_cycle", 0)) + 1
+	return {"error": OK, "coords": got}
+
+
+# Mochi helper research: levels up the lowest production room it can afford, one per call. Returns the room or 0.
+func auto_level_step() -> int:
+	if warp_research("mochi_auto") < 1:
+		return 0
+	var best := 0
+	for id in layout.instance_ids():
+		var m := layout.get_module(id)
+		if str(m["def"].get("category", "")) != "production" or int(m["level"]) >= OutfitRules.ROOM_LEVEL_CAP:
+			continue
+		if not can_afford(level_up_cost(id)):
+			continue
+		if best == 0 or int(m["level"]) < int(layout.get_module(best)["level"]):
+			best = id
+	if best != 0 and level_up(best) == OK:
+		return best
+	return 0

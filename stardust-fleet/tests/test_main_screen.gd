@@ -663,3 +663,22 @@ func test_war_banner_side_and_fight() -> void:
 	assert_eq(views.size(), 1, "fleet battle show")
 	assert_eq(int(s.state.war["wins"]), 1, "score counted")
 	s.free()
+
+
+func test_warp_tab_locked_until_act_3_then_warps() -> void:
+	var s := _screen()
+	s.state.resources["scrap"] = BigNum.from_float(100.0)
+	s.state.build_module("prod", 0, 0)
+	s._update_tutorial()
+	assert_true(s.tab_locked("warp"), "warp tab locked before the act 3 boss")
+	s.state.missions.add_story_flag(WarpRules.OPEN_FLAG)
+	s._update_tutorial()
+	assert_true(not s.tab_locked("warp"), "opens after the boss")
+	s.open_page("warp")
+	s.state.progress["cycle_earned"] = 40000
+	s.ask_warp()
+	assert_true(s.has_popup(), "asks first")
+	assert_eq(s.do_warp(false), GameState.OK, "warped")
+	assert_eq(int(s.state.progress["coords_total"]), 2, "coords +2")
+	assert_true(not s.has_popup(), "popup closed")
+	s.free()

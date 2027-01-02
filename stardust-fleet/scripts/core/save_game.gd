@@ -38,7 +38,10 @@ const PROGRESS_DEFAULTS := {"summon_since_hero": 0, "summon_since_legend": 0, "s
 	"system_at": 0, "travel_to": 0, "arrive_unix": 0,
 	"rep_union": 0, "rep_colony": 0, "rep_authority": 0, "rep_company": 0, "rep_rift": 0, "rep_raven": 0, "rep_pirate": 0,
 	"control_unix": 0, "war_next_unix": 0, "tutorial_step": 99,
-	"end_pioneer": 0, "end_merchant": 0, "end_guardian": 0, "sectors_seen": 0, "trade_voyages": 0, "toll_total": 0, "ending": 0}
+	"end_pioneer": 0, "end_merchant": 0, "end_guardian": 0, "sectors_seen": 0, "trade_voyages": 0, "toll_total": 0, "ending": 0,
+	"warp_count": 0, "route_coords": 0, "coords_total": 0, "cycle_earned": 0, "journal_cycle": 0,
+	"wr_fast_start": 0, "wr_long_sleep": 0, "wr_skill_keep": 0, "wr_node_memory": 0, "wr_voyage_speed": 0, "wr_mochi_auto": 0}
+# warp (late_acts_design.md 1): route_coords held, coords_total ever, cycle_earned credit-equivalent this cycle, wr_* research levels
 # end_* / ending (galaxy_extras_design.md 2): leaning points, chosen ending 1-3 (0 = none); sectors_seen = bit per act
 # tutorial_step (onboarding_design.md): 1-10 = guide step, 11 = done, 99 = skipped or an old save
 # galaxy (galaxy_design.md): system_at / travel_to = index + 1 in galaxy.json (0 = start / none); rep_* = rep + 101 (0 = start)

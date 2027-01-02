@@ -19,7 +19,7 @@ ui.menu.expedition,원정 지도,Expedition,bottom menu (frame only)
 ui.menu.summon,소환,Summon,bottom menu (frame only)
 ui.menu.exterior,외형,Exterior,bottom menu
 ui.menu.story,스토리,Story,bottom menu (frame only)
-ui.menu.warp,워프,Warp,bottom menu (frame only)
+ui.menu.warp,워프,Warp,bottom menu (opens after the act 3 boss)
 res.scrap,고철,Scrap,
 res.ore,광석,Ore,
 res.fuel,연료,Fuel,
@@ -884,3 +884,32 @@ ui.merge_none,보관 중인 부품이 없어요.,No parts in storage.,v3.9-b
 msg.part_merged,합성 완료: %s,Merged: %s,v3.9-b
 ui.err.merge,합성할 수 없어요. 떼어 둔 같은 부품 2개와 막·작업장 레벨을 확인해 주세요.,"Can't merge: need two unmounted, and the act and workshop level.",v3.9-b
 ui.err.ending,지금은 그 엔딩을 고를 수 없어요.,That ending can't be picked now.,v3.9-b
+ui.page.warp,워프 점프,Warp jump,v4.0-c warp
+ui.warp_locked,3막 관문 보스를 이기면 열려요,Opens after the act 3 gate boss,v4.0-c warp
+ui.warp_help,"고물 선단 시절로 돌아가 다시 출발해요. 이번 항해에서 번 만큼 항로 좌표를 얻고, 좌표는 생산을 영구히 늘려요.","Go back to the scrap-fleet days and start again. Earnings this voyage give route coordinates, which raise production for good.",v4.0-c warp
+ui.warp_cycle,이번 항해 수익 %s  →  워프하면 좌표 +%d,This voyage earned %s  →  warp now for +%d coords,v4.0-c warp
+ui.warp_coords,보유 좌표 %d  ·  누적 %d  ·  생산 x%.2f,Coords %d  ·  total %d  ·  production x%.2f,v4.0-c warp
+ui.warp_reset,"초기화: 방 레벨(Lv1로), 고철·광석·연료·크레딧, 거점, 진행 중 미션, 장악도 절반, 승무원 레벨 절반","Reset: room levels (to Lv1), scrap/ore/fuel/credit, nodes, running missions, half of control, half of crew levels",v4.0-c warp
+ui.warp_keep,"유지: 막 진행, 승무원·장비·장식·도색, 평판, 코인·훈장, 워프 연구, 함선 등급","Kept: act progress, crew/gear/decorations/paint, reputation, coins/medals, warp research, ship tier",v4.0-c warp
+ui.warp_go,워프 준비 (좌표 +%d),Prepare warp (+%d coords),v4.0-c warp
+ui.warp_ask,지금 워프하면 좌표 %d개를 얻어요. 아래 항목이 처음으로 돌아가요.,Warping now gives %d coords. The items below start over.,v4.0-c warp
+ui.warp_now,워프,Warp,v4.0-c warp
+ui.warp_new_log,새 항해 일지로 워프,Warp with a new voyage log,v4.0-c warp
+ui.warp_new_log_help,엔딩 성향 점수도 0으로 돌려 다른 엔딩을 노려요,"Also clears ending leanings, to aim for another ending",v4.0-c warp
+ui.warp_done,워프 완료! 좌표 +%d,Warped! +%d coords,v4.0-c warp
+ui.warp_research,워프 연구 (좌표로 영구 강화),"Warp research (permanent, paid in coords)",v4.0-c warp
+ui.warp_buy,연구 (좌표 %d),Research (%d coords),v4.0-c warp
+ui.warp_max,완료,Done,v4.0-c warp
+ui.warp_bought,%s 연구 완료,%s researched,v4.0-c warp
+warp.r.fast_start,빠른 출발,Fast start,v4.0-c warp
+warp.r.fast_start.fx,"워프 뒤 고철 +500, 광석 +200 (레벨마다)","After a warp: +500 scrap, +200 ore (per level)",v4.0-c warp
+warp.r.long_sleep,긴 동면,Long sleep,v4.0-c warp
+warp.r.long_sleep.fx,오프라인 보상 한도 +1시간 (레벨마다),Offline cap +1 h (per level),v4.0-c warp
+warp.r.skill_keep,숙련 기억,Skill memory,v4.0-c warp
+warp.r.skill_keep.fx,워프 뒤 승무원 레벨 유지 +10% (레벨마다),Crew keep +10% of their level (per level),v4.0-c warp
+warp.r.node_memory,거점 기억,Node memory,v4.0-c warp
+warp.r.node_memory.fx,가장 높은 거점 1곳 유지 (레벨마다),Keep your best node through a warp (1 per level),v4.0-c warp
+warp.r.voyage_speed,항로 단축,Short lanes,v4.0-c warp
+warp.r.voyage_speed.fx,항해 주기 -4% (레벨마다),Voyage time -4% (per level),v4.0-c warp
+warp.r.mochi_auto,모치 도우미,Mochi helper,v4.0-c warp
+warp.r.mochi_auto.fx,10초마다 가장 낮은 생산 방을 자동 레벨업,"Every 10 s, levels up your lowest production room",v4.0-c warp

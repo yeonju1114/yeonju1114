@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["tutorial", "ship", "build", "hull", "room", "deco", "crew", "story", "end_log", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "galaxy_control", "galaxy_war", "galaxy_act5", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "part_merge", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle", "siege_battle", "war_battle"]
+var _steps: Array = ["tutorial", "ship", "build", "hull", "room", "deco", "crew", "story", "end_log", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "galaxy_control", "galaxy_war", "galaxy_act5", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "part_merge", "warp", "warp_ask", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle", "siege_battle", "war_battle"]
 var _wait := 1.5
 var _count := 0
 
@@ -145,6 +145,18 @@ func _show(screen: Node, step: String) -> void:
 			await get_tree().process_frame
 			if sc is ScrollContainer:
 				sc.scroll_vertical = 100000
+		"warp":  # v4.0-c warp page after the act 3 boss, some coords and research
+			if screen.has_popup():
+				screen.close_popup()
+			screen.state.missions.add_story_flag(WarpRules.OPEN_FLAG)
+			screen.state.progress["cycle_earned"] = 360000
+			screen.state.progress["route_coords"] = 14
+			screen.state.progress["coords_total"] = 25
+			screen.state.progress["wr_fast_start"] = 2
+			screen.state.progress["wr_long_sleep"] = 1
+			screen.open_page("warp")
+		"warp_ask":
+			screen.ask_warp()
 		"mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior":
 			if screen.has_popup():
 				screen.close_popup()

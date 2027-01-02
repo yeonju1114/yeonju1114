@@ -17,6 +17,8 @@ var rng := RandomNumberGenerator.new()
 var player_acted := false   # set by the screen on a click; the next save shows "saved" (save_cloud_design.md 4)
 var _save_dir := SaveGame.DEFAULT_DIR
 var _since_save := 0.0
+var _since_auto := 0.0
+const AUTO_LEVEL_SEC := 10.0  # Mochi helper research (warp): one room level-up try every 10 s
 
 signal saved_after_action            # a save that followed the player's own actions
 signal quit_save_failed(error: int)  # window close could not save: the screen asks retry / quit anyway / go back
@@ -142,6 +144,10 @@ func _attach_defs() -> void:
 
 func advance(delta: float, now_unix: int) -> void:
 	state.tick(delta)
+	_since_auto += delta
+	if _since_auto >= AUTO_LEVEL_SEC:
+		_since_auto = 0.0
+		state.auto_level_step()
 	_since_save += delta
 	if _since_save >= AUTOSAVE_SEC:
 		_since_save = 0.0

@@ -288,7 +288,10 @@ func test_v3_progress_roundtrip() -> void:
 		"next_mission_unix": 1234, "ship_tier": 2, "voyage_role": 2, "next_voyage_unix": 999, "notoriety": 5, "voyages": 7,
 		"system_at": 3, "travel_to": 4, "arrive_unix": 1500, "rep_union": 136, "rep_colony": 0, "rep_authority": 101,
 		"rep_company": 0, "rep_rift": 0, "rep_raven": 61, "rep_pirate": 1, "control_unix": 86400, "war_next_unix": 259200, "tutorial_step": 4,
-		"end_pioneer": 12, "end_merchant": 7, "end_guardian": 3, "sectors_seen": 14, "trade_voyages": 9, "toll_total": 2500, "ending": 2}
+		"end_pioneer": 12, "end_merchant": 7, "end_guardian": 3, "sectors_seen": 14, "trade_voyages": 9, "toll_total": 2500, "ending": 2, "route_coords": 7, "wr_long_sleep": 2}
+	for k in SaveGame.PROGRESS_DEFAULTS:
+		if not state["progress"].has(k):
+			state["progress"][k] = SaveGame.PROGRESS_DEFAULTS[k]
 	var r := SaveGame.decode(SaveGame.encode(state, 1000), _defs())
 	assert_eq(r["error"], SaveGame.OK, "error")
 	if r["error"] == SaveGame.OK:

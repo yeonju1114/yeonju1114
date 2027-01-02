@@ -37,12 +37,12 @@ const TABS := ["room", "deco", "crew"]
 const TAB_KEYS := ["ui.tab.room", "ui.tab.deco", "ui.tab.crew"]
 const MENU_KEYS := ["ui.menu.crew", "ui.menu.galaxy", "ui.menu.summon", "ui.menu.voyage", "ui.menu.shipyard",
 	"ui.menu.storage", "ui.menu.exterior", "ui.menu.warp"]
-const MENU_PAGES := ["crew", "mission", "summon", "voyage", "shipyard", "storage", "exterior", ""]  # "" = frame only
+const MENU_PAGES := ["crew", "mission", "summon", "voyage", "shipyard", "storage", "exterior", "warp"]
 const MENU_ICONS := ["crew", "mission", "summon", "voyage", "shipyard", "storage", "exterior", "warp"]
-const PAGES := ["crew", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "gear"]
+const PAGES := ["crew", "mission", "summon", "shop", "voyage", "shipyard", "storage", "exterior", "gear", "warp"]
 const PAGE_TITLE_KEYS := {"crew": "ui.page.crew", "mission": "ui.page.galaxy", "summon": "ui.page.summon",
 	"shop": "ui.page.shop", "voyage": "ui.page.voyage", "shipyard": "ui.page.shipyard", "storage": "ui.page.storage",
-	"exterior": "ui.page.exterior", "gear": "ui.page.gear"}
+	"exterior": "ui.page.exterior", "gear": "ui.page.gear", "warp": "ui.page.warp"}
 const TEN_PULL := 10
 
 var state: GameState
@@ -535,6 +535,8 @@ func open_page(name: String) -> void:
 			_rebuild_storage_page()
 		"exterior":
 			_rebuild_exterior_page()
+		"warp":
+			_rebuild_warp_page()
 	_refresh_badges()
 	_tut_new.erase(name)
 	_update_tutorial()
@@ -2614,6 +2616,8 @@ func _show_next_popup() -> void:
 			_popup_collect(box, p["data"])
 		"ending":
 			_popup_ending(box, p["lines"])
+		"warp":
+			_popup_warp(box, p["lines"])
 		_:
 			for line in p["lines"]:
 				box.add_child(UiKit.wrap_label(str(line)))
@@ -3363,12 +3367,13 @@ func _update_tutorial() -> void:
 		var pg := str(b.get_meta("page", ""))
 		if pg == "":
 			continue
-		var lk := not TutorialRules.page_open(state, pg)
+		var warp_lk := pg == "warp" and not state.warp_open()
+		var lk := not TutorialRules.page_open(state, pg) or warp_lk
 		var nt := tr("ui.tut_new") if _tut_new.has(pg) else ""
 		if b.locked != lk or b.new_text != nt:
 			b.locked = lk
 			b.disabled = lk
-			b.tooltip_text = tr("ui.tut_locked") if lk else ""
+			b.tooltip_text = (tr("ui.warp_locked") if warp_lk else tr("ui.tut_locked")) if lk else ""
 			b.new_text = nt
 			b.queue_redraw()
 	var on := TutorialRules.active(state)
@@ -3518,3 +3523,80 @@ func pick_ending(kind: String) -> int:
 		close_popup()
 		_queue_popup(tr("end.title." + kind), [tr("end.text." + kind), tr("end.bonus." + kind)])
 	return err
+
+
+# ---------------------------------------------------------------- warp (late_acts_design.md 1)
+
+func _rebuild_warp_page() -> void:
+	var list: VBoxContainer = _page_lists["warp"]
+	UiKit.clear(list)
+	list.add_child(UiKit.wrap_label(tr("ui.warp_help"), Palette.TEXT_DIM))
+	var earned := int(state.progress.get("cycle_earned", 0))
+	list.add_child(UiKit.label(tr("ui.warp_cycle") % [BigNum.from_float(float(earned)).format(), state.warp_preview()], Palette.SELECT))
+	list.add_child(UiKit.label(tr("ui.warp_coords") % [int(state.progress.get("route_coords", 0)),
+		int(state.progress.get("coords_total", 0)), state.warp_bonus()], Palette.GLOW))
+	list.add_child(UiKit.wrap_label(tr("ui.warp_reset")))
+	list.add_child(UiKit.wrap_label(tr("ui.warp_keep"), Palette.TEXT_DIM))
+	var wb := UiKit.primary(UiKit.button(tr("ui.warp_go") % state.warp_preview(), ask_warp, not state.warp_open()))
+	wb.set_meta("warp_go", true)
+	list.add_child(wb)
+	list.add_child(HSeparator.new())
+	list.add_child(UiKit.label(tr("ui.warp_research"), Palette.SELECT))
+	for id in WarpRules.ORDER:
+		var lv := state.warp_research(id)
+		var mx := int(WarpRules.RESEARCH[id]["max"])
+		var h := UiKit.hrow()
+		var nl := UiKit.label("%s  %d/%d" % [tr("warp.r." + id), lv, mx])
+		nl.custom_minimum_size = Vector2(260, 0)
+		h.add_child(nl)
+		var info := UiKit.label(tr("warp.r." + id + ".fx"), Palette.TEXT_DIM)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(info)
+		var cost := WarpRules.research_cost(id, lv)
+		var b := UiKit.button(tr("ui.warp_max") if cost < 0 else tr("ui.warp_buy") % cost, buy_warp_research.bind(id),
+			cost < 0 or int(state.progress.get("route_coords", 0)) < cost)
+		b.custom_minimum_size = Vector2(200, 0)
+		b.set_meta("warp_research", id)
+		h.add_child(b)
+		list.add_child(h)
+
+
+func buy_warp_research(id: String) -> int:
+	var err := state.buy_warp_research(id)
+	if err == GameState.OK:
+		say("ui.warp_bought", [tr("warp.r." + id)])
+	_rebuild_warp_page()
+	return err
+
+
+func ask_warp() -> void:
+	_popups.append({"title": tr("ui.page.warp"), "lines": [tr("ui.warp_ask") % state.warp_preview(), tr("ui.warp_reset")],
+		"kind": "warp"})
+	if _popups.size() == 1:
+		_show_next_popup()
+
+
+func _popup_warp(box: VBoxContainer, lines: Array) -> void:
+	for line in lines:
+		box.add_child(UiKit.wrap_label(str(line)))
+	var row := UiKit.hrow()
+	var a := UiKit.primary(UiKit.button(tr("ui.warp_now"), do_warp.bind(false)))
+	a.set_meta("warp_now", false)
+	row.add_child(a)
+	var b := UiKit.button(tr("ui.warp_new_log"), do_warp.bind(true))
+	b.set_meta("warp_now", true)
+	b.tooltip_text = tr("ui.warp_new_log_help")
+	row.add_child(b)
+	box.add_child(row)
+
+
+func do_warp(new_journal: bool) -> int:
+	var r := state.warp(now(), new_journal)
+	if int(r["error"]) == GameState.OK:
+		close_popup()
+		say("ui.warp_done", [int(r["coords"])])
+		_rebuild_grid()
+		_rebuild_panel()
+		if page == "warp":
+			_rebuild_warp_page()
+	return int(r["error"])
