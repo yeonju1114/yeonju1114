@@ -724,6 +724,7 @@ func set_galaxy(galaxy_json: Dictionary, factions: Dictionary) -> void:
 	for ch in range(1, BETA_MAX_CHAPTER + 1):
 		var wm := GalaxyRules.war_mission(ch)
 		mission_defs[wm["id"]] = wm
+	_abyss_defs()
 
 
 # Siege mission of a system with its current owner (a war can change the owner).
@@ -1476,6 +1477,7 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 		return {"error": ERR_BAD_INDEX}
 	if int(missions.active[index]["end_unix"]) > now_unix:
 		return {"error": ERR_NOT_READY}
+	_abyss_defs()
 	var entry := missions.finish(index)
 	var def: Dictionary = mission_defs.get(entry["mission_id"], {})
 	var outcome := str(entry["outcome"])
@@ -1573,6 +1575,9 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 			add_end("friend_job")
 		if str(def.get("type", "")) == "rescue":
 			add_end("rescue")
+	var abyss := {}
+	if def.has("abyss") and outcome != MissionRules.OUTCOME_FAIL:
+		abyss = _abyss_clear(int(def["abyss"]))
 	if ending_pending() and ending_choices().size() == 1:
 		choose_ending(str(ending_choices()[0]))   # a clear leaning: that ending
 	var gain := MissionRules.exp_gain(def, outcome)
@@ -1583,7 +1588,7 @@ func claim_mission(index: int, now_unix: int) -> Dictionary:
 	return {"error": OK, "mission_id": entry["mission_id"], "outcome": outcome,
 		"battle": bool(def.get("use_battle_view", false)), "crew": entry["crew"], "rewards": rw, "exp": gain,
 		"level_ups": level_ups, "rep": rep_gain, "node": taken, "escorts": escorts_back,
-		"damaged": damaged, "control": ctl_gain, "war": war_gain, "medals": medal_gain}
+		"damaged": damaged, "control": ctl_gain, "war": war_gain, "medals": medal_gain, "abyss": abyss}
 
 
 # ---------------------------------------------------------------- ship class
@@ -2768,3 +2773,103 @@ func buy_rare_deco(deco_id: String) -> int:
 	inventory.spend_currency(LateRules.DM, LateRules.RARE_DECO_DM)
 	inventory.add_decoration(deco_id, 1)
 	return OK
+
+
+# ---------------------------------------------------------------- ending scenes, dex, abyss lane (ending_endless_design.md)
+
+func ending_seen(kind: String) -> bool:
+	return int(progress.get("endings_seen", 0)) & EndingRules.bit(kind) != 0
+
+
+# The current ending was reached but its scenes were not played yet.
+func ending_unseen() -> bool:
+	return ending_kind() != "" and not ending_seen(ending_kind())
+
+
+# Marks an ending's scenes as seen. All three seen: the hidden scene and the core shard decoration, once.
+# Returns true when the hidden scene is newly earned.
+func mark_ending_seen(kind: String) -> bool:
+	var b := EndingRules.bit(kind)
+	if b == 0:
+		return false
+	var seen := int(progress.get("endings_seen", 0)) | b
+	var all := EndingRules.bit("pioneer") | EndingRules.bit("merchant") | EndingRules.bit("guardian")
+	var hidden_new := seen & all == all and seen & EndingRules.HIDDEN_BIT == 0
+	if hidden_new:
+		seen |= EndingRules.HIDDEN_BIT
+		inventory.add_decoration(EndingRules.HIDDEN_DECO, 1)
+	progress["endings_seen"] = seen
+	return hidden_new
+
+
+func hidden_seen() -> bool:
+	return int(progress.get("endings_seen", 0)) & EndingRules.HIDDEN_BIT != 0
+
+
+func abyss_open() -> bool:
+	return ending_kind() != ""
+
+
+func abyss_next_floor() -> int:
+	return int(progress.get("abyss_floor", 0)) + 1
+
+
+func _abyss_defs() -> void:
+	for f in range(1, abyss_next_floor() + 1):
+		var id := "mission_abyss_%d" % f
+		if not mission_defs.has(id):
+			mission_defs[id] = EndingRules.abyss_mission(f)
+	for a in missions.active:
+		var mid := str(a["mission_id"])
+		if mid.begins_with("mission_abyss_") and not mission_defs.has(mid):
+			mission_defs[mid] = EndingRules.abyss_mission(int(mid.trim_prefix("mission_abyss_")))
+
+
+func abyss_running() -> bool:
+	for a in missions.active:
+		if str(a["mission_id"]).begins_with("mission_abyss_"):
+			return true
+	return false
+
+
+func abyss_wait(now_unix: int) -> int:
+	return maxi(int(progress.get("abyss_next_unix", 0)) - now_unix, 0)
+
+
+func can_abyss(now_unix: int) -> int:
+	if not abyss_open() or abyss_running() or abyss_wait(now_unix) > 0:
+		return ERR_LATE
+	return OK
+
+
+func abyss_preview(crew_ids: Array, now_unix: int = 0) -> Dictionary:
+	var def := EndingRules.abyss_mission(abyss_next_floor())
+	return _fleet_preview(def, FleetRules.faction_kind(system_owner(EndingRules.ABYSS_SYSTEM)), crew_ids, now_unix)
+
+
+func dispatch_abyss(crew_ids: Array, now_unix: int, rng: RandomNumberGenerator) -> Dictionary:
+	var err := can_abyss(now_unix)
+	if err != OK:
+		return {"error": err, "end_unix": 0}
+	_abyss_defs()
+	var r := _fleet_dispatch("mission_abyss_%d" % abyss_next_floor(), abyss_preview(crew_ids, now_unix), crew_ids, now_unix, rng,
+		ERR_LATE)
+	if int(r["error"]) == OK:
+		var gap := EndingRules.ABYSS_GAP_NAV_SEC if has_dm("dm_abyss") else EndingRules.ABYSS_GAP_SEC
+		progress["abyss_next_unix"] = now_unix + gap
+	return r
+
+
+func _abyss_clear(floor: int) -> Dictionary:
+	if floor < abyss_next_floor():
+		return {}
+	progress["abyss_floor"] = floor
+	var rw := EndingRules.abyss_reward(floor)
+	progress["route_coords"] = int(progress.get("route_coords", 0)) + int(rw["coords"])
+	progress["coords_total"] = int(progress.get("coords_total", 0)) + int(rw["coords"])
+	inventory.add_currency(LateRules.DM, int(rw["dark_matter"]))
+	if str(rw["deco"]) != "":
+		inventory.add_decoration(str(rw["deco"]), 1)
+	rw["floor"] = floor
+	_abyss_defs()
+	return rw

@@ -50,6 +50,7 @@
     { "id": "deco_abyss_03", "name_key": "deco.abyss.03", "category": "light", "style": "void", "ambience_points": 8, "grade": 4, "size": { "w": 1, "h": 1 }, "source": "dark", "shape": "chandelier", "price_credit": 3000 },
     { "id": "deco_abyss_04", "name_key": "deco.abyss.04", "category": "furniture", "style": "void", "ambience_points": 9, "grade": 4, "size": { "w": 1, "h": 1 }, "source": "dark", "shape": "aquarium", "price_credit": 3500 },
     { "id": "deco_abyss_05", "name_key": "deco.abyss.05", "category": "art", "style": "void", "ambience_points": 9, "grade": 4, "size": { "w": 1, "h": 1 }, "source": "dark", "shape": "statue", "price_credit": 4000 },
-    { "id": "deco_abyss_06", "name_key": "deco.abyss.06", "category": "furniture", "style": "void", "ambience_points": 7, "grade": 4, "size": { "w": 1, "h": 1 }, "source": "dark", "shape": "rug", "price_credit": 4500 }
+    { "id": "deco_abyss_06", "name_key": "deco.abyss.06", "category": "furniture", "style": "void", "ambience_points": 7, "grade": 4, "size": { "w": 1, "h": 1 }, "source": "dark", "shape": "rug", "price_credit": 4500 },
+    { "id": "deco_core_01", "name_key": "deco.core.01", "category": "art", "style": "void", "ambience_points": 10, "grade": 5, "size": { "w": 1, "h": 1 }, "source": "story", "shape": "hologram" }
   ]
 }

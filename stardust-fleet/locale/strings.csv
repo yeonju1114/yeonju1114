@@ -1029,3 +1029,52 @@ deco.abyss.05,침묵의 석상,Silent statue,v4.0-c late acts
 deco.abyss.06,공허 융단,Void rug,v4.0-c late acts
 ui.node.nebula,암흑 성운,Dark nebula,v4.0-c late acts
 contest.nebula,암흑 성운 쟁탈,Dark nebula contest,v4.0-c late acts
+end.scene.heart,"선장, 저… 여기서 왔나 봐요. 이 문을 다시 열지, 닫을지, 아니면 모두에게 나눌지. 선장이 정해 줘요.","Captain, I think… I came from here. Open this gate again, close it, or share it with everyone. You decide.",v4.0-a ending
+end.scene.pioneer_1,성문 고리가 하나씩 켜졌어요. 노바의 등불이 첫 고리를 밝혔어요.,The gate rings light one by one. Nova's lantern lit the first.,v4.0-a ending
+end.scene.pioneer_2,은하 지도 위로 빛 항로가 그어져요. 세이지는 새 항로마다 이름을 붙였어요.,Light lanes draw across the galaxy map. Sage names every new lane.,v4.0-a ending
+end.scene.pioneer_3,별먼지호가 새 성문 너머로 출항해요. 레이븐의 깃발을 단 선단이 뒤를 따라요.,"The Stardust sails past the new gate, the fleet behind under Raven's banner.",v4.0-a ending
+end.scene.merchant_1,정거장마다 선단 깃발이 걸렸어요. 노바가 첫 장부를 펼쳤어요.,Fleet flags hang at every station. Nova opens the first ledger.,v4.0-a ending
+end.scene.merchant_2,여러 세력의 함선이 한 정거장에 나란히 정박해요. 세이지의 차가 모두에게 돌아가요.,Ships of every faction dock side by side. Sage's tea goes round.,v4.0-a ending
+end.scene.merchant_3,별먼지호 선내가 시장 거리가 됐어요. 레이븐도 가게를 하나 열었어요.,The Stardust's halls become a market street. Even Raven opens a stall.,v4.0-a ending
+end.scene.guardian_1,성문이 하나씩 닫혀요. 마지막 고리 앞에서 노바가 잠깐 망설였어요.,The gates close one by one. Nova pauses at the last ring.,v4.0-a ending
+end.scene.guardian_2,생존자 함선들이 선단 곁으로 모여요. 세이지가 자리를 마련해요.,Survivor ships gather by the fleet. Sage makes room for them.,v4.0-a ending
+end.scene.guardian_3,닫힌 성문 앞에서 별먼지호는 등대가 됐어요. 창문마다 불이 켜져 있어요.,"Before the closed gate the Stardust becomes a lighthouse, every window lit.",v4.0-a ending
+end.scene.hidden,모치가 선단 전체를 바라봐요. 흩어졌던 조각들이 모두 제자리를 찾았어요.,Mochi looks over the whole fleet. Every scattered piece has found its place.,v4.0-a ending
+ui.ending_skip,건너뛰기,Skip,v4.0-a ending
+ui.ending_after,항해는 계속돼요. 은하 화면에 심연 항로가 열렸어요.,The voyage goes on. The abyss lane is open on the galaxy screen.,v4.0-a ending
+ui.ending_hidden,엔딩 3개를 모두 봤어요! 숨은 장면과 별먼지 코어 조각을 받았어요.,All three endings seen! A hidden scene and a stardust core shard.,v4.0-a ending
+ui.dex_title,엔딩 도감,Ending dex,v4.0-a ending
+ui.dex_replay,다시 보기,Watch again,v4.0-a ending
+ui.dex_how,%s 점수를 가장 높게 해서 6막 보스를 이기면 봐요,Beat the act 6 boss with %s highest,v4.0-a ending
+ui.dex_hidden,숨은 장면 다시 보기,Watch the hidden scene,v4.0-a ending
+ui.dex_abyss,심연 항로 최고 %d층,Abyss lane best: floor %d,v4.0-a ending
+ui.abyss_line,심연 항로 %d층  위협 %d  (최고 %d층),Abyss lane floor %d  threat %d  (best %d),v4.0-a ending
+ui.abyss_go,도전 준비,Prepare,v4.0-a ending
+ui.abyss_wait,다음 도전 %s,Next try %s,v4.0-a ending
+ui.abyss_running,도전 중,In progress,v4.0-a ending
+ui.abyss_title,심연 항로 %d층 함대전,Abyss lane floor %d fleet battle,v4.0-a ending
+ui.abyss_help,"이기면 항로 좌표 %d, 암흑물질 %d. 10층마다 희귀 장식. 지면 호위함만 다쳐요.","Win: %d route coords, %d dark matter; a rare decoration every 10 floors. A loss only damages escorts.",v4.0-a ending
+ui.abyss_clear,"심연 항로 %d층 돌파! 좌표 +%d, 암흑물질 +%d","Abyss floor %d cleared! +%d coords, +%d dark matter",v4.0-a ending
+ui.abyss_deco,장식 %s 획득,Decoration: %s,v4.0-a ending
+mission.abyss,심연 항로 층 도전,Abyss lane floor,v4.0-a ending
+hint.abyss,심연 항로에 다시 도전할 수 있어요.,The abyss lane is ready for another try.,v4.0-a ending
+deco.core.01,별먼지 코어 조각,Stardust core shard,v4.0-a ending
+hint.end.pioneer.1,새 성문 너머 좌표를 정리하고 있어요.,,v4.0-a ending
+hint.end.pioneer.2,열린 항로로 낯선 함선이 들어와요. 반갑게 맞아요.,,v4.0-a ending
+hint.end.pioneer.3,성문 고리 하나가 살짝 깜빡여요. 괜찮을 거예요.,,v4.0-a ending
+hint.end.pioneer.4,노바가 다음 탐사 계획을 또 세웠어요.,,v4.0-a ending
+hint.end.pioneer.5,지도 빈칸이 하루하루 줄어들어요.,,v4.0-a ending
+hint.end.pioneer.6,심연 항로 끝에도 성문이 있을까요?,,v4.0-a ending
+hint.end.merchant.1,"오늘 장부도 흑자예요, 선장.",,v4.0-a ending
+hint.end.merchant.2,다른 세력 상인이 선내 시장에 자리를 물어봐요.,,v4.0-a ending
+hint.end.merchant.3,세이지가 새 차 메뉴를 붙였어요.,,v4.0-a ending
+hint.end.merchant.4,교역로마다 선단 깃발이 잘 보여요.,,v4.0-a ending
+hint.end.merchant.5,레이븐 가게에 손님이 줄을 섰어요.,,v4.0-a ending
+hint.end.merchant.6,심연 항로에서 나온 물건은 비싸게 팔릴 거예요.,,v4.0-a ending
+hint.end.guardian.1,닫힌 성문은 오늘도 조용해요.,,v4.0-a ending
+hint.end.guardian.2,생존자 함선이 또 하나 합류했어요.,,v4.0-a ending
+hint.end.guardian.3,등대 불빛이 멀리까지 닿아요.,,v4.0-a ending
+hint.end.guardian.4,노바가 성문 앞 순찰을 마쳤어요.,,v4.0-a ending
+hint.end.guardian.5,항로가 안전하니 모두 푹 자요.,,v4.0-a ending
+hint.end.guardian.6,심연 항로 너머도 우리가 지켜야겠죠.,,v4.0-a ending
+medal.fx.medal_seed_herb,정원에 심는 빛 허브 씨앗 (4막부터),A light herb seed for the garden (act 4+),v4.0-b medals

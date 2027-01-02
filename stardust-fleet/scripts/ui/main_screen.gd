@@ -102,6 +102,9 @@ var _galaxy_col: VBoxContainer
 var galaxy_pick := ""      # system shown in the galaxy panel (galaxy_design.md 8)
 var selected_node := ""    # node picked for a contest (galaxy_design.md 4)
 var selected_siege := ""   # system picked for a star siege (galaxy_design.md 5)
+var _ending: EndingView
+var _ending_playing := ""   # ending kind being shown ("" none, "hidden" the secret scene)
+var selected_abyss := false  # abyss lane floor picked (ending_endless_design.md 3-1)
 var selected_war := false  # war fight picked (galaxy_design.md 6-3)
 var galaxy_sector := ""
 var _battle: Control
@@ -243,6 +246,8 @@ func slow_refresh() -> void:
 		say("end.line.%s.%d" % [ln["kind"], int(ln["at"])])
 	if state.ending_pending() and _popups.is_empty() and _battle == null and not _ending_asked:
 		show_ending_choice()
+	if _battle == null:
+		_check_ending()
 	if _since_status >= HINT_AFTER_SEC and _popups.is_empty() and _battle == null and not TutorialRules.active(state):
 		_status_label.text = "%s %s" % [tr("ui.mochi"), tr(HintModel.hint_key(state, now()))]
 
@@ -327,6 +332,10 @@ func _build_ui() -> void:
 		_menu_buttons.append(mb)
 	for p in PAGES:
 		_build_page(p)
+	_ending = EndingView.new()
+	add_child(_ending)
+	_ending.setup(_font(FONT_TITLE))
+	_ending.finished.connect(_on_ending_done)
 	_tut = TutorialView.new()
 	add_child(_tut)
 	_tut.setup()
@@ -1255,6 +1264,7 @@ func _rebuild_galaxy_col() -> void:
 		tabs.add_child(lb)
 	_galaxy_col.add_child(tabs)
 	_war_rows()
+	_abyss_row()
 	var map := SectorMap.new()
 	map.custom_minimum_size = Vector2(470, 240 if state.war_active(now()) else 300)  # room for the war banner
 	map.setup(state, galaxy_sector, galaxy_pick)
@@ -1403,6 +1413,7 @@ func join_war(side: String) -> int:
 
 func select_war() -> void:
 	selected_war = true
+	selected_abyss = false
 	selected_siege = ""
 	selected_node = ""
 	selected_queue = -1
@@ -1462,6 +1473,7 @@ func _rebuild_war_party() -> void:
 
 func select_siege(system_id: String) -> void:
 	selected_siege = system_id
+	selected_abyss = false
 	selected_war = false
 	selected_node = ""
 	selected_queue = -1
@@ -1603,6 +1615,7 @@ func _refresh_mission_times() -> void:
 
 func select_mission(index: int) -> void:
 	selected_queue = index
+	selected_abyss = false
 	selected_node = ""
 	selected_siege = ""
 	selected_war = false
@@ -1622,6 +1635,9 @@ func toggle_party(crew_id: String) -> void:
 
 func _rebuild_party() -> void:
 	UiKit.clear(_party_list)
+	if selected_abyss:
+		_rebuild_abyss_party()
+		return
 	if selected_war:
 		_rebuild_war_party()
 		return
@@ -1727,6 +1743,15 @@ func _rebuild_contest_party() -> void:
 
 
 func dispatch_selected() -> int:
+	if selected_abyss:
+		var ra := state.dispatch_abyss(party, now(), rng)
+		if ra["error"] != GameState.OK:
+			return say_code(int(ra["error"]))
+		selected_abyss = false
+		party.clear()
+		say("msg.dispatched")
+		_rebuild_mission_page()
+		return GameState.OK
 	if selected_war:
 		var rw := state.dispatch_war(party, now(), rng)
 		if rw["error"] != GameState.OK:
@@ -1833,6 +1858,11 @@ func _queue_result_popup(r: Dictionary) -> void:
 		lines.append(tr("ui.war_gain") % int(r["war"]))
 	if int(r.get("medals", 0)) > 0:
 		lines.append(tr("ui.medal_gain") % int(r["medals"]))
+	var ab: Dictionary = r.get("abyss", {})
+	if not ab.is_empty():
+		lines.append(tr("ui.abyss_clear") % [int(ab["floor"]), int(ab["coords"]), int(ab["dark_matter"])])
+		if str(ab["deco"]) != "":
+			lines.append(tr("ui.abyss_deco") % tr(str(state.deco_defs.get(str(ab["deco"]), {}).get("name_key", ""))))
 	for sys in r.get("control", {}):
 		lines.append(tr("ui.control_gain") % [_system_name(str(sys)), int(r["control"][sys])])
 		if state.is_manager(str(sys)) and state.control_of(str(sys)) - int(r["control"][sys]) < GalaxyRules.CONTROL_MANAGER:
@@ -2646,6 +2676,8 @@ func _show_next_popup() -> void:
 			_popup_ending(box, p["lines"])
 		"warp":
 			_popup_warp(box, p["lines"])
+		"voyage_log":
+			_popup_voyage_log(box, p["lines"])
 		_:
 			for line in p["lines"]:
 				box.add_child(UiKit.wrap_label(str(line)))
@@ -3520,7 +3552,9 @@ func voyage_log_lines() -> Array:
 
 
 func show_voyage_log() -> void:
-	_queue_popup(tr("ui.end_log"), voyage_log_lines())
+	_popups.append({"title": tr("ui.end_log"), "lines": voyage_log_lines(), "kind": "voyage_log"})
+	if _popups.size() == 1:
+		_show_next_popup()
 
 
 # Act 6 boss beaten with two close leanings: the player picks (a clear leaning is set when the boss is claimed).
@@ -3549,7 +3583,7 @@ func pick_ending(kind: String) -> int:
 	var err := state.choose_ending(kind)
 	if err == GameState.OK:
 		close_popup()
-		_queue_popup(tr("end.title." + kind), [tr("end.text." + kind), tr("end.bonus." + kind)])
+		_check_ending()   # the scenes, then the ending popup
 	return err
 
 
@@ -3673,15 +3707,20 @@ func _medal_row(it: Dictionary) -> Control:
 	fl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	h.add_child(fl)
 	var err := state.can_buy_medal(it)
-	if g.has("rep"):
+	if g.has("rep"):   # reputation certificate: one button per faction on its own line
+		var box := UiKit.vlist()
+		h.add_child(UiKit.label(tr("ui.medal_buy") % int(it["price"]), Palette.TEXT_DIM))
+		box.add_child(h)
+		var fr := UiKit.hrow()
 		for f in MedalRules.REP_CERT_FACTIONS:
 			var fb := UiKit.button(_faction_name(str(f)), buy_medal.bind(str(it["id"]), str(f)), err != GameState.OK)
 			fb.set_meta("medal_buy", "%s:%s" % [it["id"], f])
-			h.add_child(fb)
-	var b := UiKit.button(tr("ui.medal_buy") % int(it["price"]), buy_medal.bind(str(it["id"]), ""), err != GameState.OK or g.has("rep"))
+			fr.add_child(fb)
+		box.add_child(fr)
+		return box
+	var b := UiKit.button(tr("ui.medal_buy") % int(it["price"]), buy_medal.bind(str(it["id"]), ""), err != GameState.OK)
 	b.custom_minimum_size = Vector2(150, 0)
 	b.set_meta("medal_buy", str(it["id"]))
-	b.visible = not g.has("rep")
 	h.add_child(b)
 	return h
 
@@ -3827,3 +3866,143 @@ func buy_rare_deco(id: String) -> int:
 	_rebuild_warp_page()
 	refresh()
 	return GameState.OK
+
+
+# ---------------------------------------------------------------- ending scenes, dex, abyss lane (ending_endless_design.md)
+
+func _scene_lines(ids: Array) -> Array:
+	var out: Array = []
+	for id in ids:
+		out.append(tr("end.scene." + str(id)))
+	return out
+
+
+func play_ending(kind: String) -> void:
+	var ids := EndingRules.scene_ids(kind) if kind != "hidden" else ["hidden"]
+	_ending_playing = kind
+	_ending.play(ids, _scene_lines(ids), tr("ui.ending_skip"))
+
+
+func ending_playing() -> bool:
+	return _ending != null and _ending.playing()
+
+
+func _on_ending_done(_skipped: bool) -> void:
+	var kind := _ending_playing
+	_ending_playing = ""
+	if kind == "hidden" or kind == "":
+		return
+	var hidden_new := state.mark_ending_seen(kind)
+	_queue_popup(tr("end.title." + kind), [tr("end.text." + kind), tr("end.bonus." + kind), tr("ui.ending_after")])
+	if hidden_new:
+		play_ending("hidden")
+		say("ui.ending_hidden")
+
+
+# Called from refresh: an ending reached (boss claimed or picked) plays once, after any open popup.
+func _check_ending() -> void:
+	if _ending == null or ending_playing() or not _popups.is_empty() or not state.ending_unseen():
+		return
+	play_ending(state.ending_kind())
+
+
+func _popup_voyage_log(box: VBoxContainer, lines: Array) -> void:
+	for line in lines:
+		box.add_child(UiKit.wrap_label(str(line)))
+	box.add_child(HSeparator.new())
+	box.add_child(UiKit.label(tr("ui.dex_title"), Palette.SELECT))
+	var row := UiKit.hrow()
+	for k in GalaxyRules.END_KINDS:
+		var seen := state.ending_seen(str(k))
+		var cell := UiKit.vlist()
+		var thumb := DexThumb.new()
+		thumb.scene_id = str(k) + "_3" if seen else ""
+		thumb.custom_minimum_size = Vector2(180, 100)
+		cell.add_child(thumb)
+		cell.add_child(UiKit.label(tr("end.kind." + str(k)) if seen else "???", Palette.SELECT if seen else Palette.TEXT_DIM))
+		if seen:
+			var b := UiKit.button(tr("ui.dex_replay"), replay_ending.bind(str(k)))
+			b.set_meta("replay", str(k))
+			cell.add_child(b)
+		else:
+			cell.add_child(UiKit.wrap_label(tr("ui.dex_how") % tr("end.kind." + str(k)), Palette.TEXT_DIM))
+		row.add_child(cell)
+	box.add_child(row)
+	if state.hidden_seen():
+		var hb := UiKit.button(tr("ui.dex_hidden"), replay_ending.bind("hidden"))
+		hb.set_meta("replay", "hidden")
+		box.add_child(hb)
+	box.add_child(UiKit.label(tr("ui.dex_abyss") % int(state.progress.get("abyss_floor", 0)), Palette.GLOW))
+
+
+func replay_ending(kind: String) -> void:
+	close_popup()
+	var ids := EndingRules.scene_ids(kind) if kind != "hidden" else ["hidden"]
+	_ending_playing = ""   # replays change nothing
+	_ending.play(ids, _scene_lines(ids), tr("ui.ending_skip"))
+
+
+class DexThumb extends Control:
+	var scene_id := ""
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#0a0e1c"))
+		if scene_id != "":
+			EndingView.draw_scene(self, scene_id, Rect2(Vector2.ZERO, size))
+		else:
+			draw_rect(Rect2(Vector2.ZERO, size).grow(-10), Color("#1a1f30"))
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#e0b040"), false, 1.0)
+
+
+func _abyss_row() -> void:
+	if not state.abyss_open():
+		return
+	var t := now()
+	var f := state.abyss_next_floor()
+	var row := UiKit.hrow()
+	var l := UiKit.label(tr("ui.abyss_line") % [f, int(EndingRules.abyss_difficulty(f)), int(state.progress.get("abyss_floor", 0))],
+		Palette.GLOW)
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(l)
+	var err := state.can_abyss(t)
+	var b := UiKit.button(tr("ui.abyss_go") if err == GameState.OK else (tr("ui.abyss_wait") % MainScreenModel.format_duration(state.abyss_wait(t))
+		if state.abyss_wait(t) > 0 else tr("ui.abyss_running")), select_abyss, err != GameState.OK)
+	b.toggle_mode = true
+	b.button_pressed = selected_abyss
+	b.set_meta("abyss", true)
+	row.add_child(UiKit.primary(b) if err == GameState.OK else b)
+	_galaxy_col.add_child(row)
+
+
+func select_abyss() -> void:
+	selected_abyss = true
+	selected_war = false
+	selected_siege = ""
+	selected_node = ""
+	selected_queue = -1
+	party.clear()
+	_rebuild_mission_page()
+
+
+func _rebuild_abyss_party() -> void:
+	var f := state.abyss_next_floor()
+	_party_list.add_child(UiKit.label(tr("ui.abyss_title") % f, Palette.SELECT))
+	var rw := EndingRules.abyss_reward(f)
+	_party_list.add_child(UiKit.wrap_label(tr("ui.abyss_help") % [int(rw["coords"]), int(rw["dark_matter"])], Palette.TEXT_DIM))
+	var pv := state.abyss_preview(party, now())
+	_party_list.add_child(UiKit.label(tr("ui.fleet_power") % [int(pv["power"]), int(pv["crew_power"]), int(pv["escort_power"])]))
+	_party_list.add_child(UiKit.label(tr("ui.power") % [int(pv["power"]), int(pv["difficulty"])]))
+	_party_list.add_child(UiKit.label(tr("ui.chance") % int(round(float(pv["chance"]) * 100.0)),
+		Palette.OK if float(pv["chance"]) >= 0.7 else Palette.GLOW))
+	var err := state.can_abyss(now())
+	var go := UiKit.wide(UiKit.button(tr("ui.dispatch") + " (%d/%d) · %s" % [party.size(), MissionRules.PARTY_MAX,
+		MainScreenModel.format_duration(int(pv["duration_sec"]))], dispatch_selected, party.is_empty() or err != GameState.OK))
+	go.set_meta("dispatch", true)
+	_party_list.add_child(go)
+	for c in MainScreenModel.party_candidates(state):
+		var picked := party.has(c["crew_id"])
+		var text := "%s%s %s Lv%d" % ["[v]" if picked else "[ ]", UiKit.stars(c["grade"]), tr(c["name_key"]), c["level"]]
+		var b := UiKit.wide(UiKit.button(text, toggle_party.bind(c["crew_id"])))
+		b.add_theme_color_override("font_color", UiKit.grade_color(c["grade"]))
+		b.set_meta("crew_id", c["crew_id"])
+		_party_list.add_child(b)

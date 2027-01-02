@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "scenes": [
+    {
+      "id": "heart",
+      "kind": "common",
+      "cut": 1,
+      "text_key": "end.scene.heart",
+      "png": "res://assets/ending/heart.png"
+    },
+    {
+      "id": "pioneer_1",
+      "kind": "pioneer",
+      "cut": 1,
+      "text_key": "end.scene.pioneer_1",
+      "png": "res://assets/ending/pioneer_1.png"
+    },
+    {
+      "id": "pioneer_2",
+      "kind": "pioneer",
+      "cut": 2,
+      "text_key": "end.scene.pioneer_2",
+      "png": "res://assets/ending/pioneer_2.png"
+    },
+    {
+      "id": "pioneer_3",
+      "kind": "pioneer",
+      "cut": 3,
+      "text_key": "end.scene.pioneer_3",
+      "png": "res://assets/ending/pioneer_3.png"
+    },
+    {
+      "id": "merchant_1",
+      "kind": "merchant",
+      "cut": 1,
+      "text_key": "end.scene.merchant_1",
+      "png": "res://assets/ending/merchant_1.png"
+    },
+    {
+      "id": "merchant_2",
+      "kind": "merchant",
+      "cut": 2,
+      "text_key": "end.scene.merchant_2",
+      "png": "res://assets/ending/merchant_2.png"
+    },
+    {
+      "id": "merchant_3",
+      "kind": "merchant",
+      "cut": 3,
+      "text_key": "end.scene.merchant_3",
+      "png": "res://assets/ending/merchant_3.png"
+    },
+    {
+      "id": "guardian_1",
+      "kind": "guardian",
+      "cut": 1,
+      "text_key": "end.scene.guardian_1",
+      "png": "res://assets/ending/guardian_1.png"
+    },
+    {
+      "id": "guardian_2",
+      "kind": "guardian",
+      "cut": 2,
+      "text_key": "end.scene.guardian_2",
+      "png": "res://assets/ending/guardian_2.png"
+    },
+    {
+      "id": "guardian_3",
+      "kind": "guardian",
+      "cut": 3,
+      "text_key": "end.scene.guardian_3",
+      "png": "res://assets/ending/guardian_3.png"
+    },
+    {
+      "id": "hidden",
+      "kind": "hidden",
+      "cut": 1,
+      "text_key": "end.scene.hidden",
+      "png": "res://assets/ending/hidden.png"
+    }
+  ]
+}

@@ -44,7 +44,8 @@ const PROGRESS_DEFAULTS := {"summon_since_hero": 0, "summon_since_legend": 0, "s
 	"medal_week": 0, "repair_kits": 0, "medals_total": 0, "mw_medal_repair_kit": 0, "mw_medal_rep_cert": 0, "mw_medal_signal_coin": 0,
 	"mw_rot_0": 0, "mw_rot_1": 0, "mw_medal_seed_herb": 0,
 	"herb_charges": 0, "tomato_buff": 0, "garden_seeded": 0, "rest_exp_milli": 0,
-	"dm_large": 0, "dm_anchor": 0, "dm_vault": 0, "dm_alloy": 0, "dm_resonance": 0, "dm_rare_shop": 0, "dm_abyss": 0}
+	"dm_large": 0, "dm_anchor": 0, "dm_vault": 0, "dm_alloy": 0, "dm_resonance": 0, "dm_rare_shop": 0, "dm_abyss": 0,
+	"endings_seen": 0, "abyss_floor": 0, "abyss_next_unix": 0}
 # warp (late_acts_design.md 1): route_coords held, coords_total ever, cycle_earned credit-equivalent this cycle, wr_* research levels
 # end_* / ending (galaxy_extras_design.md 2): leaning points, chosen ending 1-3 (0 = none); sectors_seen = bit per act
 # tutorial_step (onboarding_design.md): 1-10 = guide step, 11 = done, 99 = skipped or an old save

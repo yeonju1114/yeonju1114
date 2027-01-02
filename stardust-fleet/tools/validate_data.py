@@ -25,6 +25,7 @@ TARGETS = [
     ("escort.json", "escort.schema.json", "escorts"),
     ("tutorial.json", "tutorial.schema.json", "steps"),
     ("medal_shop.json", "medal_shop.schema.json", "items"),
+    ("ending.json", "ending.schema.json", "scenes"),
 ]
 
 
@@ -214,7 +215,7 @@ def check_locale(root: Path) -> tuple:
     for data_name, _schema, key in TARGETS:  # beta: every data name_key has text (no optional ones left)
         for item in load(root / "data" / data_name).get(key, []):
             required.add(item.get("name_key") or item["text_key"])
-            if "text_key" in item:  # tutorial steps: Mochi line + to-do title
+            if "text_key" in item and data_name == "tutorial.json":  # tutorial steps: Mochi line + to-do title
                 required.update([item["text_key"], item["text_key"] + ".title"])
     for script in (root / "scripts").rglob("*.gd"):
         required.update(UI_KEY_PATTERN.findall(script.read_text(encoding="utf-8")))

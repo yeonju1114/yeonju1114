@@ -7,7 +7,7 @@ const STEP_SEC := 0.6
 
 var out_dir := ""
 var demo := false  # --shot-demo: play a few early moves first so the shots show a used ship
-var _steps: Array = ["tutorial", "ship", "build", "hull", "room", "deco", "crew", "story", "end_log", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "galaxy_control", "galaxy_war", "galaxy_act5", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "part_merge", "warp", "warp_ask", "dark_matter", "medal_shop", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle", "siege_battle", "war_battle"]
+var _steps: Array = ["tutorial", "ship", "build", "hull", "room", "deco", "crew", "story", "end_log", "crewlist", "collect", "mission", "galaxy_node", "galaxy_travel", "galaxy_act2", "galaxy_control", "galaxy_war", "galaxy_act5", "summon", "summon_ten", "summon_open", "card", "item_card", "gear", "shop", "voyage", "shipyard", "storage", "exterior", "part_merge", "warp", "warp_ask", "dark_matter", "medal_shop", "ending_heart", "ending_cut", "ending_dex", "abyss", "bigship", "outside", "zoom", "cruiser", "cruiser_in", "flagship", "flagship_in", "meet_trade", "meet_robbed", "battle", "battle_boss", "fleet_yard", "fleet_battle", "siege_battle", "war_battle"]
 var _wait := 1.5
 var _count := 0
 var _saved_chapter := 0
@@ -171,6 +171,31 @@ func _show(screen: Node, step: String) -> void:
 			await get_tree().process_frame
 			if sc is ScrollContainer:
 				sc.scroll_vertical = 100000
+		"ending_heart", "ending_cut":  # v4.0-a ending scenes (merchant leaning), heart cut then cut 2
+			if screen.has_popup():
+				screen.close_popup()
+			if step == "ending_heart":
+				screen.close_page()
+				screen.state.missions.add_story_flag("ch6_clear")
+				screen.state.progress["end_merchant"] = 40
+				screen.state.progress["end_pioneer"] = 12
+				screen.state.progress["endings_seen"] = EndingRules.bit("pioneer")
+				screen.state.choose_ending("merchant")
+				screen._ending_asked = true
+				screen.play_ending("merchant")
+			else:
+				screen._ending.index = 2
+				screen._ending._show()
+		"ending_dex":  # after the scenes: the voyage log with the ending dex
+			screen._ending.skip()
+			if screen.has_popup():
+				screen.close_popup()
+			screen.show_voyage_log()
+		"abyss":  # abyss lane row and its party panel on the galaxy page
+			if screen.has_popup():
+				screen.close_popup()
+			screen.open_page("mission")
+			screen.select_abyss()
 		"medal_shop":  # v4.0-b medal shop with a few medals and one bought decoration
 			if screen.has_popup():
 				screen.close_popup()

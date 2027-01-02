@@ -32,6 +32,10 @@ static func hint_key(state: GameState, now_unix: int) -> String:
 		return "hint.upgrade_ready"
 	if up["error"] == GameState.ERR_LOCKED_STORY:
 		return "hint.boss"
+	if state.abyss_open() and state.can_abyss(now_unix) == GameState.OK:
+		return "hint.abyss"
+	if state.ending_kind() != "":   # Mochi's lines after an ending: six per ending, changing every 10 min
+		return "hint.end.%s.%d" % [state.ending_kind(), posmod(now_unix / 600, 6) + 1]
 	return "hint.idle"
 
 
